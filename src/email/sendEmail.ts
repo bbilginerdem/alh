@@ -1,5 +1,8 @@
 "use server";
 
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+import { headers } from "next/headers";
 import React from "react";
 import { Resend } from "resend";
 
@@ -9,6 +12,18 @@ import { getErrorMessage } from "@/lib/utils";
 import ContactFormEmail from "./ContactFormEmail";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+let contactRatelimit: Ratelimit | null = null;
+
+function getContactRatelimit() {
+	contactRatelimit ??= new Ratelimit({
+		redis: Redis.fromEnv(),
+		limiter: Ratelimit.slidingWindow(3, "10 m"),
+		analytics: true,
+		prefix: "alh:contact",
+	});
+
+	return contactRatelimit;
+}
 
 export const sendEmail = async (formData: FormData) => {
 	const parsedContactForm = contactFormSchema.safeParse({
@@ -23,6 +38,23 @@ export const sendEmail = async (formData: FormData) => {
 	}
 
 	const { senderEmail, message } = parsedContactForm.data;
+
+	try {
+		const requestHeaders = await headers();
+		const forwardedFor = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+		const identifier = forwardedFor || requestHeaders.get("x-real-ip")?.trim() || "unknown";
+		const { success } = await getContactRatelimit().limit(`contact:${identifier}`);
+
+		if (!success) {
+			return {
+				error: "Çok fazla istek gönderdiniz. Lütfen 10 dakika sonra tekrar deneyin.",
+			};
+		}
+	} catch {
+		return {
+			error: "E-posta şu anda gönderilemiyor. Lütfen daha sonra tekrar deneyin.",
+		};
+	}
 
 	let data: object;
 	try {

@@ -58,8 +58,11 @@ Ankara'nın en aktif Lindy Hop ve swing dans topluluğu olan **Ankara Lindy Hop*
 
    ```bash
    cp .env.example .env
-   # .env içine gerçek RESEND_API_KEY değerini yazın
+   # .env içine gerçek RESEND_API_KEY, UPSTASH_REDIS_REST_URL ve
+   # UPSTASH_REDIS_REST_TOKEN değerlerini yazın
    ```
+
+   Vercel'de bu üç değişkeni **Project Settings > Environment Variables** altına Production ve Preview ortamları için ekleyin. İletişim formu IP başına 10 dakikada 3 gönderim kabul eder; Upstash erişilemez olduğunda Resend kotasını korumak için gönderim reddedilir.
 
 4. Geliştirme sunucusunu başlatın ve `http://localhost:3000` adresini açın:
 
@@ -105,7 +108,7 @@ Yeni bir blog yazısı eklemek için:
 
 ### Öncelik 1 — Mevcut mimarinin tamamlanması
 
-- [ ] **İletişim formuna rate limiting**: Server action'da throttle veya honeypot yok; döngüye sokan biri Resend kotasını tüketebilir. Upstash Ratelimit (Redis, ücretsiz katman) veya Vercel WAF.
+- [x] **İletişim formuna rate limiting**: Upstash Ratelimit ile IP başına 10 dakikada 3 istek; Resend çağrısından önce ve fail-closed çalışır.
 - [ ] **Tip güvenli ortam değişkenleri**: `@t3-oss/env-nextjs` ile `RESEND_API_KEY` eksikken build'in başında patlamak (sessiz çalışma yerine).
 - [ ] **Test altyapısı**: Projede hiç test yok. Vitest (unit: `blog-utils`, `utils`) + Playwright (iletişim formu, blog navigasyonu).
 

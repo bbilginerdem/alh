@@ -4,7 +4,6 @@ minimumReleaseAge: 1440
 minimumReleaseAgeStrict: false
 minimumReleaseAgeExclude:
   - lucide-react@1.82.0
-  - resend@6.40.1
 minimumReleaseAgeExcludePrune: true
 overrides:
   postcss@<8.5.10: ">=8.5.10"
