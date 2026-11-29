@@ -59,7 +59,7 @@
 			"src": "/images/og-image.png",
 			"sizes": "942x942",
 			"type": "image/png",
-			"form_factor": "wide",
+			"form_factor": "narrow",
 			"label": "Ankara Lindy Hop Topluluğu"
 		}
 	],

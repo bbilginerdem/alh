@@ -1,12 +1,25 @@
 import { absoluteUrl, SITE_URL } from "@/lib/site";
 
+export type EventAvailability = "InStock" | "SoldOut" | "PreOrder";
+
+export interface DanceEventOffer {
+	price: number;
+	priceCurrency: string;
+	availability: EventAvailability;
+	url?: string;
+}
+
 export interface DanceEvent {
 	id: string;
 	title: string;
 	date: string;
+	endDate?: string;
 	location: string;
 	description: string;
 	imageUrl?: string;
+	performer?: string;
+	offers?: DanceEventOffer;
+	url?: string;
 }
 
 export function generateWeeklyEvent(): DanceEvent {
@@ -52,6 +65,7 @@ export function generateEventsStructuredData(events: DanceEvent[]) {
 		name: event.title,
 		description: event.description,
 		startDate: withAnkaraOffset(event.date),
+		endDate: event.endDate ? withAnkaraOffset(event.endDate) : undefined,
 		eventStatus: "https://schema.org/EventScheduled",
 		eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
 		location: {
@@ -69,5 +83,16 @@ export function generateEventsStructuredData(events: DanceEvent[]) {
 			name: "Ankara Lindy Hop",
 			url: SITE_URL,
 		},
+		performer: event.performer ? { "@type": "Person", name: event.performer } : undefined,
+		offers: event.offers
+			? {
+					"@type": "Offer",
+					price: event.offers.price,
+					priceCurrency: event.offers.priceCurrency,
+					availability: `https://schema.org/${event.offers.availability}`,
+					url: event.offers.url ? absoluteUrl(event.offers.url) : undefined,
+				}
+			: undefined,
+		url: event.url ? absoluteUrl(event.url) : undefined,
 	}));
 }

@@ -62,7 +62,7 @@ Ankara'nın en aktif Lindy Hop ve swing dans topluluğu olan **Ankara Lindy Hop*
    # UPSTASH_REDIS_REST_TOKEN değerlerini yazın
    ```
 
-   Vercel'de bu üç değişkeni **Project Settings > Environment Variables** altına Production ve Preview ortamları için ekleyin. İletişim formu IP başına 10 dakikada 3 gönderim kabul eder; Upstash erişilemez olduğunda Resend kotasını korumak için gönderim reddedilir.
+   Vercel'de bu üç değişkeni **Project Settings > Environment Variables** altına Production ve Preview ortamları için ekleyin. İletişim formu IP başına 10 dakikada 3 gönderim kabul eder; Upstash erişilemez olduğunda Resend kotasını korumak için gönderim reddedilir. Değerler `@t3-oss/env-nextjs` ile sunucu tarafında doğrulanır.
 
 4. Geliştirme sunucusunu başlatın ve `http://localhost:3000` adresini açın:
 
@@ -72,13 +72,16 @@ Ankara'nın en aktif Lindy Hop ve swing dans topluluğu olan **Ankara Lindy Hop*
 
 ### Komutlar
 
-| Komut        | Açıklama                                                         |
-| ------------ | ---------------------------------------------------------------- |
-| `pnpm dev`   | Turbopack ile geliştirme sunucusu                                |
-| `pnpm build` | Prodüksiyon derlemesi                                            |
-| `pnpm start` | Derlenmiş prodüksiyon sunucusu                                   |
-| `pnpm lint`  | Biome ile lint + otomatik format (`--write`)                     |
-| `pnpm lh`    | Lighthouse mobil & masaüstü raporlarını `reports/` altına üretir |
+| Komut            | Açıklama                                                         |
+| ---------------- | ---------------------------------------------------------------- |
+| `pnpm dev`       | Turbopack ile geliştirme sunucusu                                |
+| `pnpm build`     | Prodüksiyon derlemesi                                            |
+| `pnpm start`     | Derlenmiş prodüksiyon sunucusu                                   |
+| `pnpm typecheck` | TypeScript tip denetimi                                          |
+| `pnpm test`      | Vitest birim testleri                                            |
+| `pnpm test:e2e`  | Playwright ile blog, form ve SEO uçtan uca testleri              |
+| `pnpm lint`      | Biome ile lint + otomatik format (`--write`)                     |
+| `pnpm lh`        | Lighthouse mobil & masaüstü raporlarını `reports/` altına üretir |
 
 ## 📁 Proje Yapısı
 
@@ -109,8 +112,8 @@ Yeni bir blog yazısı eklemek için:
 ### Öncelik 1 — Mevcut mimarinin tamamlanması
 
 - [x] **İletişim formuna rate limiting**: Upstash Ratelimit ile IP başına 10 dakikada 3 istek; Resend çağrısından önce ve fail-closed çalışır.
-- [ ] **Tip güvenli ortam değişkenleri**: `@t3-oss/env-nextjs` ile `RESEND_API_KEY` eksikken build'in başında patlamak (sessiz çalışma yerine).
-- [ ] **Test altyapısı**: Projede hiç test yok. Vitest (unit: `blog-utils`, `utils`) + Playwright (iletişim formu, blog navigasyonu).
+- [x] **Tip güvenli ortam değişkenleri**: `@t3-oss/env-nextjs` ile `RESEND_API_KEY`, `UPSTASH_REDIS_REST_URL` ve `UPSTASH_REDIS_REST_TOKEN` sunucu tarafında doğrulanır; eksik veya geçersiz değerler sessiz çalışma yerine hata verir.
+- [x] **Test altyapısı**: Vitest ile şema, blog, yardımcı fonksiyon, etkinlik ve RSS testleri; Playwright ile blog navigasyonu, iletişim formu doğrulaması ve SEO uç noktaları. İlk çalıştırmadan önce `pnpm exec playwright install chromium` çalıştırın.
 
 ### Öncelik 2 — Next.js 16 / React 19 yetenekleri
 
@@ -137,10 +140,10 @@ Yeni bir blog yazısı eklemek için:
 
 ### SEO — kalan işler
 
-- [ ] **1200×630 Open Graph görseli**: Mevcut `og-image.png` 942×942 (kare, 558 KB). Paylaşım platformları 1.91:1 bekliyor; kare görsel kırpılıyor. Next.js'in `app/opengraph-image.tsx` (`ImageResponse`) desteğiyle rota bazlı OG görseli derleme sırasında üretilebilir. `manifest.json` içindeki `form_factor: "wide"` beyanı da kare görselle çelişiyor.
-- [ ] **`data.ts`'e güncel etkinlik eklemek**: Yazılı tarihe sahip tüm etkinlikler geçmişte kaldı; sayfa yalnızca otomatik üretilen haftalık buluşmayı gösteriyor. Etkinlik rich result'ının değeri yaklaşan etkinliklere bağlı.
-- [ ] **DanceEvent alanlarını zenginleştirmek**: `offers` (fiyat/para birimi/erişilebilirlik), `endDate` ve `performer` eklenirse Google etkinlik zengin sonucu uygunluğu artar. Gerçek veri gerektirdiği için otomatik üretilmedi.
-- [ ] **RSS/Atom akışı**: `app/feed.xml/route.ts` ile blog akışı; keşif ve geri bağlantı için.
+- [x] **1200×630 Open Graph görseli**: `app/opengraph-image.tsx` içinde `ImageResponse` ile derleme sırasında üretilir; kare `og-image.png` yerine 1.91:1 görsel kullanılır. Manifest ekran görüntüsü bildirimi mobil (`narrow`) olarak düzeltildi.
+- [ ] **`data.ts`'e güncel etkinlik eklemek**: Etkinlik modeli `endDate`, `performer`, `offers` ve `url` alanlarını destekler; yayına alınacak gerçek yaklaşan etkinlik tarihi, fiyat ve sanatçı bilgileri eklenecek.
+- [x] **DanceEvent alanlarını zenginleştirmek**: `endDate`, `performer`, `offers` ve etkinlik URL'si varsa JSON-LD'a yazılır; Ankara saat dilimi UTC+3 olarak korunur.
+- [x] **RSS/Atom akışı**: `app/feed.xml/route.ts` üzerinden blog yazıları RSS 2.0 olarak sunulur; root metadata alternatif olarak bağlanır.
 - [ ] **Google Search Console doğrulaması**: `metadata.verification` alanına site doğrulama token'ı ve sitemap gönderimi.
 - [ ] **Hero video ağırlığı**: `public/videos/` altında 4 dosya toplam ~22 MB. `preload="none"` ve poster mevcut (iyi), ancak mobil ağda LCP'yi daha da düşürmek için sıkıştırma veya ilk kare için statik görsel düşünülebilir.
 

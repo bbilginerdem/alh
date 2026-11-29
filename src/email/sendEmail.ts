@@ -5,18 +5,21 @@ import { Redis } from "@upstash/redis";
 import { headers } from "next/headers";
 import React from "react";
 import { Resend } from "resend";
-
+import { env } from "@/lib/env.mts";
 import { contactFormSchema } from "@/lib/schemas";
 import { getErrorMessage } from "@/lib/utils";
 
 import ContactFormEmail from "./ContactFormEmail";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = new Resend(env.RESEND_API_KEY);
 let contactRatelimit: Ratelimit | null = null;
 
 function getContactRatelimit() {
 	contactRatelimit ??= new Ratelimit({
-		redis: Redis.fromEnv(),
+		redis: new Redis({
+			url: env.UPSTASH_REDIS_REST_URL,
+			token: env.UPSTASH_REDIS_REST_TOKEN,
+		}),
 		limiter: Ratelimit.slidingWindow(3, "10 m"),
 		analytics: true,
 		prefix: "alh:contact",

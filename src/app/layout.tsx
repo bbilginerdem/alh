@@ -54,14 +54,6 @@ export const metadata: Metadata = {
 			"Ankara'nın en aktif Lindy Hop ve swing dans topluluğu. Etkinlikler, partiler ve dans kültürünü keşfedin.",
 		url: "/",
 		siteName: "Ankara Lindy Hop",
-		images: [
-			{
-				url: absoluteUrl("/images/og-image.png"),
-				width: 942,
-				height: 942,
-				alt: "Ankara Lindy Hop Topluluğu",
-			},
-		],
 		locale: "tr_TR",
 		type: "website",
 	},
@@ -91,7 +83,12 @@ export const metadata: Metadata = {
 	},
 	manifest: "/manifest.json",
 	metadataBase: new URL(SITE_URL),
-	alternates: { canonical: "/" },
+	alternates: {
+		canonical: "/",
+		types: {
+			"application/rss+xml": "/feed.xml",
+		},
+	},
 };
 
 const siteSchema = {
@@ -102,7 +99,7 @@ const siteSchema = {
 			"@id": `${SITE_URL}/#organization`,
 			name: "Ankara Lindy Hop",
 			url: SITE_URL,
-			logo: absoluteUrl("/images/og-image.png"),
+			logo: absoluteUrl("/images/logo.png"),
 			sameAs: [
 				"https://www.instagram.com/ankaralindyhop",
 				"https://www.facebook.com/ankaralindyhop",

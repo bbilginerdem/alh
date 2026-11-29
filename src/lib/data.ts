@@ -9,6 +9,7 @@ import LindyHopHistory from "@/components/blog/posts/LindyHopHistory";
 import NormaMiller from "@/components/blog/posts/NormaMiller";
 import SammyDavisJr from "@/components/blog/posts/SammyDavisJr";
 import TommyDorsey from "@/components/blog/posts/TommyDorsey";
+import type { DanceEvent } from "@/lib/events";
 import type { BlogMetadata } from "@/lib/schemas";
 
 export const posts: BlogMetadata[] = [
@@ -313,7 +314,7 @@ export const posts: BlogMetadata[] = [
 	},
 ];
 
-export const events = [
+export const events: DanceEvent[] = [
 	{
 		id: "event-11",
 		title: "Halloween 2026",
