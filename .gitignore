@@ -50,3 +50,8 @@ next-env.d.ts
 
 #reports
 /reports
+
+# AI coding tools
+.claude/
+.qodo/
+.antigravity/
