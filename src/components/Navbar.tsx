@@ -172,19 +172,22 @@ const NavBar = () => {
 					<div className="flex h-full items-center">
 						<button
 							onClick={toggleMenu}
-							className="relative z-50 md:hidden"
-							aria-label={isDropdownOpen ? "Close menu" : "Open menu"}
+							className="relative z-50 -m-2.5 p-2.5 md:hidden"
+							aria-label={isDropdownOpen ? "Menüyü kapat" : "Menüyü aç"}
 							aria-expanded={isDropdownOpen}
 							type="button"
 						>
-							{isDropdownOpen ? (
-								<X size={24} color="#fdba74" />
-							) : (
-								<>
-									<Menu size={24} color="#fdba74" />
-									{(hasNewBlog || hasNewEvent) && <NewBadgeCircle />}
-								</>
-							)}
+							{/* The padding gives a 44px touch target; the badge stays pinned to the icon. */}
+							<span className="relative block">
+								{isDropdownOpen ? (
+									<X size={24} color="#fdba74" />
+								) : (
+									<>
+										<Menu size={24} color="#fdba74" />
+										{(hasNewBlog || hasNewEvent) && <NewBadgeCircle />}
+									</>
+								)}
+							</span>
 						</button>
 
 						<div className="hidden md:flex md:items-center md:gap-3">

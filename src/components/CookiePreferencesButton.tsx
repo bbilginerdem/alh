@@ -9,7 +9,7 @@ const CookiePreferencesButton = () => {
 		<button
 			type="button"
 			onClick={openPreferences}
-			className="cursor-pointer transition-colors duration-300 hover:text-zinc-100 hover:underline"
+			className="cursor-pointer py-2.5 transition-colors duration-300 hover:text-zinc-100 hover:underline md:py-0"
 		>
 			Çerez Tercihleri
 		</button>
