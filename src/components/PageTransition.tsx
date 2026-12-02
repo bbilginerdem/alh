@@ -13,16 +13,30 @@ const RESTORE_FALLBACK_MS = 3000;
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// While set, the page behind the fading content is dark instead of the light body colour.
+const setDarkBackdrop = (on: boolean) => {
+	document.documentElement.toggleAttribute("data-page-transition", on);
+};
+
 function slideIn(el: HTMLElement, direction: 1 | -1) {
 	gsap.killTweensOf(el);
 	if (prefersReducedMotion()) {
 		gsap.set(el, { clearProps: "opacity,transform" });
+		setDarkBackdrop(false);
 		return;
 	}
+	setDarkBackdrop(true);
 	gsap.fromTo(
 		el,
 		{ opacity: 0, x: OFFSET * direction },
-		{ opacity: 1, x: 0, duration: 0.5, ease: "power3.out", clearProps: "opacity,transform" },
+		{
+			opacity: 1,
+			x: 0,
+			duration: 0.5,
+			ease: "power3.out",
+			clearProps: "opacity,transform",
+			onComplete: () => setDarkBackdrop(false),
+		},
 	);
 }
 
@@ -76,6 +90,7 @@ export default function PageTransition({ children }: Readonly<{ children: React.
 			}, RESTORE_FALLBACK_MS);
 			leaving.current = { direction, restoreTimer };
 
+			setDarkBackdrop(true);
 			gsap.killTweensOf(el);
 			gsap.to(el, {
 				opacity: 0,

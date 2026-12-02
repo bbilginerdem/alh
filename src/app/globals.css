@@ -454,3 +454,9 @@ html[data-consent-pending] .cookie-consent[data-prerender] {
 		transform: translateY(0);
 	}
 }
+
+/* Page transitions: dark backdrop behind the content while it slides between routes. */
+html[data-page-transition],
+html[data-page-transition] body {
+	background-color: #09090b;
+}
