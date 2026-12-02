@@ -64,7 +64,7 @@ export function ContactForm() {
 	}, [state]);
 
 	return (
-		<div className="w-full max-w-md space-y-8 rounded-xl p-10 sm:max-w-lg md:max-w-2xl">
+		<div className="w-full max-w-md space-y-8 rounded-xl px-2 py-8 sm:max-w-lg sm:p-10 md:max-w-2xl">
 			<h1 className="text-center text-3xl font-bold text-gray-100">İletişim</h1>
 
 			<p className="text-center text-gray-300">

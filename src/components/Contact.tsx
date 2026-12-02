@@ -105,7 +105,7 @@ const Contact = () => {
 	return (
 		<section
 			ref={containerRef}
-			className="perspective-1000 relative my-32 min-h-120 w-full px-4 sm:px-8 lg:my-40"
+			className="perspective-1000 relative my-16 min-h-120 w-full px-4 sm:my-32 sm:px-8 lg:my-40"
 		>
 			<div className="relative mx-auto max-w-7xl rounded-2xl bg-zinc-200 py-24 text-zinc-50 sm:overflow-hidden">
 				<div ref={imageRef} className="absolute inset-0 overflow-hidden rounded-2xl">
@@ -130,7 +130,7 @@ const Contact = () => {
 						<p className="font-general text-sm font-bold tracking-[0.3em] text-orange-400 uppercase drop-shadow-lg">
 							Bize Ulaşın
 						</p>
-						<h2 className="font-zentry mt-4 bg-linear-to-br from-zinc-100 to-zinc-500 bg-clip-text text-6xl leading-[0.85] font-black text-transparent uppercase drop-shadow-2xl md:text-8xl">
+						<h2 className="font-zentry mt-4 bg-linear-to-br from-zinc-100 to-zinc-500 bg-clip-text text-[clamp(2.75rem,14vw,3.75rem)] leading-[0.85] font-black text-transparent uppercase drop-shadow-2xl md:text-8xl">
 							Sorunuz <br /> Mu Var?
 						</h2>
 					</div>
