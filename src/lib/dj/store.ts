@@ -11,7 +11,6 @@ export interface DjStore {
 	hset(key: string, fields: Record<string, string>): Promise<void>;
 	/** Returns false when the field already exists. */
 	hsetnx(key: string, field: string, value: string): Promise<boolean>;
-	hdel(key: string, field: string): Promise<void>;
 	hincrby(key: string, field: string, by: number): Promise<number>;
 	sadd(key: string, member: string): Promise<void>;
 	smembers(key: string): Promise<string[]>;
@@ -51,9 +50,6 @@ export function createUpstashStore(url: string, token: string): DjStore {
 		},
 		async hsetnx(key, field, value) {
 			return (await redis.hsetnx(key, field, value)) === 1;
-		},
-		async hdel(key, field) {
-			await redis.hdel(key, field);
 		},
 		hincrby: (key, field, by) => redis.hincrby(key, field, by),
 		async sadd(key, member) {
@@ -147,9 +143,6 @@ export function createMemoryStore(now: () => number = Date.now): DjStore {
 			if (h.has(field)) return false;
 			h.set(field, value);
 			return true;
-		},
-		async hdel(key, field) {
-			hashes.get(live(key))?.delete(field);
 		},
 		async hincrby(key, field, by) {
 			const h = hash(key);

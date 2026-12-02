@@ -55,8 +55,15 @@ export function SongCard({
 
 				<div className="min-w-0 flex-1">
 					<p className="line-clamp-2 font-semibold text-white">{song.title}</p>
-					<p className="truncate text-sm text-zinc-400">
-						{song.artist} · {formatDuration(song.duration)}
+					<p className="flex min-w-0 items-center gap-2 text-sm text-zinc-400">
+						{song.bpm !== null && (
+							<span className="shrink-0 rounded bg-orange-300/15 px-1.5 py-0.5 text-xs font-semibold text-orange-200 tabular-nums">
+								{song.bpm} BPM
+							</span>
+						)}
+						<span className="truncate">
+							{song.artist} · {formatDuration(song.duration)}
+						</span>
 					</p>
 				</div>
 

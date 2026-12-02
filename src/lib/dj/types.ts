@@ -5,18 +5,17 @@ export interface DjSong {
 	artist: string;
 	/** Seconds. */
 	duration: number;
+	/** Felt tempo from the DJ's chosic exports (src/data/dj-bpm.json); null when unknown. */
+	bpm: number | null;
 	coverUrl: string | null;
 	/** Null for demo songs, which can't be previewed or added to Spotify. */
 	spotifyId: string | null;
 }
 
-export type ClosedBy = "votes" | "deadline";
-
 export interface DjWinner {
 	round: number;
 	title: string;
 	artist: string;
-	closedBy: ClosedBy;
 }
 
 export interface DjRoundView {
@@ -25,7 +24,6 @@ export interface DjRoundView {
 	songs: DjSong[];
 	counts: Record<string, number>;
 	total: number;
-	target: number;
 	deadline: string;
 }
 

@@ -3,7 +3,7 @@ import { DjVoting } from "@/components/dj/DjVoting";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
 
 export const metadata: Metadata = {
-	title: "DJ Oylaması",
+	title: "Şarkını Seç",
 	robots: { index: false, follow: false },
 };
 

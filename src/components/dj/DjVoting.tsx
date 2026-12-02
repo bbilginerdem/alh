@@ -24,10 +24,7 @@ function readVotes(): MyVotes {
 }
 
 function saveVotes(votes: MyVotes) {
-	const newest = Math.max(0, ...Object.keys(votes).map(Number));
-	const kept = Object.fromEntries(
-		Object.entries(votes).filter(([round]) => Number(round) > newest - KEEP_ROUNDS),
-	);
+	const kept = Object.fromEntries(Object.entries(votes).slice(-KEEP_ROUNDS));
 	try {
 		localStorage.setItem(VOTES_KEY, JSON.stringify(kept));
 	} catch {
@@ -156,7 +153,7 @@ export function DjVoting() {
 				toast("Bu turda zaten oy verdin.");
 			} else {
 				setVotes(before);
-				if (response.status === 410) toast.error("Bu tur kapandı. Yeni tura göz at!");
+				if (response.status === 410) toast.error("Bugünkü oylama bitti.");
 				else if (response.status === 429) toast.error("Çok hızlı! Biraz bekle.");
 				else toast.error("Bir sorun oldu, tekrar dene.");
 			}
@@ -173,7 +170,9 @@ export function DjVoting() {
 	}
 
 	const round = state?.status === "open" ? state.round : null;
-	const myVote = round ? votes[round.id] : undefined;
+	// Only trust a remembered vote for a song that is actually in this round.
+	const remembered = round ? votes[round.id] : undefined;
+	const myVote = round?.songs.some((song) => song.id === remembered) ? remembered : undefined;
 
 	let content: React.ReactNode;
 	if (!state) {
@@ -215,13 +214,13 @@ export function DjVoting() {
 	} else if (state.status === "closed") {
 		content = <Message title="Bugünkü oylama bitti.">Yarın 00:00'da yeniden açılıyor.</Message>;
 	} else {
-		content = <Message title="DJ oylaması yakında." />;
+		content = <Message title="Oylama yakında açılıyor." />;
 	}
 
 	return (
 		<div className="mx-auto w-full max-w-6xl px-4 py-8 text-zinc-100 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
 			<div>
-				<h1 className="mb-4 text-4xl md:text-5xl">DJ Oylaması</h1>
+				<h1 className="mb-4 text-4xl md:text-5xl">Şarkını Seç</h1>
 				{round && <RoundHeader round={round} clockOffset={clockOffset} />}
 				<div className="lg:hidden">
 					<HowItWorksCompact />

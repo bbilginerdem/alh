@@ -4,26 +4,25 @@ Status: built, 2026-12-02. The page design is in [design.md](./design.md).
 
 ## What it does
 
-Dancers pick the next songs for a Spotify playlist. Each round shows 5 songs drawn at random from one of the owner's playlists, called the **source playlist**. The winner of each round is appended to another playlist, the **target playlist**.
+Dancers pick songs for a Spotify playlist. Each day's round shows 5 songs drawn at random from one of the owner's playlists, called the **source playlist**. At 20:00 Ankara time the song with the most votes is appended to another playlist, the **target playlist**.
 
 ## Terms
 
 - **Source playlist**: the Spotify playlist songs are drawn from. The site re-reads it at most every 6 hours.
 - **Target playlist**: the Spotify playlist winners are appended to, in the order their rounds close.
-- **Round**: 5 songs. Rounds are numbered (#1, #2, …) and only one is open at a time.
+- **Round**: 5 songs, open from 00:00 to 20:00. Rounds are numbered (#1, #2, …) and only one is open at a time.
 - **Vote**: one pick in a round, from one device.
 - **Winner**: the song with the most votes when its round closes.
 - **Daily close**: 20:00 Ankara time. Turkey has no daylight-saving time, so this is always 17:00 UTC.
 
 ## Rules
 
-1. **One round at a time.** When a round closes, its winner is appended to the target playlist and the next round opens right away. The one exception is the daily close.
+1. **One round a day.** A round opens at 00:00 (on the first visit after midnight) and runs until 20:00, however many votes come in.
 2. **Drawing.** Songs are picked at random from the source playlist. The draw skips songs that already won, songs shown in the previous round, and local files and podcast episodes. It never puts two versions of the same tune in one round: titles are compared after removing "- 1991 Remastered"-style suffixes and "(07-22-41)"-style dates, and after ignoring case and punctuation.
 3. **One vote per device per round.** Votes can't be changed.
-4. **Close at 20 votes.** When the round's total reaches 20, it closes at once. Exactly 20 votes are counted: a 21st vote sent at the same moment is turned away.
-5. **Close at 20:00.** The open round closes and its leader is appended if it has at least 1 vote. Voting reopens at 00:00.
-6. **Ties.** The song that reached the tied count first wins.
-7. **Losers go back** into the pool. **Winners never come back.**
+4. **Close at 20:00.** The round closes and its leader is appended if it has at least 1 vote. Voting reopens at 00:00 with 5 new songs.
+5. **Ties.** The song that reached the tied count first wins.
+6. **Losers go back** into the pool. **Winners never come back.**
 
 ## Spotify
 
@@ -33,7 +32,19 @@ Dancers pick the next songs for a Spotify playlist. Each round shows 5 songs dra
 - Reading songs: `GET /v1/playlists/{source}/items`, 50 per page. Since February 2026 this works only for playlists the owner owns or collaborates on. The code accepts both the old (`track`) and the new (`item`) entry shape.
 - Adding winners: `POST /v1/playlists/{target}/items` with `{"uris": [...]}`. The old `/tracks` endpoint was removed in February 2026.
 - Preview: the official embed player (`open.spotify.com/embed/track/{id}`), loaded only when the visitor taps ▶. It plays 30 seconds, or the full song for someone logged in to Spotify Premium. `preview_url` no longer works for new apps.
-- No BPM: Spotify no longer gives audio features (tempo) to new apps.
+- No tempo from Spotify: it no longer gives audio features to new apps. BPM comes from the DJ's chosic exports instead (below).
+
+## BPM
+
+Each card shows the song's BPM, read from `src/data/dj-bpm.json`. That table is built from the DJ's chosic CSV exports:
+
+```powershell
+pnpm dj:bpm "C:/Users/<you>/OneDrive/Documents/djing/chosic"
+```
+
+- **Half-time**: swing tempos under 100 are doubled (94 → 188), as in the DJ's Lindy notes. Files with "blues" in the name keep their tempos as listed, because blues tempos of 60–100 are genuine.
+- **Matching**: by title and artists (ignoring case and punctuation), then by title and lead artist. Songs with no match show no badge.
+- **Merging**: the script only adds rows, so songs that `delete_used.py` later removes from a CSV keep their BPM. Re-run it when new CSVs arrive, then commit the JSON.
 
 ## Setup (owner, one time)
 
@@ -53,7 +64,7 @@ Dancers pick the next songs for a Spotify playlist. Each round shows 5 songs dra
    For the playlists, paste the share link (Share → Copy link to playlist) or just the ID; both work.
 3. Deploy, then open `https://www.ankaralindyhop.org/api/dj/spotify/login?token=<DJ_ADMIN_TOKEN>` once and approve. The page says "Spotify bağlandı" when it's done.
 
-Until all of this is set up, `/dj` shows "DJ oylaması yakında." The rest of the site doesn't need these variables. They are read in `src/lib/dj/config.ts` rather than in `env.mts`, because `env.mts` fails without the contact-form keys.
+Until all of this is set up, `/dj` shows "Oylama yakında açılıyor." The rest of the site doesn't need these variables. They are read in `src/lib/dj/config.ts` rather than in `env.mts`, because `env.mts` fails without the contact-form keys.
 
 ## Timing
 
@@ -71,16 +82,16 @@ Until all of this is set up, `/dj` shows "DJ oylaması yakında." The rest of th
 
 | Key                                                         | Holds                                                     |
 | ----------------------------------------------------------- | --------------------------------------------------------- |
-| `dj:round:current` / `dj:round:seq`                         | The open round's ID / the last round number               |
+| `dj:round:current` / `:last` / `:seq`                       | The open round's ID / the last round's ID / round counter |
 | `dj:round:{id}`                                             | Number, the 5 songs (JSON), status, deadline, winner      |
-| `dj:round:{id}:votes` / `:voters` / `:reached` / `:tickets` | Counts, device → song, tie-break order, the 20-vote cap   |
+| `dj:round:{id}:votes` / `:voters` / `:reached` / `:tickets` | Counts, device → song, tie-break order, vote order        |
 | `dj:played`                                                 | Songs that already won                                    |
 | `dj:pending`                                                | Winners waiting to be added to Spotify                    |
-| `dj:history`                                                | The last 50 winners (title, artist, round, how it closed) |
+| `dj:history`                                                | The last 50 winners (round, title, artist)                |
 | `dj:pool`                                                   | Cached source playlist, kept 6 hours                      |
 | `dj:spotify:refresh` / `:access`                            | The owner's tokens                                        |
 
-A closed round's keys expire after 7 days. Locally without Upstash keys, and with `DJ_DEMO=1`, an in-memory store is used instead.
+Round IDs are the number plus the opening time (`12-mk3x9q1c`), so a browser's remembered vote never carries over to another round. A closed round's keys expire after 7 days. Locally without Upstash keys, and with `DJ_DEMO=1`, an in-memory store is used instead.
 
 ## Load
 
@@ -88,18 +99,19 @@ A closed round's keys expire after 7 days. Locally without Upstash keys, and wit
 
 ## API
 
-| Route                                            | Does                                                                                                                           |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                                   |
-| `POST /api/dj/vote` `{roundId, songId}`          | 200 with the new state. 409 if this device already voted (includes `myVote`), 410 if the round has closed, 429 if rate limited |
-| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                                          |
-| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                                    |
+| Route                                            | Does                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                       |
+| `POST /api/dj/vote` `{roundId, songId}`          | 200 with the new state. 409 if this device already voted (includes `myVote`), 410 after 20:00, 429 if rate limited |
+| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                              |
+| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                        |
 
 ## Code
 
 - `src/app/dj/page.tsx` has a title and `noindex` only: no SEO, and it isn't in the sitemap or the navbar.
 - `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `HowItWorks`, `RecentWinners`
-- `src/lib/dj/`: `rounds` (rules), `draw`, `time`, `store`, `spotify`, `config`, `server` (wiring), `demo-songs`
+- `src/lib/dj/`: `rounds` (rules), `draw`, `time`, `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring), `demo-songs`
+- `src/data/dj-bpm.json` and `scripts/dj-bpm.mts`
 - Tests: `src/lib/dj/*.test.ts` and `e2e/dj.spec.ts`
 - Local demo without Spotify: `DJ_DEMO=1 pnpm dev`, or the `dj-demo` entry in `.claude/launch.json`
 

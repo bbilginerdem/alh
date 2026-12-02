@@ -13,12 +13,13 @@ export const DEMO_SONGS: DjSong[] = [
 	["Don't Be That Way", "Teddy Wilson Sextet", 221],
 	["Basie Goes Wess", "Count Basie", 233],
 	["Darktown Strutters Ball", "Ella Fitzgerald and Her Savoy Eight", 183],
-	["Vine Street Breakdown", "Buddy Tate", 167],
+	["Vine Street Breakdown - Remastered", "Buddy Tate", 167],
 ].map(([title, artist, duration], index) => ({
 	id: `demo-${index + 1}`,
 	title: String(title),
 	artist: String(artist),
 	duration: Number(duration),
+	bpm: null,
 	coverUrl: null,
 	spotifyId: null,
 }));

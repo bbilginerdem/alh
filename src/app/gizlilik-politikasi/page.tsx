@@ -56,12 +56,12 @@ const storedItems = [
 		name: "dj_voter",
 		kind: "Çerez · 1 yıl",
 		purpose:
-			"DJ oylamasında her turda tek oy kullanılması için rastgele bir kimlik. Yalnızca oy verdiğinizde yerleştirilir.",
+			"Şarkı oylamasında her turda tek oy kullanılması için rastgele bir kimlik. Yalnızca oy verdiğinizde yerleştirilir.",
 	},
 	{
 		name: "dj-votes",
 		kind: "Tarayıcı depolaması",
-		purpose: "DJ oylamasında hangi şarkıya oy verdiğinizi bu cihazda göstermek için.",
+		purpose: "Şarkı oylamasında hangi şarkıya oy verdiğinizi bu cihazda göstermek için.",
 	},
 	{
 		name: "pwa-install-dismissed",
@@ -80,11 +80,11 @@ const processors = [
 	{ name: "Resend", role: "İletişim formu mesajlarının e-posta olarak iletilmesi" },
 	{
 		name: "Upstash",
-		role: "İletişim formu ve DJ oylamasında gönderim sınırı; DJ oylarının saklanması",
+		role: "İletişim formu ve şarkı oylamasında gönderim sınırı; şarkı oylarının saklanması",
 	},
 	{
 		name: "Spotify",
-		role: "DJ oylamasında şarkı listesi, şarkı önizlemeleri ve kazanan şarkıların çalma listesine eklenmesi",
+		role: "Şarkı oylamasında şarkı listesi, şarkı önizlemeleri ve kazanan şarkıların çalma listesine eklenmesi",
 	},
 	{ name: "Google (Gmail)", role: "İletişim mesajlarının alındığı e-posta kutusu" },
 ];
@@ -143,10 +143,10 @@ export default function PrivacyPolicyPage() {
 								sebep: spam ve kötüye kullanımı önlemeye yönelik meşru menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
-								<strong>DJ oylaması:</strong> DJ oylaması sayfasında oy verdiğinizde oyunuz,
-								rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi) birlikte saklanır;
-								böylece her turda tek oy kullanılır. IP adresiniz, 10 dakikada en fazla 10 oy
-								sınırını uygulamak için tek yönlü şifrelenmiş (hash) olarak kullanılır. Hukuki
+								<strong>Şarkı oylaması:</strong> Şarkı oylaması sayfasında (/dj) oy verdiğinizde
+								oyunuz, rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi) birlikte
+								saklanır; böylece her turda tek oy kullanılır. IP adresiniz, 10 dakikada en fazla 10
+								oy sınırını uygulamak için tek yönlü şifrelenmiş (hash) olarak kullanılır. Hukuki
 								sebep: oylamanın adil işlemesine yönelik meşru menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
@@ -187,9 +187,9 @@ export default function PrivacyPolicyPage() {
 							yerleştirmez. Oynattığınızda Google'ın gizlilik politikası geçerlidir.
 						</p>
 						<p className="mb-4">
-							DJ oylaması sayfasındaki şarkı önizlemeleri Spotify oynatıcısıyla gösterilir. Oynatıcı
-							yalnızca ▶ düğmesine bastığınızda yüklenir; o andan itibaren Spotify'ın gizlilik
-							politikası geçerlidir.
+							Şarkı oylaması sayfasındaki şarkı önizlemeleri Spotify oynatıcısıyla gösterilir.
+							Oynatıcı yalnızca ▶ düğmesine bastığınızda yüklenir; o andan itibaren Spotify'ın
+							gizlilik politikası geçerlidir.
 						</p>
 						<p className="text-sm text-zinc-300 italic">
 							Analitik tercihinizi istediğiniz zaman sayfanın altındaki “Çerez Tercihleri”
@@ -238,7 +238,7 @@ export default function PrivacyPolicyPage() {
 							<li>Çerez tercihiniz 1 yıl saklanır; ardından tercih yeniden sorulur.</li>
 							<li>Form ve oy gönderim sınırları 10 dakikalık bir zaman penceresiyle uygulanır.</li>
 							<li>
-								DJ oyları ve cihaz kimlikleri, tur kapandıktan 7 gün sonra silinir. Kazanan
+								Şarkı oyları ve cihaz kimlikleri, tur kapandıktan 7 gün sonra silinir. Kazanan
 								şarkıların listesi kimseyle ilişkilendirilmeden saklanır; <code>dj_voter</code>{" "}
 								çerezi 1 yıl sonra silinir.
 							</li>

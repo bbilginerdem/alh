@@ -1,10 +1,8 @@
 import { drawSongs, pickWinner } from "./draw";
 import type { DjStore } from "./store";
 import { deadlineFor, isVotingOpen, nextOpening } from "./time";
-import type { ClosedBy, DjSong, DjState, DjWinner } from "./types";
+import type { DjSong, DjState, DjWinner } from "./types";
 
-/** A round closes as soon as this many votes are in. */
-export const VOTES_TO_CLOSE = 20;
 const HISTORY_SIZE = 50;
 /** Votes and voter ids of a closed round are deleted after this. */
 const CLOSED_ROUND_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -13,6 +11,7 @@ const RECENT_SIZE = 10;
 export const DJ_KEYS = {
 	current: "dj:round:current",
 	seq: "dj:round:seq",
+	last: "dj:round:last",
 	openLock: "dj:round:open-lock",
 	round: (id: string) => `dj:round:${id}`,
 	tickets: (id: string) => `dj:round:${id}:tickets`,
@@ -80,8 +79,9 @@ export function createDj(deps: DjDeps) {
 		return id ? loadRound(id) : null;
 	}
 
-	async function closeRound(round: Round, closedBy: ClosedBy): Promise<void> {
-		// Exactly one caller closes a round, even when the 20th vote and the deadline collide.
+	/** Ends a round at its 20:00 deadline and queues the winner for Spotify. */
+	async function closeRound(round: Round): Promise<void> {
+		// Exactly one caller closes a round, even when several requests notice the deadline at once.
 		if (!(await store.set(DJ_KEYS.closing(round.id), "1", { nx: true }))) return;
 
 		const [votes, reached] = await Promise.all([
@@ -98,7 +98,6 @@ export function createDj(deps: DjDeps) {
 		await store.hset(DJ_KEYS.round(round.id), {
 			status: "closed",
 			closedAt: String(now().getTime()),
-			closedBy,
 			winnerId: winnerId ?? "",
 		});
 		await Promise.all(
@@ -119,7 +118,6 @@ export function createDj(deps: DjDeps) {
 				round: round.number,
 				title: winner.title,
 				artist: winner.artist,
-				closedBy,
 			};
 			await store.lpush(DJ_KEYS.history, JSON.stringify(entry));
 			await store.ltrim(DJ_KEYS.history, 0, HISTORY_SIZE - 1);
@@ -135,7 +133,7 @@ export function createDj(deps: DjDeps) {
 
 		try {
 			if (await store.get(DJ_KEYS.current)) return;
-			const lastId = await store.get(DJ_KEYS.seq);
+			const lastId = await store.get(DJ_KEYS.last);
 			const previous = lastId ? await loadRound(lastId) : null;
 			const exclude = new Set([
 				...(await store.smembers(DJ_KEYS.played)),
@@ -144,15 +142,19 @@ export function createDj(deps: DjDeps) {
 			const songs = drawSongs(await deps.loadPool(), exclude, deps.random);
 			if (songs.length < 2) return;
 
-			const id = String(await store.incr(DJ_KEYS.seq));
+			const number = await store.incr(DJ_KEYS.seq);
+			// The number is for display; the id is unique even if the counter is ever reset, so a
+			// browser's remembered vote never carries over to a different round.
+			const id = `${number}-${at.getTime().toString(36)}`;
 			await store.hset(DJ_KEYS.round(id), {
-				number: id,
+				number: String(number),
 				songs: JSON.stringify(songs),
 				status: "open",
 				openedAt: String(at.getTime()),
 				deadline: String(deadlineFor(at).getTime()),
 			});
 			await store.set(DJ_KEYS.current, id);
+			await store.set(DJ_KEYS.last, id);
 		} finally {
 			await store.del(DJ_KEYS.openLock);
 		}
@@ -178,7 +180,7 @@ export function createDj(deps: DjDeps) {
 	async function settle(): Promise<void> {
 		let round = await currentRound();
 		if (round?.status === "open" && now().getTime() >= round.deadline) {
-			await closeRound(round, "deadline");
+			await closeRound(round);
 			round = null;
 		} else if (round?.status === "closed") {
 			await store.del(DJ_KEYS.current);
@@ -227,8 +229,7 @@ export function createDj(deps: DjDeps) {
 					number: round.number,
 					songs: round.songs,
 					counts,
-					total: Math.min(total, VOTES_TO_CLOSE),
-					target: VOTES_TO_CLOSE,
+					total,
 					deadline: new Date(round.deadline).toISOString(),
 				},
 			};
@@ -249,7 +250,7 @@ export function createDj(deps: DjDeps) {
 		async vote(voterId: string, roundId: string, songId: string): Promise<VoteResult> {
 			const round = await currentRound();
 			if (round?.status === "open" && now().getTime() >= round.deadline) {
-				await closeRound(round, "deadline");
+				await closeRound(round);
 				await settle();
 				return { ok: false, reason: "closed", state: await readState() };
 			}
@@ -266,20 +267,10 @@ export function createDj(deps: DjDeps) {
 				return { ok: false, reason: "already-voted", myVote, state: await readState() };
 			}
 
-			// Tickets make the 20-vote cap exact: the 21st concurrent vote is turned away.
+			// Tickets number the votes in order, so a tie goes to the song that got there first.
 			const ticket = await store.incr(DJ_KEYS.tickets(round.id));
-			if (ticket > VOTES_TO_CLOSE) {
-				await store.hdel(voters, voterId);
-				return { ok: false, reason: "closed", state: await readState() };
-			}
-
 			const count = await store.hincrby(DJ_KEYS.votes(round.id), songId, 1);
 			await store.hset(DJ_KEYS.reached(round.id), { [`${songId}:${count}`]: String(ticket) });
-
-			if (ticket === VOTES_TO_CLOSE) {
-				await closeRound(round, "votes");
-				await settle();
-			}
 			return { ok: true, state: await readState() };
 		},
 	};

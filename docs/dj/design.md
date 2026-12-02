@@ -15,14 +15,14 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 
 ```
 ┌──────────────────────────────────────────────────┬────────────────────────┐
-│  DJ Oylaması                                     │  Nasıl çalışır?        │
-│  Tur #12 · 14 / 20 oy    20:00'e 3 sa 12 dk kaldı│  1  Bir şarkı seç.     │
-│  ██████████████░░░░░░                            │  2  20 oy dolunca      │
-│                                                  │     kazanan listeye    │
+│  Şarkını Seç                                     │  Nasıl çalışır?        │
+│  Tur #12 · 14 oy   Oylama 20:00'de biter · 3 sa  │  1  Bir şarkı seç.     │
+│                                                  │  2  20:00'de en çok    │
+│                                                  │     oy alan listeye    │
 │  ┌────────────────────────────────────────────┐  │     eklenir.           │
-│  │ [▣] Savoy                          [▶]     │  │  3  20:00'de oylama    │
-│  │     Lucky Millinder · 3:00                 │  │     biter, lider       │
-│  │ [            Oy ver             ]          │  │     eklenir.           │
+│  │ [▣] Savoy                          [▶]     │  │  3  00:00'da 5 yeni    │
+│  │     188 BPM  Lucky Millinder · 3:00        │  │     şarkı gelir.       │
+│  │ [            Oy ver             ]          │  │                        │
 │  └────────────────────────────────────────────┘  │  ▶ ile 30 sn dinle.    │
 │  … 4 more cards                                  │                        │
 │                                                  │  Son eklenenler        │
@@ -36,15 +36,15 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 
 ```
 ┌──────────────────────────────┐
-│ DJ Oylaması                  │
-│ Tur #12 · 14/20 oy           │
-│ ██████████████░░░░░░         │
+│ Şarkını Seç                  │
+│ Tur #12 · 14 oy              │
+│ Oylama 20:00'de biter · 3 sa │
 ├──────────────────────────────┤
-│ Seç → 20 oy → listeye.       │
-│ 20:00'de lider eklenir.  (?) │  ← (?) opens the 3 steps
+│ Bir şarkı seç. 20:00'de en   │
+│ çok oy alan eklenir.     (?) │  ← (?) opens the 3 steps
 ├──────────────────────────────┤
 │ [▣] Savoy              [▶]   │
-│     Lucky Millinder · 3:00   │
+│     188 BPM Lucky Millinder  │
 │ [         Oy ver          ]  │
 ├──────────────────────────────┤
 │ … 4 more cards               │
@@ -62,7 +62,7 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Cover `[▣]` | 56 px album image from Spotify; a gray music icon when there is none                                                          |
 | Title       | Bold, at most 2 lines                                                                                                         |
-| Meta        | Artist · duration                                                                                                             |
+| Meta        | BPM badge (when known) · artist · duration. The badge stays visible when a long artist name is cut off.                       |
 | `[▶]`       | Opens Spotify's compact player under the card. One at a time, loaded only on this tap. Hidden for songs without a Spotify ID. |
 | `Oy ver`    | `orange-300` button with dark text                                                                                            |
 
@@ -73,26 +73,26 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 **Nasıl çalışır?**
 
 1. Bir şarkı seç. Her turda 1 oyun var.
-2. 20 oy dolunca en çok oy alan şarkı listeye eklenir, yeni tur başlar.
-3. Her gün 20:00'de oylama biter; o anki lider listeye eklenir.
+2. Her gün 20:00'de oylama biter; en çok oy alan şarkı listeye eklenir.
+3. Gece 00:00'da 5 yeni şarkıyla yeni tur başlar.
 
 Under the list, in small text: _▶ ile 30 sn dinle. Spotify oynatıcısı yalnızca basınca yüklenir._
 
 ## States
 
-| State            | What the visitor sees                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| Open, not voted  | The cards with `Oy ver` buttons, and "Oy verince sonuçları görürsün." above them                       |
-| Voted            | The result bars, with the buttons gone                                                                 |
-| Round reached 20 | Toast: "Kazanan: Savoy. Listeye eklendi." The next round's songs replace the old ones.                 |
-| After 20:00      | "Bugünkü oylama bitti. Yarın 00:00'da yeniden açılıyor."                                               |
-| Not set up yet   | "DJ oylaması yakında."                                                                                 |
-| Errors           | Toasts: "Bu tur kapandı. Yeni tura göz at!", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene." |
-| Loading          | 5 gray placeholder cards                                                                               |
+| State                           | What the visitor sees                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| Open, not voted                 | The cards with `Oy ver` buttons, and "Oy verince sonuçları görürsün." above them           |
+| Voted                           | The result bars, with the buttons gone                                                     |
+| 20:00 passes with the page open | Toast: "Kazanan: Savoy. Listeye eklendi." Then the after-20:00 message.                    |
+| After 20:00                     | "Bugünkü oylama bitti. Yarın 00:00'da yeniden açılıyor."                                   |
+| Not set up yet                  | "Oylama yakında açılıyor."                                                                 |
+| Errors                          | Toasts: "Bugünkü oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene." |
+| Loading                         | 5 gray placeholder cards                                                                   |
 
 ## Behavior
 
 - The page checks for updates every 10 seconds while its tab is visible.
 - A vote shows at once and reverts if the server says no.
 - Animations stop under `prefers-reduced-motion`.
-- The progress bar has `role="progressbar"`, and a successful vote is announced to screen readers.
+- A successful vote is announced to screen readers.

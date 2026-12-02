@@ -5,11 +5,13 @@ const song = (
 	title: string,
 	spotifyId: string | null = null,
 	artist = "Count Basie",
+	bpm: number | null = 188,
 ) => ({
 	id,
 	title,
 	artist,
 	duration: 190,
+	bpm,
 	coverUrl: null,
 	spotifyId,
 });
@@ -24,7 +26,7 @@ const SONGS = [
 		null,
 		"Ella Fitzgerald and Her Savoy Eight, Chick Webb and His Orchestra",
 	),
-	song("s5", "Lady Be Good"),
+	song("s5", "Lady Be Good", null, "Count Basie", null),
 ];
 
 function openState(counts: Record<string, number> = {}) {
@@ -37,11 +39,10 @@ function openState(counts: Record<string, number> = {}) {
 			songs: SONGS,
 			counts: Object.fromEntries(SONGS.map((s) => [s.id, counts[s.id] ?? 0])),
 			total,
-			target: 20,
 			deadline: new Date(Date.now() + 3 * 3_600_000).toISOString(),
 		},
 		reopensAt: null,
-		recent: [{ round: 11, title: "Capitol Idea", artist: "Tommy Dorsey", closedBy: "votes" }],
+		recent: [{ round: 11, title: "Capitol Idea", artist: "Tommy Dorsey" }],
 		playlistUrl: "https://open.spotify.com/playlist/test",
 		serverTime: new Date().toISOString(),
 	};
@@ -59,10 +60,11 @@ test("shows 5 songs, the explanation and recent winners; is not indexed", async 
 	await mockRound(page, openState({ s2: 6, s3: 8 }));
 	await page.goto("/dj");
 
-	await expect(page.getByRole("heading", { name: "DJ Oylaması" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Şarkını Seç" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Oy ver" })).toHaveCount(5);
 	await expect(page.getByText("Tur #12")).toBeVisible();
-	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "14");
+	await expect(page.getByText("· 14 oy")).toBeVisible();
+	await expect(page.getByText("188 BPM")).toHaveCount(4);
 	await expect(page.getByRole("heading", { name: "Nasıl çalışır?" })).toBeVisible();
 	await expect(page.getByText("Capitol Idea").last()).toBeVisible();
 	await expect(page.getByText("Oy verince sonuçları görürsün.")).toBeVisible();
@@ -125,7 +127,9 @@ test("fits a phone screen with the short explanation on top", async ({ page }) =
 	await page.goto("/dj");
 
 	await expect(page.getByRole("button", { name: "Oy ver" })).toHaveCount(5);
-	await expect(page.getByText("Seç → 20 oy → listeye.")).toBeVisible();
+	await expect(
+		page.getByText("Bir şarkı seç. 20:00'de en çok oy alan listeye eklenir."),
+	).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Nasıl çalışır?" })).toBeHidden();
 
 	await page.getByRole("button", { name: "Nasıl çalışır?" }).click();

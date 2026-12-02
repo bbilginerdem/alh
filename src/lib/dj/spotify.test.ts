@@ -34,6 +34,7 @@ describe("toSong", () => {
 			title: "Song 1",
 			artist: "Count Basie, Lester Young",
 			duration: 190,
+			bpm: null,
 			coverUrl: "https://i.scdn.co/64",
 			spotifyId: "1",
 		};

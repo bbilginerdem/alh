@@ -118,6 +118,7 @@ export function toSong(entry: PlaylistEntry): DjSong | null {
 		title: track.name,
 		artist: track.artists.map((artist) => artist.name).join(", "),
 		duration: Math.round(track.duration_ms / 1000),
+		bpm: null,
 		coverUrl: images[0]?.url ?? null,
 		spotifyId: track.id,
 	};

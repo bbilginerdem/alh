@@ -5,8 +5,8 @@ import { useState } from "react";
 
 const STEPS = [
 	"Bir şarkı seç. Her turda 1 oyun var.",
-	"20 oy dolunca en çok oy alan şarkı listeye eklenir, yeni tur başlar.",
-	"Her gün 20:00'de oylama biter; o anki lider listeye eklenir.",
+	"Her gün 20:00'de oylama biter; en çok oy alan şarkı listeye eklenir.",
+	"Gece 00:00'da 5 yeni şarkıyla yeni tur başlar.",
 ];
 
 function Steps() {
@@ -46,7 +46,7 @@ export function HowItWorksCompact() {
 	return (
 		<section className="mb-5 rounded-lg border border-orange-300/20 bg-white/5 px-4 py-2 text-sm">
 			<div className="flex items-center justify-between gap-3">
-				<p className="text-zinc-200">Seç → 20 oy → listeye. 20:00'de lider eklenir.</p>
+				<p className="text-zinc-200">Bir şarkı seç. 20:00'de en çok oy alan listeye eklenir.</p>
 				<button
 					type="button"
 					aria-expanded={open}

@@ -1,11 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
+import bpmTable from "@/data/dj-bpm.json";
+import { type BpmRow, createBpmLookup } from "./bpm";
 import { djConfig } from "./config";
 import { DEMO_SONGS } from "./demo-songs";
 import { packPool, unpackPool } from "./pool";
 import { createDj, type Dj } from "./rounds";
 import { createSpotify } from "./spotify";
 import { createMemoryStore, createUpstashStore, type DjStore } from "./store";
-import type { DjState } from "./types";
+import type { DjSong, DjState } from "./types";
 
 /** Cached copy of the source playlist, so a new round doesn't re-read Spotify every time. */
 export const POOL_KEY = "dj:pool";
@@ -13,6 +15,10 @@ const POOL_TTL_SECONDS = 6 * 60 * 60;
 
 export const VOTER_COOKIE = "dj_voter";
 export const OAUTH_STATE_COOKIE = "dj_oauth_state";
+
+const lookupBpm = createBpmLookup(bpmTable as unknown as BpmRow[]);
+const withBpm = (songs: DjSong[]) =>
+	songs.map((song) => ({ ...song, bpm: song.bpm ?? lookupBpm(song.title, song.artist) }));
 
 const globalForDj = globalThis as typeof globalThis & { __djMemoryStore?: DjStore };
 
@@ -34,7 +40,7 @@ export function getDj(): Dj | null {
 	const config = djConfig();
 	const store = getDjStore();
 	if (!store) return null;
-	if (config.demo) return createDj({ store, loadPool: async () => DEMO_SONGS });
+	if (config.demo) return createDj({ store, loadPool: async () => withBpm(DEMO_SONGS) });
 	if (!config.spotify) return null;
 
 	const spotify = createSpotify(config.spotify, store);
@@ -42,7 +48,7 @@ export function getDj(): Dj | null {
 		store,
 		async loadPool() {
 			const cached = await store.get(POOL_KEY);
-			if (cached) return unpackPool(cached);
+			if (cached) return withBpm(unpackPool(cached));
 			const songs = await spotify.playlistSongs();
 			if (songs.length > 0) {
 				try {
@@ -53,7 +59,7 @@ export function getDj(): Dj | null {
 					console.error("[dj] caching the playlist failed", error);
 				}
 			}
-			return songs;
+			return withBpm(songs);
 		},
 		addTracks: (spotifyIds) => spotify.addTracks(spotifyIds),
 		playlistUrl: `https://open.spotify.com/playlist/${config.spotify.targetPlaylistId}`,
