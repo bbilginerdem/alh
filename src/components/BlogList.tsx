@@ -20,6 +20,7 @@ interface BlogListProps {
 
 function BlogCard({
 	post,
+	index,
 	setRef,
 }: Readonly<{
 	post: BlogMetadata;
@@ -64,7 +65,8 @@ function BlogCard({
 							fill
 							sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
 							className="object-cover transition-transform duration-600 group-hover:scale-105"
-							loading="lazy"
+							loading={index === 0 ? "eager" : "lazy"}
+							fetchPriority={index === 0 ? "high" : undefined}
 						/>
 						<div className="pointer-events-none absolute inset-0 bg-linear-to-t from-zinc-900/90 via-zinc-900/40 to-transparent" />
 					</div>
@@ -125,20 +127,29 @@ export function BlogList({ posts }: Readonly<BlogListProps>) {
 
 		const validCards = cardsRef.current.filter((card): card is HTMLDivElement => card !== null);
 
-		const animations = validCards.map((card) => {
-			gsap.set(card, { y: 20, opacity: 0 });
+		const viewportHeight = window.innerHeight;
 
-			const fadeIn = gsap.to(card, {
-				y: 0,
-				opacity: 1,
-				duration: 0.6,
-				ease: "power2.out",
-				scrollTrigger: {
-					trigger: card,
-					start: "top 85%",
-					toggleActions: "play none none none",
-				},
-			});
+		const animations = validCards.map((card) => {
+			// Cards visible on load only slide in, so their images paint immediately (LCP).
+			const isInitiallyVisible = card.getBoundingClientRect().top < viewportHeight;
+
+			const fadeIn = isInitiallyVisible
+				? gsap.from(card, { y: 20, duration: 0.6, ease: "power2.out" })
+				: gsap.fromTo(
+						card,
+						{ y: 20, opacity: 0 },
+						{
+							y: 0,
+							opacity: 1,
+							duration: 0.6,
+							ease: "power2.out",
+							scrollTrigger: {
+								trigger: card,
+								start: "top 85%",
+								toggleActions: "play none none none",
+							},
+						},
+					);
 
 			const hoverTl = gsap.timeline({ paused: true });
 			hoverTl.to(card, {

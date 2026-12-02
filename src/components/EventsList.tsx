@@ -72,13 +72,22 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 				},
 			);
 
+			// Events visible on load skip the fade so their images paint immediately (LCP).
+			const viewportHeight = window.innerHeight;
+			const initiallyVisibleEvents = new Set(
+				Array.from(
+					containerRef.current?.querySelectorAll<HTMLElement>(".future-event-item") ?? [],
+				).filter((item) => item.getBoundingClientRect().top < viewportHeight),
+			);
+
 			ScrollTrigger.batch(".future-event-item", {
 				onEnter: (batch) => {
 					gsap.fromTo(
 						batch,
 						{
 							y: 60,
-							opacity: 0,
+							opacity: (_index: number, target: Element) =>
+								initiallyVisibleEvents.has(target as HTMLElement) ? 1 : 0,
 							skewY: 5,
 						},
 						{
@@ -304,7 +313,7 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 		});
 	};
 
-	const renderEventItem = (event: DanceEvent, isPast: boolean) => (
+	const renderEventItem = (event: DanceEvent, isPast: boolean, isFirst = false) => (
 		<li
 			key={event.id}
 			className={`${
@@ -326,6 +335,8 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 						className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
 						sizes="(max-width: 768px) 100vw, 33vw"
 						quality={90}
+						loading={isFirst ? "eager" : "lazy"}
+						fetchPriority={isFirst ? "high" : undefined}
 					/>
 					<div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent md:bg-linear-to-r" />
 				</div>
@@ -361,7 +372,7 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 			</div>
 
 			<ul className="future-events-list space-y-6">
-				{visibleFutureEvents.map((event) => renderEventItem(event, false))}
+				{visibleFutureEvents.map((event, i) => renderEventItem(event, false, i === 0))}
 			</ul>
 
 			{hasMoreFuture && (
