@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	getTransitionDirection,
-	getTransitionLabel,
-	shouldAnimateNavigation,
-} from "./page-transition";
+import { getTransitionDirection, shouldAnimateNavigation } from "./page-transition";
 
 const site = (path: string) => new URL(path, "https://ankaralindyhop.org");
 
@@ -41,14 +37,5 @@ describe("getTransitionDirection", () => {
 
 	it("defaults to forward for unknown pages", () => {
 		expect(getTransitionDirection("/blog", "/bilinmeyen")).toBe(1);
-	});
-});
-
-describe("getTransitionLabel", () => {
-	it("names the section of the destination", () => {
-		expect(getTransitionLabel("/iletisim")).toBe("iletişim");
-		expect(getTransitionLabel("/blog/frankie-manning")).toBe("blog");
-		expect(getTransitionLabel("/")).toBe("ana sayfa");
-		expect(getTransitionLabel("/bilinmeyen")).toBe("");
 	});
 });

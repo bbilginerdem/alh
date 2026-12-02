@@ -148,8 +148,10 @@ export default function RootLayout({
 				<main className="min-h-screen w-full overflow-x-hidden">
 					<CookieConsentProvider>
 						<Navbar />
-						{children}
-						<Footer />
+						<PageTransition>
+							{children}
+							<Footer />
+						</PageTransition>
 						<AnalyticsGate />
 						<Toaster
 							position="top-center"
@@ -168,7 +170,6 @@ export default function RootLayout({
 					</CookieConsentProvider>
 					<PWARegistration />
 					<PWAInstallPrompt />
-					<PageTransition />
 				</main>
 			</body>
 		</html>

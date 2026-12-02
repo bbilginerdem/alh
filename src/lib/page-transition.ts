@@ -9,16 +9,6 @@ const SECTION_ORDER = [
 	"/gizlilik-politikasi",
 ];
 
-const SECTION_LABELS: Record<string, string> = {
-	"/": "ana sayfa",
-	"/gonullu-ol": "gönüllü ol",
-	"/topluluk-ilkeleri": "topluluk ilkeleri",
-	"/etkinlikler": "etkinlikler",
-	"/blog": "blog",
-	"/iletisim": "iletişim",
-	"/gizlilik-politikasi": "gizlilik politikası",
-};
-
 function sectionOf(pathname: string): string {
 	return `/${pathname.split("/")[1] ?? ""}`;
 }
@@ -52,9 +42,4 @@ export function getTransitionDirection(from: string, to: string): 1 | -1 {
 	const toIndex = SECTION_ORDER.indexOf(toSection);
 	if (fromIndex === -1 || toIndex === -1) return 1;
 	return toIndex > fromIndex ? 1 : -1;
-}
-
-/** The section name shown on the curtain while the page changes. */
-export function getTransitionLabel(pathname: string): string {
-	return SECTION_LABELS[sectionOf(pathname)] ?? "";
 }
