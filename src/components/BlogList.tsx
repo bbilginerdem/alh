@@ -86,7 +86,7 @@ function BlogCard({
 
 					<p className="mb-3 line-clamp-2 text-sm text-zinc-300">{post.excerpt}</p>
 
-					<div className="mb-0 flex flex-wrap gap-1 opacity-0 transition-all duration-600 group-hover:mb-3 group-hover:translate-x-3 group-hover:opacity-100">
+					<div className="pointer-events-none mb-0 flex flex-wrap gap-1 opacity-0 transition-all duration-600 group-hover:pointer-events-auto group-hover:mb-3 group-hover:translate-x-3 group-hover:opacity-100">
 						{post.tags.slice(0, 2).map((tag) => (
 							<button
 								type="button"
