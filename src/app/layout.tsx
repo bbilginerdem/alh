@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import PWARegistration from "@/components/PWARegistration";
+import { CONSENT_PENDING_SCRIPT } from "@/lib/consent";
 import { absoluteUrl, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -129,8 +130,13 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="tr" data-scroll-behavior="smooth">
+		// suppressHydrationWarning: the consent script below may add data-consent-pending.
+		<html lang="tr" data-scroll-behavior="smooth" suppressHydrationWarning>
 			<body className={`${inter.variable} ${almendraSC.variable} antialiased`}>
+				<script
+					id="cookie-consent-check"
+					dangerouslySetInnerHTML={{ __html: CONSENT_PENDING_SCRIPT }}
+				/>
 				<script
 					id="organization-ld-json"
 					type="application/ld+json"

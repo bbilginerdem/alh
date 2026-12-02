@@ -8,6 +8,12 @@ const CONSENT_COOKIE_NAME = "cookie_consent";
 const CONSENT_STORAGE_KEY = "cookieConsent";
 export const CONSENT_UPDATED_EVENT = "alh:cookie-consent-updated";
 
+/**
+ * Inline script run before first paint: marks <html data-consent-pending> when no decision
+ * is stored, so the prerendered consent banner shows without waiting for hydration.
+ */
+export const CONSENT_PENDING_SCRIPT = `try{var c=document.cookie.match(/(?:^|; )${CONSENT_COOKIE_NAME}=(accepted|declined)(?:;|$)/),s=localStorage.getItem("${CONSENT_STORAGE_KEY}");if(!c&&s!=="accepted"&&s!=="declined")document.documentElement.setAttribute("data-consent-pending","")}catch(e){}`;
+
 const ONE_YEAR_SECONDS = 31_536_000;
 
 const isClient = () => typeof document !== "undefined";

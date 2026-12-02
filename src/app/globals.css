@@ -426,3 +426,31 @@
 		opacity: 0.8;
 	}
 }
+
+/* Cookie consent: prerendered on every page, shown before hydration only when the
+   inline consent check marks the visitor as undecided. Slide only (no fade) so it
+   counts as painted on the first frame. */
+.cookie-consent[data-prerender] {
+	display: none;
+}
+
+html[data-consent-pending] .cookie-consent[data-prerender] {
+	display: block;
+	animation: cookie-consent-in 0.7s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html[data-consent-pending] .cookie-consent[data-prerender] {
+		animation: none;
+	}
+}
+
+@keyframes cookie-consent-in {
+	from {
+		transform: translateY(100px);
+	}
+
+	to {
+		transform: translateY(0);
+	}
+}

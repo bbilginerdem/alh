@@ -44,7 +44,15 @@ const Switch = ({ id, checked, onChange, disabled = false, label }: SwitchProps)
 const CookieConsent = () => {
 	const { ready, isPanelOpen, consent, save, dismiss } = useCookieConsent();
 	const [analyticsChoice, setAnalyticsChoice] = useState(false);
+	// The banner is prerendered for every page and revealed by CSS for undecided visitors
+	// (see CONSENT_PENDING_SCRIPT), so it paints before hydration. Once that first banner
+	// closes, later openings mount normally and animate in with GSAP.
+	const [isPrerendered, setIsPrerendered] = useState(true);
 	const bannerRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		if (ready && !isPanelOpen) setIsPrerendered(false);
+	}, [ready, isPanelOpen]);
 
 	// Re-seed the visible toggle each time the panel opens (reflects the saved choice).
 	useEffect(() => {
@@ -62,7 +70,7 @@ const CookieConsent = () => {
 	}, [isPanelOpen, dismiss]);
 
 	useGSAP(() => {
-		if (!isPanelOpen || !bannerRef.current) return;
+		if (!isPanelOpen || isPrerendered || !bannerRef.current) return;
 		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		if (reduceMotion) {
 			gsap.set(bannerRef.current, { y: 0, opacity: 1 });
@@ -73,9 +81,9 @@ const CookieConsent = () => {
 			{ y: 100, opacity: 0 },
 			{ y: 0, opacity: 1, duration: 0.7, ease: "power3.out" },
 		);
-	}, [isPanelOpen]);
+	}, [isPanelOpen, isPrerendered]);
 
-	if (!ready || !isPanelOpen) return null;
+	if (ready && !isPanelOpen) return null;
 
 	const commit = (value: boolean) => {
 		save(value ? "accepted" : "declined");
@@ -88,7 +96,8 @@ const CookieConsent = () => {
 
 	return (
 		<section
-			className="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 md:p-6"
+			data-prerender={isPrerendered ? "" : undefined}
+			className="cookie-consent pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 md:p-6"
 			aria-labelledby="cookie-consent-title"
 			aria-describedby="cookie-consent-desc"
 		>
