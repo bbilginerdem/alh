@@ -3,11 +3,14 @@
 import { Suspense, useState } from "react";
 import { BlogList } from "@/components/BlogList";
 import { BlogFilters, BlogFiltersFallback } from "@/components/blog/BlogFilters";
+import { DEFAULT_BLOG_SORT, sortPosts } from "@/lib/blog-utils";
 import { posts } from "@/lib/data";
 import type { BlogMetadata } from "@/lib/schemas";
 
 export function BlogPageClient() {
-	const [filteredPosts, setFilteredPosts] = useState<BlogMetadata[]>(posts);
+	const [filteredPosts, setFilteredPosts] = useState<BlogMetadata[]>(() =>
+		sortPosts(posts, DEFAULT_BLOG_SORT),
+	);
 
 	return (
 		<>

@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
+import { DEFAULT_BLOG_SORT, sortPosts } from "@/lib/blog-utils";
 import type { BlogMetadata } from "@/lib/schemas";
 
 interface BlogFiltersProps {
@@ -32,7 +33,7 @@ function BlogFiltersView({
 }: Readonly<BlogFiltersProps & { searchParams: FilterParams }>) {
 	const urlTag = searchParams.get("tag") || "all";
 	const urlCategory = searchParams.get("category") || "all";
-	const urlSort = searchParams.get("sort") || "oldest";
+	const urlSort = searchParams.get("sort") || DEFAULT_BLOG_SORT;
 	const urlSearch = searchParams.get("search") || "";
 
 	const [searchTerm, setSearchTerm] = useState(urlSearch);
@@ -86,30 +87,7 @@ function BlogFiltersView({
 			return matchesSearch && matchesCategory && matchesTag;
 		});
 
-		const sorted = [...filtered].sort((a, b) => {
-			switch (sortBy) {
-				case "newest": {
-					const dateA = new Date(a.publishDate).getTime();
-					const dateB = new Date(b.publishDate).getTime();
-					if (Number.isNaN(dateA) || Number.isNaN(dateB)) return 0;
-					return dateB - dateA;
-				}
-				case "oldest": {
-					const dateA = new Date(a.publishDate).getTime();
-					const dateB = new Date(b.publishDate).getTime();
-					if (Number.isNaN(dateA) || Number.isNaN(dateB)) return 0;
-					return dateA - dateB;
-				}
-				case "title":
-					return a.title.localeCompare(b.title, "tr");
-				case "reading-time":
-					return (a.readingTime || 0) - (b.readingTime || 0);
-				default:
-					return 0;
-			}
-		});
-
-		return sorted;
+		return sortPosts(filtered, sortBy);
 	}, [posts, debouncedSearchTerm, selectedCategory, selectedTag, sortBy]);
 
 	useEffect(() => {
@@ -120,11 +98,14 @@ function BlogFiltersView({
 		setSearchTerm("");
 		setSelectedCategory("all");
 		setSelectedTag("all");
-		setSortBy("oldest");
+		setSortBy(DEFAULT_BLOG_SORT);
 	};
 
 	const hasActiveFilters =
-		searchTerm !== "" || selectedCategory !== "all" || selectedTag !== "all" || sortBy !== "oldest";
+		searchTerm !== "" ||
+		selectedCategory !== "all" ||
+		selectedTag !== "all" ||
+		sortBy !== DEFAULT_BLOG_SORT;
 
 	return (
 		<div className="mb-10 space-y-5">

@@ -117,12 +117,8 @@ function BlogCard({
 export function BlogList({ posts }: Readonly<BlogListProps>) {
 	const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
 
-	const sortedPosts = [...posts].sort(
-		(a, b) => new Date(b.publishDate).getTime() - new Date(a.publishDate).getTime(),
-	);
-
 	useEffect(() => {
-		cardsRef.current = sortedPosts.map((_, i) => cardsRef.current[i] || null);
+		cardsRef.current = posts.map((_, i) => cardsRef.current[i] || null);
 
 		const validCards = cardsRef.current.filter((card): card is HTMLDivElement => card !== null);
 
@@ -181,14 +177,14 @@ export function BlogList({ posts }: Readonly<BlogListProps>) {
 				trigger.kill();
 			}
 		};
-	}, [sortedPosts]);
+	}, [posts]);
 
 	return (
 		<section className="py-1 sm:py-2">
 			<h2 className="sr-only">Tüm Yazılar</h2>
 
 			<ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2 lg:grid-cols-3">
-				{sortedPosts.map((post, index) => (
+				{posts.map((post, index) => (
 					<li key={post.id}>
 						<BlogCard
 							post={post}

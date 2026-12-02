@@ -6,6 +6,7 @@ import {
 	generateBlogIndexStructuredData,
 	generateBlogStructuredData,
 	isNewContent,
+	sortPosts,
 } from "./blog-utils";
 import type { BlogMetadata } from "./schemas";
 
@@ -75,5 +76,32 @@ describe("isNewContent", () => {
 		expect(isNewContent("2026-11-01T12:00:00Z")).toBe(false);
 		expect(isNewContent("2026-11-30T12:00:00Z")).toBe(false);
 		expect(isNewContent("invalid")).toBe(false);
+	});
+});
+
+describe("sortPosts", () => {
+	const make = (title: string, publishDate: string, readingTime: number): BlogMetadata => ({
+		...post,
+		title,
+		publishDate,
+		readingTime,
+	});
+	const a = make("Çarliston", "2025-03-01T00:00:00Z", 5);
+	const b = make("Balboa", "2026-01-01T00:00:00Z", 2);
+	const c = make("Swing", "2024-06-01T00:00:00Z", 8);
+	const titles = (list: BlogMetadata[]) => list.map((p) => p.title);
+
+	it("sorts by date, title and reading time", () => {
+		expect(titles(sortPosts([a, b, c], "newest"))).toEqual(["Balboa", "Çarliston", "Swing"]);
+		expect(titles(sortPosts([a, b, c], "oldest"))).toEqual(["Swing", "Çarliston", "Balboa"]);
+		expect(titles(sortPosts([c, a, b], "title"))).toEqual(["Balboa", "Çarliston", "Swing"]);
+		expect(titles(sortPosts([a, b, c], "reading-time"))).toEqual(["Balboa", "Çarliston", "Swing"]);
+	});
+
+	it("keeps the original order for unknown options and does not mutate the input", () => {
+		const input = [a, b, c];
+		expect(titles(sortPosts(input, "unknown"))).toEqual(["Çarliston", "Balboa", "Swing"]);
+		sortPosts(input, "newest");
+		expect(titles(input)).toEqual(["Çarliston", "Balboa", "Swing"]);
 	});
 });

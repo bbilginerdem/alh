@@ -116,3 +116,26 @@ export function isNewContent(dateString: string | Date): boolean {
 		return false;
 	}
 }
+
+export type BlogSortOption = "newest" | "oldest" | "title" | "reading-time";
+
+export const DEFAULT_BLOG_SORT: BlogSortOption = "newest";
+
+const timeOf = (post: BlogMetadata) => new Date(post.publishDate).getTime() || 0;
+
+/** Returns a sorted copy; unknown options keep the original order. */
+export function sortPosts<T extends BlogMetadata>(posts: readonly T[], sortBy: string): T[] {
+	const sorted = [...posts];
+	switch (sortBy) {
+		case "newest":
+			return sorted.sort((a, b) => timeOf(b) - timeOf(a));
+		case "oldest":
+			return sorted.sort((a, b) => timeOf(a) - timeOf(b));
+		case "title":
+			return sorted.sort((a, b) => a.title.localeCompare(b.title, "tr"));
+		case "reading-time":
+			return sorted.sort((a, b) => (a.readingTime || 0) - (b.readingTime || 0));
+		default:
+			return sorted;
+	}
+}
