@@ -22,7 +22,7 @@ interface BentoCardProps {
 	link?: string;
 }
 
-export const BentoTilt: React.FC<BentoTiltProps> = ({ children, className = "" }) => {
+const BentoTilt: React.FC<BentoTiltProps> = ({ children, className = "" }) => {
 	const [transformStyle, setTransformStyle] = useState<string>("");
 	const itemRef = useRef<HTMLDivElement | null>(null);
 
@@ -59,13 +59,7 @@ export const BentoTilt: React.FC<BentoTiltProps> = ({ children, className = "" }
 	);
 };
 
-export const BentoCard: React.FC<BentoCardProps> = ({
-	src,
-	title,
-	description,
-	isComingSoon,
-	link,
-}) => {
+const BentoCard: React.FC<BentoCardProps> = ({ src, title, description, isComingSoon, link }) => {
 	const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 });
 	const [hoverOpacity, setHoverOpacity] = useState(0);
 	const hoverButtonRef = useRef<HTMLDivElement | null>(null);

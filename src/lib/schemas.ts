@@ -34,7 +34,7 @@ export const serializableBlogPostSchema = z.object({
 	lastModified: z.iso.datetime().optional(),
 });
 
-export const blogPostSchema = serializableBlogPostSchema.extend({
+const blogPostSchema = serializableBlogPostSchema.extend({
 	Content: z.custom<ComponentType>(),
 });
 

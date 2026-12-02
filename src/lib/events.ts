@@ -1,8 +1,8 @@
 import { absoluteUrl, SITE_URL } from "@/lib/site";
 
-export type EventAvailability = "InStock" | "SoldOut" | "PreOrder";
+type EventAvailability = "InStock" | "SoldOut" | "PreOrder";
 
-export interface DanceEventOffer {
+interface DanceEventOffer {
 	price: number;
 	priceCurrency: string;
 	availability: EventAvailability;

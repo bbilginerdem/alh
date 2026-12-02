@@ -4,8 +4,8 @@
 
 export type CookieConsentValue = "accepted" | "declined";
 
-export const CONSENT_COOKIE_NAME = "cookie_consent";
-export const CONSENT_STORAGE_KEY = "cookieConsent";
+const CONSENT_COOKIE_NAME = "cookie_consent";
+const CONSENT_STORAGE_KEY = "cookieConsent";
 export const CONSENT_UPDATED_EVENT = "alh:cookie-consent-updated";
 
 const ONE_YEAR_SECONDS = 31_536_000;
@@ -15,7 +15,7 @@ const isClient = () => typeof document !== "undefined";
 const isConsentValue = (value: string | null): value is CookieConsentValue =>
 	value === "accepted" || value === "declined";
 
-export function readCookie(name: string): string | null {
+function readCookie(name: string): string | null {
 	if (!isClient()) return null;
 	const prefix = `${name}=`;
 	const row = document.cookie
