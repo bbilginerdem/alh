@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { packPool, unpackPool } from "./pool";
-import { createSpotify, SPOTIFY_KEYS, SpotifyNotConnectedError, toSong } from "./spotify";
+import {
+	createSpotify,
+	SPOTIFY_KEYS,
+	SpotifyNotConnectedError,
+	SpotifyPlaylistUnreadableError,
+	toSong,
+} from "./spotify";
 import { createMemoryStore } from "./store";
 
 const CONFIG = {
@@ -139,5 +145,51 @@ describe("cached playlist", () => {
 		const packed = packPool(songs);
 		expect(unpackPool(packed)).toEqual(songs);
 		expect(packed.length).toBeLessThan(700_000);
+	});
+});
+
+describe("source playlist checks", () => {
+	const connectedStore = async () => {
+		const store = createMemoryStore();
+		await store.set(SPOTIFY_KEYS.access, "access-1");
+		return store;
+	};
+
+	it("says so when Spotify withholds the songs of a playlist the account doesn't own", async () => {
+		const fetchMock = vi.fn(async () => json({ total: 3600, limit: 50, next: null }));
+		const spotify = createSpotify(CONFIG, await connectedStore(), fetchMock);
+		await expect(spotify.playlistSongs()).rejects.toMatchObject({ reason: "not-owner" });
+	});
+
+	it("says so when the playlist has no playable songs", async () => {
+		const fetchMock = vi.fn(async () =>
+			json({ items: [{ is_local: true, item: track("1") }], total: 1, limit: 50, next: null }),
+		);
+		const spotify = createSpotify(CONFIG, await connectedStore(), fetchMock);
+		await expect(spotify.playlistSongs()).rejects.toBeInstanceOf(SpotifyPlaylistUnreadableError);
+	});
+
+	it("reports the connected account and each playlist's owner", async () => {
+		const fetchMock = vi.fn(async (url: string | URL | Request) => {
+			const path = String(url);
+			if (path.endsWith("/me")) return json({ id: "me", display_name: "Behzat" });
+			if (path.includes("/playlists/source")) {
+				return json({
+					id: "source",
+					name: "Swing pool",
+					owner: { id: "someone", display_name: "X" },
+				});
+			}
+			return json({ id: "target", name: "Votes", owner: { id: "me", display_name: "Behzat" } });
+		});
+		const status = await createSpotify(CONFIG, await connectedStore(), fetchMock).status();
+		expect(status.account).toEqual({ id: "me", name: "Behzat" });
+		expect(status.source).toMatchObject({ name: "Swing pool", ownerId: "someone" });
+		expect(status.target).toMatchObject({ name: "Votes", ownerId: "me" });
+	});
+
+	it("reports a missing connection instead of failing", async () => {
+		const status = await createSpotify(CONFIG, createMemoryStore(), vi.fn()).status();
+		expect(status.account).toBeNull();
 	});
 });

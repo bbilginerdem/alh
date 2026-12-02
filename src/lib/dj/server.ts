@@ -5,7 +5,7 @@ import { djConfig } from "./config";
 import { DEMO_SONGS } from "./demo-songs";
 import { packPool, unpackPool } from "./pool";
 import { createDj, type Dj } from "./rounds";
-import { createSpotify } from "./spotify";
+import { createSpotify, type SpotifyStatus } from "./spotify";
 import { createMemoryStore, createUpstashStore, type DjStore } from "./store";
 import type { DjSong, DjState } from "./types";
 
@@ -64,6 +64,14 @@ export function getDj(): Dj | null {
 		addTracks: (spotifyIds) => spotify.addTracks(spotifyIds),
 		playlistUrl: `https://open.spotify.com/playlist/${config.spotify.targetPlaylistId}`,
 	});
+}
+
+/** For the owner page. Null when Spotify isn't configured. */
+export async function getSpotifyStatus(): Promise<SpotifyStatus | null> {
+	const config = djConfig();
+	const store = getDjStore();
+	if (!config.spotify || !store || config.demo) return null;
+	return createSpotify(config.spotify, store).status();
 }
 
 export function notReadyState(): DjState {

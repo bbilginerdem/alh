@@ -23,6 +23,35 @@ export class SpotifyNotConnectedError extends Error {
 	}
 }
 
+/**
+ * Spotify only returns a playlist's songs to its owner or a collaborator (February 2026 change);
+ * for anyone else the `items` field is simply missing. Thrown instead of quietly reading 0 songs.
+ */
+export class SpotifyPlaylistUnreadableError extends Error {
+	readonly reason: "not-owner" | "empty";
+	constructor(reason: "not-owner" | "empty") {
+		super(
+			reason === "not-owner"
+				? "Spotify returned no songs for the source playlist: the connected account must own it or collaborate on it."
+				: "The source playlist has no playable songs.",
+		);
+		this.reason = reason;
+	}
+}
+
+export interface SpotifyPlaylistInfo {
+	id: string;
+	name: string;
+	ownerId: string;
+	ownerName: string;
+}
+
+export interface SpotifyStatus {
+	account: { id: string; name: string } | null;
+	source: SpotifyPlaylistInfo | { error: string };
+	target: SpotifyPlaylistInfo | { error: string };
+}
+
 export function authorizeUrl(clientId: string, redirectUri: string, state: string): string {
 	const params = new URLSearchParams({
 		response_type: "code",
@@ -168,6 +197,7 @@ export function createSpotify(
 			const readPage = async (url: string) => (await (await api(url)).json()) as PlaylistPage;
 
 			const first = await readPage(`${path}?limit=${PAGE_SIZE}&offset=0&additional_types=track`);
+			if (!Array.isArray(first.items)) throw new SpotifyPlaylistUnreadableError("not-owner");
 			const pages = [first];
 
 			if (typeof first.total === "number") {
@@ -194,9 +224,55 @@ export function createSpotify(
 				}
 			}
 
-			return pages.flatMap((page) =>
+			const songs = pages.flatMap((page) =>
 				(page.items ?? []).map((entry) => toSong(entry)).filter((song) => song !== null),
 			);
+			if (songs.length === 0) throw new SpotifyPlaylistUnreadableError("empty");
+			return songs;
+		},
+
+		/** For the owner page: which account is connected and who owns each playlist. */
+		async status(): Promise<SpotifyStatus> {
+			let account: SpotifyStatus["account"] = null;
+			try {
+				const me = (await (await api("/me")).json()) as {
+					id: string;
+					display_name?: string | null;
+				};
+				account = { id: me.id, name: me.display_name || me.id };
+			} catch (error) {
+				if (error instanceof SpotifyNotConnectedError) {
+					const notConnected = { error: "Spotify bağlı değil." };
+					return { account: null, source: notConnected, target: notConnected };
+				}
+				throw error;
+			}
+
+			const info = async (id: string): Promise<SpotifyPlaylistInfo | { error: string }> => {
+				try {
+					const playlist = (await (
+						await api(`/playlists/${encodeURIComponent(id)}?fields=id,name,owner(id,display_name)`)
+					).json()) as {
+						id: string;
+						name: string;
+						owner: { id: string; display_name?: string | null };
+					};
+					return {
+						id: playlist.id,
+						name: playlist.name,
+						ownerId: playlist.owner.id,
+						ownerName: playlist.owner.display_name || playlist.owner.id,
+					};
+				} catch (error) {
+					return { error: error instanceof Error ? error.message : String(error) };
+				}
+			};
+
+			const [source, target] = await Promise.all([
+				info(config.sourcePlaylistId),
+				info(config.targetPlaylistId),
+			]);
+			return { account, source, target };
 		},
 
 		/** Appends tracks to the end of the target playlist, in order. */

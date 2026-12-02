@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { djConfig } from "@/lib/dj/config";
-import { getDj, safeEqual } from "@/lib/dj/server";
+import { getDj, getSpotifyStatus, safeEqual } from "@/lib/dj/server";
+import { SpotifyNotConnectedError, SpotifyPlaylistUnreadableError } from "@/lib/dj/spotify";
 import type { DjState } from "@/lib/dj/types";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,54 @@ function button(token: string, action: "start" | "close", label: string) {
 	);
 }
 
+/** Which Spotify account is connected, and whether it owns both playlists. */
+async function spotifySection(): Promise<string> {
+	let status: Awaited<ReturnType<typeof getSpotifyStatus>>;
+	try {
+		status = await getSpotifyStatus();
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return `<p>⚠ Spotify'a ulaşılamadı: <small>${escapeHtml(message)}</small></p>`;
+	}
+	if (!status) return "";
+	if (!status.account) {
+		return "<p>⚠ Spotify bağlı değil: önce <code>/api/dj/spotify/login?token=…</code> bağlantısını açın.</p>";
+	}
+	const { account } = status;
+	const line = (label: string, info: typeof status.source, needs: string) => {
+		if ("error" in info)
+			return `<li>${label}: ⚠ okunamadı <small>(${escapeHtml(info.error)})</small></li>`;
+		const owned = info.ownerId === account.id;
+		return `<li>${label}: <b>${escapeHtml(info.name)}</b> · sahibi ${escapeHtml(info.ownerName)} ${
+			owned ? "✓" : `⚠ bağlı hesaba ait değil; ${needs}`
+		}</li>`;
+	};
+	return (
+		`<h2 style="font-size:1.1rem">Spotify</h2><ul>` +
+		`<li>Bağlı hesap: <b>${escapeHtml(account.name)}</b> <small>(${escapeHtml(account.id)})</small></li>` +
+		line(
+			"Kaynak liste",
+			status.source,
+			"Spotify bu listenin şarkılarını yalnızca sahibine ya da ortak düzenleyenlere veriyor",
+		) +
+		line("Hedef liste", status.target, "şarkı eklenemez") +
+		"</ul>"
+	);
+}
+
+function startError(error: unknown): string {
+	if (error instanceof SpotifyPlaylistUnreadableError) {
+		return error.reason === "not-owner"
+			? "Spotify kaynak listenin şarkılarını vermedi: Spotify, Şubat 2026'dan beri liste şarkılarını yalnızca sahibine ya da ortak düzenleyenlere veriyor. Kaynak listeyi bağlı hesabınızla oluşturun (örneğin şarkıları kopyalayıp kendi listenize ekleyin) ya da bu hesabı listeye ortak düzenleyici yapın."
+			: "Kaynak listede çalınabilir şarkı yok.";
+	}
+	if (error instanceof SpotifyNotConnectedError) {
+		return "Spotify bağlı değil: önce giriş bağlantısını açın.";
+	}
+	const message = error instanceof Error ? error.message : String(error);
+	return `Spotify çalma listesi okunamadı. <small>(${escapeHtml(message)})</small>`;
+}
+
 /** The state of voting, with the button that fits it. */
 function overview(state: DjState, token: string) {
 	const round = state.round;
@@ -81,8 +130,9 @@ export async function GET(request: NextRequest) {
 	const dj = getDj();
 	if (!dj) return page("<p>Oylama henüz kurulmadı: ayarlar eksik.</p>", 503);
 
+	const [state, spotify] = await Promise.all([dj.getState(), spotifySection()]);
 	return page(
-		`<h1 style="font-size:1.25rem">Şarkını Seç · Yönetim</h1>${overview(await dj.getState(), token)}`,
+		`<h1 style="font-size:1.25rem">Şarkını Seç · Yönetim</h1>${spotify}${overview(state, token)}`,
 	);
 }
 
@@ -100,9 +150,8 @@ export async function POST(request: NextRequest) {
 		try {
 			result = await dj.startRound();
 		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
 			return page(
-				`<p>Tur başlatılamadı: Spotify çalma listesi okunamadı. Spotify bağlı değilse önce giriş bağlantısını açın.</p><p><small>${escapeHtml(message)}</small></p>`,
+				`<p><b>Tur başlatılamadı.</b></p><p>${startError(error)}</p>${await spotifySection()}`,
 				502,
 			);
 		}
