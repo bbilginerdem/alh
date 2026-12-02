@@ -142,8 +142,9 @@ export function createDj(deps: DjDeps) {
 				...(await store.smembers(DJ_KEYS.played)),
 				...(previous?.songs.map((song) => song.id) ?? []),
 			]);
-			const songs = drawSongs(await deps.loadPool(), exclude, deps.random);
-			if (songs.length < 2) return { started: false, reason: "no-songs" };
+			const pool = await deps.loadPool();
+			const songs = drawSongs(pool, exclude, deps.random);
+			if (songs.length < 2) return { started: false, reason: "no-songs", poolSize: pool.length };
 
 			const number = await store.incr(DJ_KEYS.seq);
 			// The number is for display; the id is unique even if the counter is ever reset, so a
@@ -158,7 +159,7 @@ export function createDj(deps: DjDeps) {
 			});
 			await store.set(DJ_KEYS.current, id);
 			await store.set(DJ_KEYS.last, id);
-			return { started: true };
+			return { started: true, poolSize: pool.length };
 		} finally {
 			await store.del(DJ_KEYS.openLock);
 		}
@@ -301,8 +302,9 @@ export function createDj(deps: DjDeps) {
 }
 
 export type StartResult =
-	| { started: true }
-	| { started: false; reason: "already-open" | "busy" | "no-songs" };
+	| { started: true; poolSize: number }
+	| { started: false; reason: "already-open" | "busy" }
+	| { started: false; reason: "no-songs"; poolSize: number };
 
 export type CloseNowResult =
 	| { closed: null; state: DjState }

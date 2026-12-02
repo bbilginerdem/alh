@@ -44,6 +44,8 @@ export interface SpotifyPlaylistInfo {
 	name: string;
 	ownerId: string;
 	ownerName: string;
+	/** Song count; null when Spotify withholds the songs (playlist not owned by the account). */
+	total: number | null;
 }
 
 export interface SpotifyStatus {
@@ -250,18 +252,20 @@ export function createSpotify(
 
 			const info = async (id: string): Promise<SpotifyPlaylistInfo | { error: string }> => {
 				try {
-					const playlist = (await (
-						await api(`/playlists/${encodeURIComponent(id)}?fields=id,name,owner(id,display_name)`)
-					).json()) as {
+					const playlist = (await (await api(`/playlists/${encodeURIComponent(id)}`)).json()) as {
 						id: string;
 						name: string;
 						owner: { id: string; display_name?: string | null };
+						// "items" since February 2026; "tracks" before.
+						items?: { total?: number };
+						tracks?: { total?: number };
 					};
 					return {
 						id: playlist.id,
 						name: playlist.name,
 						ownerId: playlist.owner.id,
 						ownerName: playlist.owner.display_name || playlist.owner.id,
+						total: playlist.items?.total ?? playlist.tracks?.total ?? null,
 					};
 				} catch (error) {
 					return { error: error instanceof Error ? error.message : String(error) };

@@ -38,9 +38,18 @@ function authorized(token: unknown): token is string {
 
 const notFound = () => new NextResponse("Not found", { status: 404 });
 
+// Each button disables itself on submit, so a double click can't send a second action (the
+// "end" button appears where "start" was). Ending a round also asks for confirmation.
+const SUBMIT_ONCE =
+	"this.querySelector('button').disabled=true;this.querySelector('button').textContent='…'";
+const ON_SUBMIT = {
+	start: SUBMIT_ONCE,
+	close: `if(!confirm('Tur şimdi bitsin mi? En çok oy alan şarkı listeye eklenir.'))return false;${SUBMIT_ONCE}`,
+};
+
 function button(token: string, action: "start" | "close", label: string) {
 	return (
-		`<form method="post" style="display:inline-block;margin:.25rem .5rem .25rem 0">` +
+		`<form method="post" onsubmit="${ON_SUBMIT[action]}" style="display:inline-block;margin:.25rem .5rem .25rem 0">` +
 		`<input type="hidden" name="token" value="${escapeHtml(token)}">` +
 		`<input type="hidden" name="action" value="${action}">` +
 		`<button type="submit" style="font-size:1rem;padding:.6rem 1rem;cursor:pointer">${label}</button></form>`
@@ -65,7 +74,8 @@ async function spotifySection(): Promise<string> {
 		if ("error" in info)
 			return `<li>${label}: ⚠ okunamadı <small>(${escapeHtml(info.error)})</small></li>`;
 		const owned = info.ownerId === account.id;
-		return `<li>${label}: <b>${escapeHtml(info.name)}</b> · sahibi ${escapeHtml(info.ownerName)} ${
+		const count = info.total === null ? "" : ` · ${info.total} şarkı`;
+		return `<li>${label}: <b>${escapeHtml(info.name)}</b>${count} · sahibi ${escapeHtml(info.ownerName)} ${
 			owned ? "✓" : `⚠ bağlı hesaba ait değil; ${needs}`
 		}</li>`;
 	};
@@ -150,24 +160,37 @@ export async function POST(request: NextRequest) {
 		try {
 			result = await dj.startRound();
 		} catch (error) {
+			// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
+			console.error("[dj] start failed", error);
 			return page(
 				`<p><b>Tur başlatılamadı.</b></p><p>${startError(error)}</p>${await spotifySection()}`,
 				502,
 			);
 		}
+		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
+		console.info("[dj] start", JSON.stringify({ ...result, state: undefined }));
 		const note = result.started
-			? "Tur başladı ✓"
-			: {
-					"already-open": "Zaten açık bir tur var.",
-					busy: "Başka bir istek şu an tur açıyor; birkaç saniye sonra yenileyin.",
-					"no-songs":
-						"Çekilecek şarkı kalmadı: kaynak çalma listesindeki şarkıların hepsi kazanmış.",
-				}[result.reason];
+			? `Tur başladı ✓ <small>(kaynak listeden ${result.poolSize} şarkı okundu)</small>`
+			: result.reason === "no-songs"
+				? `Tur başlatılamadı: kaynak listeden ${result.poolSize} şarkı okundu, ama en az 2 yeni şarkı gerekiyor (kazanmış şarkılar tekrar çekilmez).`
+				: result.reason === "already-open"
+					? "Zaten açık bir tur var."
+					: "Başka bir istek şu an tur açıyor; birkaç saniye sonra yenileyin.";
 		return page(`<p><b>${note}</b></p>${overview(result.state, token)}`);
 	}
 
 	if (action === "close") {
 		const result = await dj.closeNow();
+		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
+		console.info(
+			"[dj] close",
+			JSON.stringify({
+				closed: result.closed,
+				winner: result.closed === null ? null : (result.winner?.title ?? null),
+				added: result.closed === null ? null : result.added,
+				spotifyError: result.closed === null ? null : result.spotifyError,
+			}),
+		);
 		if (result.closed === null) {
 			return page(`<p>Açık tur yoktu; hiçbir şey değişmedi.</p>${overview(result.state, token)}`);
 		}
