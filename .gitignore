@@ -1,9 +1,10 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
+.pnpm-store/
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
@@ -15,6 +16,7 @@
 /test-results
 /playwright-report
 /blob-report
+/playwright/.cache/
 
 # next.js
 /.next/
@@ -22,21 +24,33 @@
 
 # production
 /build
+/dist
+
+# caches
+.cache/
+.turbo/
+.eslintcache
+.biome-cache/
 
 # misc
 .DS_Store
+Thumbs.db
+desktop.ini
 *.pem
+*.swp
+*~
 
-# debug
+# debug / logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env.development
-.env.production
-.env.local
+# env files (.env.example is the committed template)
 .env
+.env.*
+!.env.example
 
 # vercel
 .vercel
@@ -45,10 +59,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# vscode
+# editors
 .vscode
+.idea/
 
-#reports
+# reports
 /reports
 
 # AI coding tools
