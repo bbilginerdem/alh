@@ -10,9 +10,26 @@ interface BlogFiltersProps {
 	onFilteredPosts: (posts: BlogMetadata[]) => void;
 }
 
-export function BlogFilters({ posts, onFilteredPosts }: Readonly<BlogFiltersProps>) {
-	const searchParams = useSearchParams();
+type FilterParams = Pick<URLSearchParams, "get">;
 
+const DEFAULT_PARAMS: FilterParams = new URLSearchParams();
+
+/** Reads filters from the URL. Suspends during prerender, so wrap it in Suspense. */
+export function BlogFilters(props: Readonly<BlogFiltersProps>) {
+	const searchParams = useSearchParams();
+	return <BlogFiltersView {...props} searchParams={searchParams} />;
+}
+
+/** Default-state filter bar, prerendered as the Suspense fallback for BlogFilters. */
+export function BlogFiltersFallback(props: Readonly<BlogFiltersProps>) {
+	return <BlogFiltersView {...props} searchParams={DEFAULT_PARAMS} />;
+}
+
+function BlogFiltersView({
+	posts,
+	onFilteredPosts,
+	searchParams,
+}: Readonly<BlogFiltersProps & { searchParams: FilterParams }>) {
 	const urlTag = searchParams.get("tag") || "all";
 	const urlCategory = searchParams.get("category") || "all";
 	const urlSort = searchParams.get("sort") || "oldest";
