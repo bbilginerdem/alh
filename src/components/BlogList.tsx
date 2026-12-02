@@ -41,7 +41,6 @@ function BlogCard({
 			key={post.id}
 			className="group block rounded-lg transition-transform duration-200 focus:outline-none"
 			prefetch
-			aria-label={`Read article: ${post.title}`}
 		>
 			<div
 				ref={setRef}
@@ -72,7 +71,7 @@ function BlogCard({
 					</div>
 				) : (
 					<div className="absolute inset-0 flex items-center justify-center bg-zinc-800/60">
-						<span className="text-sm text-zinc-400">No image</span>
+						<span className="text-sm text-zinc-400">Görsel yok</span>
 					</div>
 				)}
 
@@ -186,7 +185,7 @@ export function BlogList({ posts }: Readonly<BlogListProps>) {
 
 	return (
 		<section className="py-1 sm:py-2">
-			<h2 className="sr-only">Blog Articles</h2>
+			<h2 className="sr-only">Tüm Yazılar</h2>
 
 			<ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2 lg:grid-cols-3">
 				{sortedPosts.map((post, index) => (

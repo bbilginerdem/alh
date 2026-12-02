@@ -4,7 +4,7 @@ test("blog index opens an article and returns", async ({ page }) => {
 	await page.goto("/blog");
 
 	await expect(page.getByRole("heading", { level: 1, name: "Blog Yazıları" })).toBeVisible();
-	const firstArticle = page.getByRole("link", { name: /^Read article:/ }).first();
+	const firstArticle = page.locator('main li a[href^="/blog/"]').first();
 	await expect(firstArticle).toBeVisible();
 	await firstArticle.click();
 
