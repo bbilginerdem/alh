@@ -6,6 +6,7 @@ import CookieConsent from "@/components/CookieConsent";
 import { CookieConsentProvider } from "@/components/CookieConsentProvider";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import PageTransition from "@/components/PageTransition";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import PWARegistration from "@/components/PWARegistration";
 import { CONSENT_PENDING_SCRIPT } from "@/lib/consent";
@@ -167,6 +168,7 @@ export default function RootLayout({
 					</CookieConsentProvider>
 					<PWARegistration />
 					<PWAInstallPrompt />
+					<PageTransition />
 				</main>
 			</body>
 		</html>
