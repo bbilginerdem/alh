@@ -50,7 +50,7 @@ Dancers pick the next songs for a Spotify playlist. Each round shows 5 songs dra
    | `DJ_ADMIN_TOKEN`                             | A long random string                                    |
    | `CRON_SECRET`                                | A long random string; Vercel sends it to the cron route |
 
-   A playlist ID is the part after `/playlist/` in its share link, without `?si=…`.
+   For the playlists, paste the share link (Share → Copy link to playlist) or just the ID; both work.
 3. Deploy, then open `https://www.ankaralindyhop.org/api/dj/spotify/login?token=<DJ_ADMIN_TOKEN>` once and approve. The page says "Spotify bağlandı" when it's done.
 
 Until all of this is set up, `/dj` shows "DJ oylaması yakında." The rest of the site doesn't need these variables. They are read in `src/lib/dj/config.ts` rather than in `env.mts`, because `env.mts` fails without the contact-form keys.
