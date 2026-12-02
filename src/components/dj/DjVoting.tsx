@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import type { DjState } from "@/lib/dj/types";
@@ -192,7 +193,20 @@ export function DjVoting() {
 	} else if (round) {
 		content = (
 			<>
-				{!myVote && <p className="mb-3 text-sm text-zinc-400">Oy verince sonuçları görürsün.</p>}
+				<div className="mb-3 flex items-center justify-between gap-4">
+					<p className="text-sm text-zinc-400">
+						{myVote ? "Sonuçlar 21:00'e kadar değişebilir." : "Oy verince sonuçları görürsün."}
+					</p>
+					{/* Spotify's guidelines: its metadata comes with the full white logo, at least 70 px wide. */}
+					<Image
+						src="/images/spotify-logo-white.svg"
+						alt="Spotify"
+						width={84}
+						height={23}
+						unoptimized
+						className="h-[23px] w-[84px] shrink-0"
+					/>
+				</div>
 				<ul className="space-y-3">
 					{round.songs.map((song) => (
 						<SongCard
@@ -220,7 +234,10 @@ export function DjVoting() {
 	return (
 		<div className="mx-auto w-full max-w-6xl px-4 py-8 text-zinc-100 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
 			<div>
-				<h1 className="mb-4 text-4xl md:text-5xl">Şarkını Seç</h1>
+				<h1 className="mb-1 text-4xl md:text-5xl">Şarkını Seç</h1>
+				<p className="mb-4 text-sm text-zinc-400">
+					Ziyaretçilerin oylarıyla büyüyen bir çalma listesi deneyi.
+				</p>
 				{round && <RoundHeader round={round} clockOffset={clockOffset} />}
 				<div className="lg:hidden">
 					<HowItWorksCompact />

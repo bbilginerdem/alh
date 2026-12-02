@@ -3,7 +3,8 @@ import type { DjStore } from "./store";
 import { deadlineFor, isVotingOpen, nextOpening } from "./time";
 import type { DjSong, DjState, DjWinner } from "./types";
 
-const HISTORY_SIZE = 50;
+// Spotify asks apps not to keep its metadata indefinitely: keep only the winners the page shows.
+const HISTORY_SIZE = 10;
 /** Votes and voter ids of a closed round are deleted after this. */
 const CLOSED_ROUND_TTL_SECONDS = 7 * 24 * 60 * 60;
 const RECENT_SIZE = 10;
@@ -79,7 +80,7 @@ export function createDj(deps: DjDeps) {
 		return id ? loadRound(id) : null;
 	}
 
-	/** Ends a round at its 20:00 deadline and queues the winner for Spotify. */
+	/** Ends a round at its 21:00 deadline and queues the winner for Spotify. */
 	async function closeRound(round: Round): Promise<void> {
 		// Exactly one caller closes a round, even when several requests notice the deadline at once.
 		if (!(await store.set(DJ_KEYS.closing(round.id), "1", { nx: true }))) return;

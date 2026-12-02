@@ -5,7 +5,7 @@ import { getDj, safeEqual } from "@/lib/dj/server";
 export const dynamic = "force-dynamic";
 
 /**
- * Daily backstop (vercel.json, 17:00 UTC = 20:00 Ankara): closes the round even if nobody has
+ * Daily backstop (vercel.json, 18:00 UTC = 21:00 Ankara): closes the round even if nobody has
  * the page open, and retries Spotify adds that failed earlier.
  */
 export async function GET(request: NextRequest) {

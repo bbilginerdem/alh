@@ -24,7 +24,7 @@ function getRatelimit(): Ratelimit | null {
 	if (config.demo || !config.upstash) return null;
 	voteRatelimit ??= new Ratelimit({
 		redis: new Redis(config.upstash),
-		// Per IP, not per round: everyone at a venue shares the same Wi-Fi address.
+		// Per IP, not per round: many people can share one Wi-Fi address (a home, an office, a campus).
 		limiter: Ratelimit.slidingWindow(10, "10 m"),
 		prefix: "alh:dj-vote",
 	});

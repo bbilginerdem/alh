@@ -71,6 +71,25 @@ test("shows 5 songs, the explanation and recent winners; is not indexed", async 
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
+test("credits Spotify: logo by the songs and a link back to each Spotify track", async ({
+	page,
+}) => {
+	await mockRound(page, openState());
+	await page.goto("/dj");
+
+	const logo = page.getByRole("img", { name: "Spotify" });
+	await expect(logo).toBeVisible();
+	expect((await logo.boundingBox())?.width).toBeGreaterThanOrEqual(70);
+
+	// Only s1 has a Spotify id in the mock.
+	const links = page.getByRole("link", { name: "Spotify'da dinle" });
+	await expect(links).toHaveCount(1);
+	await expect(links).toHaveAttribute(
+		"href",
+		"https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+	);
+});
+
 test("loads the Spotify player only when ▶ is tapped", async ({ page }) => {
 	await mockRound(page, openState());
 	await page.goto("/dj");
@@ -110,7 +129,7 @@ test("voting shows the results and marks your pick", async ({ page }) => {
 	expect(sent).toEqual({ roundId: "12", songId: "s3" });
 });
 
-test("after 20:00 it says voting is over", async ({ page }) => {
+test("after 21:00 it says voting is over", async ({ page }) => {
 	await mockRound(page, {
 		...openState(),
 		status: "closed",
@@ -128,7 +147,7 @@ test("fits a phone screen with the short explanation on top", async ({ page }) =
 
 	await expect(page.getByRole("button", { name: "Oy ver" })).toHaveCount(5);
 	await expect(
-		page.getByText("Bir şarkı seç. 20:00'de en çok oy alan listeye eklenir."),
+		page.getByText("Bir şarkı seç. 21:00'de en çok oy alan listeye eklenir."),
 	).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Nasıl çalışır?" })).toBeHidden();
 

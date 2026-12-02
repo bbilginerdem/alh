@@ -109,7 +109,7 @@ Yeni bir blog yazısı eklemek için:
 
 ### Şarkını Seç (`/dj`)
 
-Dansçılar Spotify çalma listenizden her gün rastgele seçilen 5 şarkıdan birine oy verir. Her gün 20:00'de (Ankara) oylama kapanır ve en çok oy alan şarkı hedef çalma listesine eklenir; 00:00'da yeni tur başlar. Kartlarda her şarkının BPM'i görünür. Sayfa arama motorlarına kapalıdır (`noindex`) ve menüde yer almaz.
+Ziyaretçiler Spotify çalma listenizden her gün rastgele seçilen 5 şarkıdan birine oy verir. Her gün 21:00'de (Ankara) oylama kapanır ve en çok oy alan şarkı hedef çalma listesine eklenir; 00:00'da yeni tur başlar. Kartlarda her şarkının BPM'i görünür. Sayfa arama motorlarına kapalıdır (`noindex`) ve menüde yer almaz.
 
 1. [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)'da Premium hesabınızla bir uygulama oluşturun. **Web API**'yi seçin ve şu yönlendirme adreslerini ekleyin: `https://www.ankaralindyhop.org/api/dj/spotify/callback` ve `http://127.0.0.1:3000/api/dj/spotify/callback`.
 2. `.env.example` içindeki DJ değişkenlerini (`SPOTIFY_*`, `DJ_ADMIN_TOKEN`, `CRON_SECRET`) Vercel'e ve `.env` dosyanıza ekleyin.

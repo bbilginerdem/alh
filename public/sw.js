@@ -81,7 +81,11 @@ self.addEventListener("fetch", (event) => {
 	if (
 		url.pathname.startsWith("/api/") ||
 		url.hostname.includes("vercel") ||
-		url.hostname.includes("analytics")
+		url.hostname.includes("analytics") ||
+		// Spotify artwork and players: Spotify asks apps not to keep its content in their own caches.
+		url.hostname.endsWith("scdn.co") ||
+		url.hostname.endsWith("spotify.com") ||
+		url.hostname.endsWith("spotifycdn.com")
 	) {
 		return;
 	}

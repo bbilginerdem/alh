@@ -6,7 +6,7 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 
 - **The 5 songs come first.** A visitor should understand the page and vote within 5 seconds.
 - **The explanation is 3 short lines** next to the songs, never a block of text.
-- **Mobile first.** Most votes will come from phones at the venue.
+- **Mobile first.** Most visitors will be on their phones.
 - **The look matches the site**: the dark aurora background, an Almendra SC `h1`, `orange-300` accents and `bg-white/5` cards.
 
 ## Layout
@@ -16,8 +16,8 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 ```
 ┌──────────────────────────────────────────────────┬────────────────────────┐
 │  Şarkını Seç                                     │  Nasıl çalışır?        │
-│  Tur #12 · 14 oy   Oylama 20:00'de biter · 3 sa  │  1  Bir şarkı seç.     │
-│                                                  │  2  20:00'de en çok    │
+│  Tur #12 · 14 oy   Oylama 21:00'de biter · 3 sa  │  1  Bir şarkı seç.     │
+│                                                  │  2  21:00'de en çok    │
 │                                                  │     oy alan listeye    │
 │  ┌────────────────────────────────────────────┐  │     eklenir.           │
 │  │ [▣] Savoy                          [▶]     │  │  3  00:00'da 5 yeni    │
@@ -38,9 +38,9 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 ┌──────────────────────────────┐
 │ Şarkını Seç                  │
 │ Tur #12 · 14 oy              │
-│ Oylama 20:00'de biter · 3 sa │
+│ Oylama 21:00'de biter · 3 sa │
 ├──────────────────────────────┤
-│ Bir şarkı seç. 20:00'de en   │
+│ Bir şarkı seç. 21:00'de en   │
 │ çok oy alan eklenir.     (?) │  ← (?) opens the 3 steps
 ├──────────────────────────────┤
 │ [▣] Savoy              [▶]   │
@@ -56,15 +56,19 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 
 The side margin is 16 px, with no sideways scrolling. Long names are cut off with … instead of widening the page. Buttons are at least 44 px tall.
 
+## Subtitle
+
+Under the title, in small gray text: _Ziyaretçilerin oylarıyla büyüyen bir çalma listesi deneyi._ It says what the page is: a personal experiment in how visitors build a playlist together.
+
 ## The song card
 
-| Part        | Content                                                                                                                       |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Cover `[▣]` | 56 px album image from Spotify; a gray music icon when there is none                                                          |
-| Title       | Bold, at most 2 lines                                                                                                         |
-| Meta        | BPM badge (when known) · artist · duration. The badge stays visible when a long artist name is cut off.                       |
-| `[▶]`       | Opens Spotify's compact player under the card. One at a time, loaded only on this tap. Hidden for songs without a Spotify ID. |
-| `Oy ver`    | `orange-300` button with dark text                                                                                            |
+| Part        | Content                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cover `[▣]` | 56 px album image from Spotify, unaltered, 4 px corners; a gray music icon when there is none                                                                |
+| Title       | Bold, at most 2 lines                                                                                                                                        |
+| Meta        | BPM badge (when known) · artist · duration, then a small "SPOTIFY'DA DİNLE ↗" link to the track. The badge stays visible when a long artist name is cut off. |
+| `[▶]`       | Opens Spotify's compact player under the card. One at a time, loaded only on this tap. Hidden for songs without a Spotify ID.                                |
+| `Oy ver`    | `orange-300` button with dark text                                                                                                                           |
 
 **After you vote**, every card shows a result bar and its count. Your pick gets an orange border and "✓ Senin oyun".
 
@@ -73,22 +77,22 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 **Nasıl çalışır?**
 
 1. Bir şarkı seç. Her turda 1 oyun var.
-2. Her gün 20:00'de oylama biter; en çok oy alan şarkı listeye eklenir.
+2. Her gün 21:00'de oylama biter; en çok oy alan şarkı listeye eklenir.
 3. Gece 00:00'da 5 yeni şarkıyla yeni tur başlar.
 
 Under the list, in small text: _▶ ile 30 sn dinle. Spotify oynatıcısı yalnızca basınca yüklenir._
 
 ## States
 
-| State                           | What the visitor sees                                                                      |
-| ------------------------------- | ------------------------------------------------------------------------------------------ |
-| Open, not voted                 | The cards with `Oy ver` buttons, and "Oy verince sonuçları görürsün." above them           |
-| Voted                           | The result bars, with the buttons gone                                                     |
-| 20:00 passes with the page open | Toast: "Kazanan: Savoy. Listeye eklendi." Then the after-20:00 message.                    |
-| After 20:00                     | "Bugünkü oylama bitti. Yarın 00:00'da yeniden açılıyor."                                   |
-| Not set up yet                  | "Oylama yakında açılıyor."                                                                 |
-| Errors                          | Toasts: "Bugünkü oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene." |
-| Loading                         | 5 gray placeholder cards                                                                   |
+| State                           | What the visitor sees                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Open, not voted                 | The cards with `Oy ver` buttons. Above them: "Oy verince sonuçları görürsün." on the left, the white Spotify logo on the right |
+| Voted                           | The result bars, with the buttons gone; the line above says "Sonuçlar 21:00'e kadar değişebilir."                              |
+| 21:00 passes with the page open | Toast: "Kazanan: Savoy. Listeye eklendi." Then the after-21:00 message.                                                        |
+| After 21:00                     | "Bugünkü oylama bitti. Yarın 00:00'da yeniden açılıyor."                                                                       |
+| Not set up yet                  | "Oylama yakında açılıyor."                                                                                                     |
+| Errors                          | Toasts: "Bugünkü oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene."                                     |
+| Loading                         | 5 gray placeholder cards                                                                                                       |
 
 ## Behavior
 

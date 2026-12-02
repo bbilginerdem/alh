@@ -28,7 +28,7 @@ export function RoundHeader({ round, clockOffset }: RoundHeaderProps) {
 				oy
 			</p>
 			<p>
-				Oylama 20:00'de biter · <span className="text-zinc-100">{formatRemaining(remaining)}</span>{" "}
+				Oylama 21:00'de biter · <span className="text-zinc-100">{formatRemaining(remaining)}</span>{" "}
 				kaldı
 			</p>
 		</div>

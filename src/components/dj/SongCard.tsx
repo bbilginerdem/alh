@@ -1,4 +1,4 @@
-import { Check, Music, Play, X } from "lucide-react";
+import { Check, ExternalLink, Music, Play, X } from "lucide-react";
 import Image from "next/image";
 import { formatDuration } from "@/lib/dj/normalize";
 import type { DjSong } from "@/lib/dj/types";
@@ -45,10 +45,11 @@ export function SongCard({
 						width={56}
 						height={56}
 						unoptimized
-						className="size-14 shrink-0 rounded-md object-cover"
+						// Spotify's guidelines: artwork unaltered, 4 px corners at this size.
+						className="size-14 shrink-0 rounded"
 					/>
 				) : (
-					<div className="flex size-14 shrink-0 items-center justify-center rounded-md bg-white/10 text-zinc-500">
+					<div className="flex size-14 shrink-0 items-center justify-center rounded bg-white/10 text-zinc-500">
 						<Music className="size-6" aria-hidden />
 					</div>
 				)}
@@ -65,6 +66,17 @@ export function SongCard({
 							{song.artist} · {formatDuration(song.duration)}
 						</span>
 					</p>
+					{song.spotifyId && (
+						// Spotify requires its metadata to link back to the track.
+						<a
+							href={`https://open.spotify.com/track/${song.spotifyId}`}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="mt-1 inline-flex items-center gap-1 text-xs font-semibold tracking-wide text-zinc-300 uppercase hover:text-orange-300 focus-visible:outline-2 focus-visible:outline-orange-300"
+						>
+							Spotify'da dinle <ExternalLink className="size-3" aria-hidden />
+						</a>
+					)}
 				</div>
 
 				{song.spotifyId && (
