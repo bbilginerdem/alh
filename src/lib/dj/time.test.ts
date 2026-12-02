@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deadlineFor, isVotingOpen, nextOpening } from "./time";
+import { deadlineFor, nextDeadline } from "./time";
 
 const utc = (iso: string) => new Date(iso);
 
@@ -13,15 +13,15 @@ describe("Ankara voting hours", () => {
 		expect(deadlineFor(utc("2026-12-02T22:30:00Z")).toISOString()).toBe("2026-12-03T18:00:00.000Z");
 	});
 
-	it("is open from 00:00 to 21:00 Ankara time", () => {
-		expect(isVotingOpen(utc("2026-12-02T17:59:59Z"))).toBe(true);
-		expect(isVotingOpen(utc("2026-12-02T18:00:00Z"))).toBe(false);
-		expect(isVotingOpen(utc("2026-12-02T20:59:59Z"))).toBe(false);
-		expect(isVotingOpen(utc("2026-12-02T21:00:00Z"))).toBe(true);
-	});
-
-	it("reopens at the next Ankara midnight, across month and year ends", () => {
-		expect(nextOpening(utc("2026-12-02T18:00:00Z")).toISOString()).toBe("2026-12-02T21:00:00.000Z");
-		expect(nextOpening(utc("2026-12-31T18:00:00Z")).toISOString()).toBe("2026-12-31T21:00:00.000Z");
+	it("a round started before 21:00 ends today, one started after ends tomorrow", () => {
+		expect(nextDeadline(utc("2026-12-02T17:59:59Z")).toISOString()).toBe(
+			"2026-12-02T18:00:00.000Z",
+		);
+		expect(nextDeadline(utc("2026-12-02T18:00:00Z")).toISOString()).toBe(
+			"2026-12-03T18:00:00.000Z",
+		);
+		expect(nextDeadline(utc("2026-12-31T19:30:00Z")).toISOString()).toBe(
+			"2027-01-01T18:00:00.000Z",
+		);
 	});
 });

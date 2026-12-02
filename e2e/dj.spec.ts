@@ -41,7 +41,6 @@ function openState(counts: Record<string, number> = {}) {
 			total,
 			deadline: new Date(Date.now() + 3 * 3_600_000).toISOString(),
 		},
-		reopensAt: null,
 		recent: [{ round: 11, title: "Capitol Idea", artist: "Tommy Dorsey" }],
 		playlistUrl: "https://open.spotify.com/playlist/test",
 		serverTime: new Date().toISOString(),
@@ -129,15 +128,14 @@ test("voting shows the results and marks your pick", async ({ page }) => {
 	expect(sent).toEqual({ roundId: "12", songId: "s3" });
 });
 
-test("after 21:00 it says voting is over", async ({ page }) => {
+test("with no round running it says there is no voting right now", async ({ page }) => {
 	await mockRound(page, {
 		...openState(),
 		status: "closed",
 		round: null,
-		reopensAt: new Date().toISOString(),
 	});
 	await page.goto("/dj");
-	await expect(page.getByText("Bugünkü oylama bitti.")).toBeVisible();
+	await expect(page.getByText("Şu an açık oylama yok.")).toBeVisible();
 });
 
 test("fits a phone screen with the short explanation on top", async ({ page }) => {

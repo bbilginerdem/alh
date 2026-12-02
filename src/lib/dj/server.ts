@@ -70,7 +70,6 @@ export function notReadyState(): DjState {
 	return {
 		status: "not-ready",
 		round: null,
-		reopensAt: null,
 		recent: [],
 		playlistUrl: null,
 		serverTime: new Date().toISOString(),

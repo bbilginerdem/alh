@@ -1,6 +1,6 @@
 import { drawSongs, pickWinner } from "./draw";
 import type { DjStore } from "./store";
-import { deadlineFor, isVotingOpen, nextOpening } from "./time";
+import { nextDeadline } from "./time";
 import type { DjSong, DjState, DjWinner } from "./types";
 
 // Spotify asks apps not to keep its metadata indefinitely: keep only the winners the page shows.
@@ -127,13 +127,15 @@ export function createDj(deps: DjDeps) {
 		if ((await store.get(DJ_KEYS.current)) === round.id) await store.del(DJ_KEYS.current);
 	}
 
-	async function openRound(): Promise<void> {
+	/** Draws 5 songs and opens a round that ends at the next 21:00. Only the owner starts rounds. */
+	async function openRound(): Promise<StartResult> {
 		const at = now();
-		if (!isVotingOpen(at)) return;
-		if (!(await store.set(DJ_KEYS.openLock, "1", { nx: true, ex: 15 }))) return;
+		if (!(await store.set(DJ_KEYS.openLock, "1", { nx: true, ex: 15 }))) {
+			return { started: false, reason: "busy" };
+		}
 
 		try {
-			if (await store.get(DJ_KEYS.current)) return;
+			if (await store.get(DJ_KEYS.current)) return { started: false, reason: "already-open" };
 			const lastId = await store.get(DJ_KEYS.last);
 			const previous = lastId ? await loadRound(lastId) : null;
 			const exclude = new Set([
@@ -141,7 +143,7 @@ export function createDj(deps: DjDeps) {
 				...(previous?.songs.map((song) => song.id) ?? []),
 			]);
 			const songs = drawSongs(await deps.loadPool(), exclude, deps.random);
-			if (songs.length < 2) return;
+			if (songs.length < 2) return { started: false, reason: "no-songs" };
 
 			const number = await store.incr(DJ_KEYS.seq);
 			// The number is for display; the id is unique even if the counter is ever reset, so a
@@ -152,10 +154,11 @@ export function createDj(deps: DjDeps) {
 				songs: JSON.stringify(songs),
 				status: "open",
 				openedAt: String(at.getTime()),
-				deadline: String(deadlineFor(at).getTime()),
+				deadline: String(nextDeadline(at).getTime()),
 			});
 			await store.set(DJ_KEYS.current, id);
 			await store.set(DJ_KEYS.last, id);
+			return { started: true };
 		} finally {
 			await store.del(DJ_KEYS.openLock);
 		}
@@ -177,23 +180,13 @@ export function createDj(deps: DjDeps) {
 		}
 	}
 
-	/** Closes a round past its deadline, opens the next one if voting is open, flushes Spotify adds. */
+	/** Closes a round past its 21:00 deadline and flushes Spotify adds. Never opens a round. */
 	async function settle(): Promise<void> {
-		let round = await currentRound();
+		const round = await currentRound();
 		if (round?.status === "open" && now().getTime() >= round.deadline) {
 			await closeRound(round);
-			round = null;
 		} else if (round?.status === "closed") {
 			await store.del(DJ_KEYS.current);
-			round = null;
-		}
-
-		if (!round) {
-			try {
-				await openRound();
-			} catch (error) {
-				reportError(error);
-			}
 		}
 
 		try {
@@ -224,7 +217,6 @@ export function createDj(deps: DjDeps) {
 			return {
 				...base,
 				status: "open",
-				reopensAt: null,
 				round: {
 					id: round.id,
 					number: round.number,
@@ -236,10 +228,7 @@ export function createDj(deps: DjDeps) {
 			};
 		}
 
-		if (!isVotingOpen(at)) {
-			return { ...base, status: "closed", round: null, reopensAt: nextOpening(at).toISOString() };
-		}
-		return { ...base, status: "not-ready", round: null, reopensAt: null };
+		return { ...base, status: "closed", round: null };
 	}
 
 	return {
@@ -275,9 +264,16 @@ export function createDj(deps: DjDeps) {
 			return { ok: true, state: await readState() };
 		},
 
+		/** Owner tool (/api/dj/admin): opens a round with 5 new songs, ending at the next 21:00. */
+		async startRound(): Promise<StartResult & { state: DjState }> {
+			await settle();
+			const result = await openRound();
+			return { ...result, state: await readState() };
+		},
+
 		/**
-		 * Owner tool (/api/dj/admin/close): ends the open round now, as if it were 21:00, sends the
-		 * winner to Spotify, and opens the next round while voting hours last.
+		 * Owner tool (/api/dj/admin): ends the open round now, as if it were 21:00, and sends the
+		 * winner to Spotify. No new round opens until the owner starts one.
 		 */
 		async closeNow(): Promise<CloseNowResult> {
 			const round = await currentRound();
@@ -303,6 +299,10 @@ export function createDj(deps: DjDeps) {
 		},
 	};
 }
+
+export type StartResult =
+	| { started: true }
+	| { started: false; reason: "already-open" | "busy" | "no-songs" };
 
 export type CloseNowResult =
 	| { closed: null; state: DjState }

@@ -5,8 +5,8 @@ import { useState } from "react";
 
 const STEPS = [
 	"Bir şarkı seç. Her turda 1 oyun var.",
-	"Her gün 21:00'de oylama biter; en çok oy alan şarkı listeye eklenir.",
-	"Gece 00:00'da 5 yeni şarkıyla yeni tur başlar.",
+	"Oylama 21:00'de biter; en çok oy alan şarkı listeye eklenir.",
+	"Kazanan şarkılarla birlikte bir çalma listesi oluşturuyoruz.",
 ];
 
 function Steps() {

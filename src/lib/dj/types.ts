@@ -28,10 +28,9 @@ export interface DjRoundView {
 }
 
 export interface DjState {
-	/** open: a round is running · closed: after 21:00 · not-ready: not set up or no songs left. */
+	/** open: a round is running · closed: no round right now · not-ready: not set up yet. */
 	status: "open" | "closed" | "not-ready";
 	round: DjRoundView | null;
-	reopensAt: string | null;
 	recent: DjWinner[];
 	playlistUrl: string | null;
 	serverTime: string;

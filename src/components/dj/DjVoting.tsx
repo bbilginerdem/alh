@@ -154,7 +154,7 @@ export function DjVoting() {
 				toast("Bu turda zaten oy verdin.");
 			} else {
 				setVotes(before);
-				if (response.status === 410) toast.error("Bugünkü oylama bitti.");
+				if (response.status === 410) toast.error("Bu oylama bitti.");
 				else if (response.status === 429) toast.error("Çok hızlı! Biraz bekle.");
 				else toast.error("Bir sorun oldu, tekrar dene.");
 			}
@@ -226,7 +226,7 @@ export function DjVoting() {
 			</>
 		);
 	} else if (state.status === "closed") {
-		content = <Message title="Bugünkü oylama bitti.">Yarın 00:00'da yeniden açılıyor.</Message>;
+		content = <Message title="Şu an açık oylama yok.">Yeni tur açılınca burada görünecek.</Message>;
 	} else {
 		content = <Message title="Oylama yakında açılıyor." />;
 	}

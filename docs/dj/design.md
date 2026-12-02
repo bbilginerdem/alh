@@ -20,8 +20,8 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 │                                                  │  2  21:00'de en çok    │
 │                                                  │     oy alan listeye    │
 │  ┌────────────────────────────────────────────┐  │     eklenir.           │
-│  │ [▣] Savoy                          [▶]     │  │  3  00:00'da 5 yeni    │
-│  │     188 BPM  Lucky Millinder · 3:00        │  │     şarkı gelir.       │
+│  │ [▣] Savoy                          [▶]     │  │  3  Birlikte bir       │
+│  │     188 BPM  Lucky Millinder · 3:00        │  │     liste kuruyoruz.   │
 │  │ [            Oy ver             ]          │  │                        │
 │  └────────────────────────────────────────────┘  │  ▶ ile 30 sn dinle.    │
 │  … 4 more cards                                  │                        │
@@ -77,22 +77,22 @@ Under the title, in small gray text: _Ziyaretçilerin oylarıyla büyüyen bir �
 **Nasıl çalışır?**
 
 1. Bir şarkı seç. Her turda 1 oyun var.
-2. Her gün 21:00'de oylama biter; en çok oy alan şarkı listeye eklenir.
-3. Gece 00:00'da 5 yeni şarkıyla yeni tur başlar.
+2. Oylama 21:00'de biter; en çok oy alan şarkı listeye eklenir.
+3. Kazanan şarkılarla birlikte bir çalma listesi oluşturuyoruz.
 
 Under the list, in small text: _▶ ile 30 sn dinle. Spotify oynatıcısı yalnızca basınca yüklenir._
 
 ## States
 
-| State                           | What the visitor sees                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Open, not voted                 | The cards with `Oy ver` buttons. Above them: "Oy verince sonuçları görürsün." on the left, the white Spotify logo on the right |
-| Voted                           | The result bars, with the buttons gone; the line above says "Sonuçlar 21:00'e kadar değişebilir."                              |
-| 21:00 passes with the page open | Toast: "Kazanan: Savoy. Listeye eklendi." Then the after-21:00 message.                                                        |
-| After 21:00                     | "Bugünkü oylama bitti. Yarın 00:00'da yeniden açılıyor."                                                                       |
-| Not set up yet                  | "Oylama yakında açılıyor."                                                                                                     |
-| Errors                          | Toasts: "Bugünkü oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene."                                     |
-| Loading                         | 5 gray placeholder cards                                                                                                       |
+| State                             | What the visitor sees                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Open, not voted                   | The cards with `Oy ver` buttons. Above them: "Oy verince sonuçları görürsün." on the left, the white Spotify logo on the right |
+| Voted                             | The result bars, with the buttons gone; the line above says "Sonuçlar 21:00'e kadar değişebilir."                              |
+| The round ends with the page open | Toast: "Kazanan: Savoy. Listeye eklendi." Then the no-round message.                                                           |
+| No round running                  | "Şu an açık oylama yok. Yeni tur açılınca burada görünecek."                                                                   |
+| Not set up yet                    | "Oylama yakında açılıyor."                                                                                                     |
+| Errors                            | Toasts: "Bu oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene."                                          |
+| Loading                           | 5 gray placeholder cards                                                                                                       |
 
 ## Behavior
 

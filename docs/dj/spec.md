@@ -4,7 +4,7 @@ Status: built, 2026-12-02. The page design is in [design.md](./design.md).
 
 ## What it does
 
-Visitors pick songs for a Spotify playlist. Each day's round shows 5 songs drawn at random from one of the owner's playlists, called the **source playlist**. At 21:00 Ankara time the song with the most votes is appended to another playlist, the **target playlist**.
+Visitors pick songs for a Spotify playlist. When the owner starts a round, it shows 5 songs drawn at random from one of the owner's playlists, called the **source playlist**. At 21:00 Ankara time the song with the most votes is appended to another playlist, the **target playlist**. Rounds don't run every day: only when the owner starts one.
 
 It is a personal experiment: how a playlist turns out when the visitors of a URL build it together. The page doesn't say or imply that the playlist is played anywhere.
 
@@ -12,17 +12,17 @@ It is a personal experiment: how a playlist turns out when the visitors of a URL
 
 - **Source playlist**: the Spotify playlist songs are drawn from. The site re-reads it at most every 6 hours.
 - **Target playlist**: the Spotify playlist winners are appended to, in the order their rounds close.
-- **Round**: 5 songs, open from 00:00 to 21:00. Rounds are numbered (#1, #2, …) and only one is open at a time.
+- **Round**: 5 songs, open from when the owner starts it until the next 21:00. Rounds are numbered (#1, #2, …) and only one is open at a time.
 - **Vote**: one pick in a round, from one device.
 - **Winner**: the song with the most votes when its round closes.
-- **Daily close**: 21:00 Ankara time. Turkey has no daylight-saving time, so this is always 18:00 UTC.
+- **Close time**: 21:00 Ankara time. Turkey has no daylight-saving time, so this is always 18:00 UTC.
 
 ## Rules
 
-1. **One round a day.** A round opens at 00:00 (on the first visit after midnight) and runs until 21:00, however many votes come in.
+1. **Owner-started rounds.** Nothing opens on its own. The owner starts a round on the owner page; it runs until the next 21:00 (today's, or tomorrow's if started after 21:00), however many votes come in. Between rounds the page says there is no voting right now.
 2. **Drawing.** Songs are picked at random from the source playlist. The draw skips songs that already won, songs shown in the previous round, and local files and podcast episodes. It never puts two versions of the same tune in one round: titles are compared after removing "- 1991 Remastered"-style suffixes and "(07-22-41)"-style dates, and after ignoring case and punctuation.
 3. **One vote per device per round.** Votes can't be changed.
-4. **Close at 21:00.** The round closes and its leader is appended if it has at least 1 vote. Voting reopens at 00:00 with 5 new songs.
+4. **Close at 21:00.** The round closes and its leader is appended if it has at least 1 vote. The owner can also end it early. No new round opens until the owner starts one.
 5. **Ties.** The song that reached the tied count first wins.
 6. **Losers go back** into the pool. **Winners never come back.**
 
@@ -103,13 +103,13 @@ Round IDs are the number plus the opening time (`12-mk3x9q1c`), so a browser's r
 
 ## API
 
-| Route                                            | Does                                                                                                                                                                                                     |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                                                                                                             |
-| `POST /api/dj/vote` `{roundId, songId}`          | 200 with the new state. 409 if this device already voted (includes `myVote`), 410 after 21:00, 429 if rate limited                                                                                       |
-| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                                                                                                                    |
-| `GET /api/dj/admin/close?token=<DJ_ADMIN_TOKEN>` | Owner tool: shows the open round and a button that ends it now (as if it were 21:00), adds the winner to Spotify and opens the next round. The close is a POST, so prefetching the link changes nothing. |
-| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                                                                                                              |
+| Route                                            | Does                                                                                                                                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                                                                                                                 |
+| `POST /api/dj/vote` `{roundId, songId}`          | 200 with the new state. 409 if this device already voted (includes `myVote`), 410 after 21:00, 429 if rate limited                                                                                           |
+| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                                                                                                                        |
+| `GET /api/dj/admin?token=<DJ_ADMIN_TOKEN>`       | Owner page: shows the open round's votes, with **Turu başlat** (start a round) or **Turu şimdi bitir** (end it now: the winner goes to Spotify). Both buttons POST, so prefetching the link changes nothing. |
+| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                                                                                                                  |
 
 ## Code
 
