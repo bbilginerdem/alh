@@ -81,6 +81,16 @@ export async function connectSpotify(
 	});
 }
 
+const PAGE_SIZE = 50;
+const PARALLEL_PAGES = 6;
+
+interface PlaylistPage {
+	items?: PlaylistEntry[];
+	next?: string | null;
+	total?: number;
+	limit?: number;
+}
+
 // Spotify's February 2026 changes renamed playlist "tracks" to "items"; accept both shapes.
 interface PlaylistEntry {
 	is_local?: boolean;
@@ -148,23 +158,44 @@ export function createSpotify(
 	}
 
 	return {
-		/** Every playable track in the source playlist. */
+		/**
+		 * Every playable track in the source playlist. Large playlists (thousands of songs) are read
+		 * a few pages at a time in parallel, so one request stays well inside the function time limit.
+		 */
 		async playlistSongs(): Promise<DjSong[]> {
-			const songs: DjSong[] = [];
-			let next: string | null =
-				`/playlists/${encodeURIComponent(config.sourcePlaylistId)}/items?limit=50&additional_types=track`;
-			while (next) {
-				const page = (await (await api(next)).json()) as {
-					items?: PlaylistEntry[];
-					next?: string | null;
-				};
-				for (const entry of page.items ?? []) {
-					const song = toSong(entry);
-					if (song) songs.push(song);
+			const path = `/playlists/${encodeURIComponent(config.sourcePlaylistId)}/items`;
+			const readPage = async (url: string) => (await (await api(url)).json()) as PlaylistPage;
+
+			const first = await readPage(`${path}?limit=${PAGE_SIZE}&offset=0&additional_types=track`);
+			const pages = [first];
+
+			if (typeof first.total === "number") {
+				// Step by the page size Spotify actually used, in case it caps `limit` lower.
+				const size = first.limit || first.items?.length || PAGE_SIZE;
+				const offsets: number[] = [];
+				for (let offset = size; offset < first.total; offset += size) offsets.push(offset);
+				for (let i = 0; i < offsets.length; i += PARALLEL_PAGES) {
+					const batch = offsets.slice(i, i + PARALLEL_PAGES);
+					pages.push(
+						...(await Promise.all(
+							batch.map((offset) =>
+								readPage(`${path}?limit=${size}&offset=${offset}&additional_types=track`),
+							),
+						)),
+					);
 				}
-				next = page.next ?? null;
+			} else {
+				let next = first.next ?? null;
+				while (next) {
+					const page = await readPage(next);
+					pages.push(page);
+					next = page.next ?? null;
+				}
 			}
-			return songs;
+
+			return pages.flatMap((page) =>
+				(page.items ?? []).map((entry) => toSong(entry)).filter((song) => song !== null),
+			);
 		},
 
 		/** Appends tracks to the end of the target playlist, in order. */

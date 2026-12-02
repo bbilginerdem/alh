@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { packPool, unpackPool } from "./pool";
 import { createSpotify, SPOTIFY_KEYS, SpotifyNotConnectedError, toSong } from "./spotify";
 import { createMemoryStore } from "./store";
 
@@ -93,5 +94,49 @@ describe("createSpotify", () => {
 
 		expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/playlists/source/items");
 		expect(songs.map((song) => song.id)).toEqual(["1", "3"]);
+	});
+
+	it("reads a 3,600-song playlist in parallel pages, keeping playlist order", async () => {
+		const store = createMemoryStore();
+		await store.set(SPOTIFY_KEYS.access, "access-1");
+		const total = 3600;
+		let inFlight = 0;
+		let maxInFlight = 0;
+		const fetchMock = vi.fn(async (url: string | URL | Request) => {
+			inFlight++;
+			maxInFlight = Math.max(maxInFlight, inFlight);
+			await new Promise((resolve) => setTimeout(resolve, 1));
+			inFlight--;
+			const params = new URL(String(url), "https://api.spotify.com").searchParams;
+			const offset = Number(params.get("offset"));
+			const limit = Number(params.get("limit"));
+			const items = Array.from({ length: Math.min(limit, total - offset) }, (_, i) => ({
+				item: track(String(offset + i)),
+			}));
+			return json({ items, total, limit, next: null });
+		});
+
+		const songs = await createSpotify(CONFIG, store, fetchMock).playlistSongs();
+
+		expect(fetchMock).toHaveBeenCalledTimes(72);
+		expect(maxInFlight).toBeGreaterThan(1);
+		expect(maxInFlight).toBeLessThanOrEqual(6);
+		expect(songs).toHaveLength(total);
+		expect(songs.slice(0, 3).map((song) => song.id)).toEqual(["0", "1", "2"]);
+		expect(songs.at(-1)?.id).toBe("3599");
+	});
+});
+
+describe("cached playlist", () => {
+	it("survives packing and stays small", () => {
+		const songs = Array.from({ length: 3600 }, (_, i) => ({
+			...(toSong({ item: track(`id${i}`, `Some Swing Tune Number ${i}`) }) as NonNullable<
+				ReturnType<typeof toSong>
+			>),
+			coverUrl: `https://i.scdn.co/image/ab67616d00004851${"0".repeat(24)}${i}`,
+		}));
+		const packed = packPool(songs);
+		expect(unpackPool(packed)).toEqual(songs);
+		expect(packed.length).toBeLessThan(700_000);
 	});
 });

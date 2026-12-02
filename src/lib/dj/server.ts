@@ -1,10 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import { djConfig } from "./config";
 import { DEMO_SONGS } from "./demo-songs";
+import { packPool, unpackPool } from "./pool";
 import { createDj, type Dj } from "./rounds";
 import { createSpotify } from "./spotify";
 import { createMemoryStore, createUpstashStore, type DjStore } from "./store";
-import type { DjSong, DjState } from "./types";
+import type { DjState } from "./types";
 
 /** Cached copy of the source playlist, so a new round doesn't re-read Spotify every time. */
 export const POOL_KEY = "dj:pool";
@@ -41,10 +42,16 @@ export function getDj(): Dj | null {
 		store,
 		async loadPool() {
 			const cached = await store.get(POOL_KEY);
-			if (cached) return JSON.parse(cached) as DjSong[];
+			if (cached) return unpackPool(cached);
 			const songs = await spotify.playlistSongs();
 			if (songs.length > 0) {
-				await store.set(POOL_KEY, JSON.stringify(songs), { ex: POOL_TTL_SECONDS });
+				try {
+					await store.set(POOL_KEY, packPool(songs), { ex: POOL_TTL_SECONDS });
+				} catch (error) {
+					// Not fatal: the round still opens; the playlist is just read again next time.
+					// biome-ignore lint/suspicious/noConsole: server-side log
+					console.error("[dj] caching the playlist failed", error);
+				}
 			}
 			return songs;
 		},
