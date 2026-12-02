@@ -2,9 +2,6 @@ allowBuilds:
   sharp: true
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: false
-minimumReleaseAgeExclude:
-  - lucide-react@1.82.0
-minimumReleaseAgeExcludePrune: true
 overrides:
   postcss@<8.5.10: ">=8.5.10"
   uuid@<14.0.0: ">=14.0.0"
