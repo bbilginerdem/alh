@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
 import { ViolationReportButton } from "@/components/ViolationReportButton";
+import { socialMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = {
 	title: "Topluluk İlkeleri",
 	description:
 		"Ankara Lindy Hop topluluğunun etik ilkeleri, taciz politikası ve dans pisti görgü kuralları. Herkes için güvenli bir dans ortamı yaratıyoruz.",
-	openGraph: {
+	...socialMetadata({
 		title: "Topluluk İlkeleri | Ankara Lindy Hop",
 		description: "Etik ilkelerimiz ve güvenli dans ortamı politikalarımız hakkında bilgi edinin.",
 		url: "/topluluk-ilkeleri",
-	},
+	}),
 	alternates: {
 		canonical: "/topluluk-ilkeleri",
 	},

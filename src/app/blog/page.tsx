@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { BlogPageClient } from "@/components/blog/BlogPageClient";
 import { generateBlogIndexStructuredData } from "@/lib/blog-utils";
 import { posts } from "@/lib/data";
+import { socialMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = {
 	title: "Blog Yazıları",
@@ -15,12 +16,11 @@ export const metadata: Metadata = {
 		"Ankara Lindy Hop Yazıları",
 		"Dans Kültürü",
 	],
-	openGraph: {
+	...socialMetadata({
 		title: "Blog Yazıları | Ankara Lindy Hop",
 		description: "Swing dansı, caz müziği ve dans kültürünü derinlemesine inceleyen makalelerimiz.",
 		url: "/blog",
-		type: "website",
-	},
+	}),
 	alternates: {
 		canonical: "/blog",
 	},

@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/ContactForm";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
+import { socialMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = {
 	title: "İletişim",
 	description:
 		"Ankara Lindy Hop topluluğuna ulaşın. Dans kursları, etkinlikler ve iş birlikleri hakkında sorularınızı bekliyoruz.",
-	openGraph: {
+	...socialMetadata({
 		title: "İletişim | Ankara Lindy Hop",
 		description: "Bize ulaşın, sorularınızı yanıtlayalım.",
 		url: "/iletisim",
-	},
+	}),
 	alternates: {
 		canonical: "/iletisim",
 	},

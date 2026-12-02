@@ -13,6 +13,8 @@ export const contactFormSchema = z.object({
 });
 
 const blogSeoSchema = z.object({
+	/** Shorter <title> for search results when the post title is too long. */
+	title: z.string().min(1).max(65).optional(),
 	metaDescription: z.string().min(1),
 	keywords: z.array(z.string().min(1)).min(1),
 	canonicalUrl: z.url().optional(),

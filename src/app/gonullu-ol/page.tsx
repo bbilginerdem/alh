@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
 import { VolunteerButton } from "@/components/VolunteerButton";
+import { socialMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = {
 	title: "Gönüllü Ol",
 	description:
 		"Ankara Lindy Hop topluluğuna gönüllü olarak katkıda bulunun. DJ'lik, grafik tasarım, etkinlik organizasyonu ve daha fazlası için ekibimize katılın.",
-	openGraph: {
+	...socialMetadata({
 		title: "Gönüllü Ol | Ankara Lindy Hop",
 		description: "Yeteneklerinle topluluğumuza katkı sağla. Gönüllü ekibimize katıl!",
 		url: "/gonullu-ol",
-	},
+	}),
 	alternates: {
 		canonical: "/gonullu-ol",
 	},

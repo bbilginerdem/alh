@@ -5,6 +5,7 @@ import { BlogWrapper } from "@/components/blog/BlogWrapper";
 import { RelatedPosts } from "@/components/blog/RelatedPosts";
 import { generateBlogStructuredData, generateBreadcrumbStructuredData } from "@/lib/blog-utils";
 import { posts } from "@/lib/data";
+import { socialMetadata } from "@/lib/metadata";
 import { absoluteUrl, SITE_URL } from "@/lib/site";
 
 export function generateStaticParams() {
@@ -21,41 +22,37 @@ export async function generateMetadata({
 
 	if (!post) {
 		return {
-			title: "Post Not Found",
+			title: "Yazı Bulunamadı",
 		};
 	}
 
+	const title = post.seo.title || post.title;
+	const { openGraph, twitter } = socialMetadata({
+		title,
+		description: post.seo.metaDescription,
+		url: post.seo.canonicalUrl || `${SITE_URL}/blog/${post.slug}`,
+		type: "article",
+		images: post.image
+			? [{ url: absoluteUrl(post.image), alt: post.imageAlt || post.title }]
+			: undefined,
+	});
+
 	return {
-		title: post.title,
+		title,
 		description: post.seo.metaDescription,
 		keywords: post.seo.keywords,
 		alternates: {
 			canonical: post.seo.canonicalUrl || `/blog/${post.slug}`,
 		},
 		openGraph: {
-			title: post.title,
-			description: post.seo.metaDescription,
+			...openGraph,
 			type: "article",
-			url: post.seo.canonicalUrl || `${SITE_URL}/blog/${post.slug}`,
-			images: post.image
-				? [
-						{
-							url: absoluteUrl(post.image),
-							alt: post.imageAlt || post.title,
-						},
-					]
-				: [],
 			publishedTime: post.publishDate,
 			modifiedTime: post.lastModified || post.publishDate,
 			authors: [post.author],
 			tags: post.tags,
 		},
-		twitter: {
-			card: "summary_large_image",
-			title: post.title,
-			description: post.seo.metaDescription,
-			images: post.image ? [absoluteUrl(post.image)] : [],
-		},
+		twitter,
 	};
 }
 

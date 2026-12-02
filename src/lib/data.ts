@@ -234,6 +234,7 @@ export const posts: BlogMetadata[] = [
 		image: "/images/blogs/9.webp",
 		imageAlt: "Big Joe Turner sahne performansı sırasında şarkı söylerken",
 		seo: {
+			title: "Big Joe Turner: Kansas City Blues'unun Gür Sesi",
 			metaDescription:
 				"Big Joe Turner'ın Kansas City blues'undan dünyaya yayılan gür sesi, boogie-woogie ile şekillenen efsanevi kariyeri ve rock'n roll'un temellerini atan ikonik şarkıları.",
 			keywords: [
@@ -253,20 +254,21 @@ export const posts: BlogMetadata[] = [
 	{
 		id: 10,
 		title:
-			"Duke Ellington ile swing çağına yolculuk: Blanton/Webster Döneminin Dans ve Can Üzerine Etkisi",
+			"Duke Ellington ile swing çağına yolculuk: Blanton/Webster Döneminin Dans ve Caz Üzerine Etkisi",
 		slug: "duke-ellington-never-no-lament",
 		publishDate: "2025-12-14T11:18:00Z",
 		author: "Salih Ürek",
 		excerpt:
-			"Duke Ellington'un 1940-42 yılları arasında RCA Victor ile yaptığı legendary albümü, Blanton-Webster dönemi ve Swing döneminin doruk noktası hakkında detaylı analiz.",
+			"Duke Ellington'un 1940-42 yılları arasında RCA Victor ile yaptığı efsanevi albümü, Blanton-Webster dönemi ve Swing döneminin doruk noktası hakkında detaylı analiz.",
 		readingTime: 8,
 		tags: ["Jazz Standard", "Swing Dönemi", "Big Band", "Caz Efsanesi", "Besteci"],
 		category: "Müzik",
 		image: "/images/blogs/10.webp",
 		imageAlt: "Duke Ellington - Never No Lament: The Blanton/Webster Band albüm kapağı",
 		seo: {
+			title: "Duke Ellington ve Blanton/Webster Dönemi: Swing'in Zirvesi",
 			metaDescription:
-				"Duke Ellington'un 1940-42 yılları arasında RCA Victor ile yaptığı legendary albümü, Blanton-Webster dönemi ve Swing döneminin doruk noktası hakkında detaylı analiz.",
+				"Duke Ellington'un 1940-42 yılları arasında RCA Victor ile yaptığı efsanevi albümü, Blanton-Webster dönemi ve Swing döneminin doruk noktası hakkında detaylı analiz.",
 			keywords: [
 				"Duke Ellington",
 				"Never No Lament",

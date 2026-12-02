@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
+import { socialMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = {
 	title: "Blog | Ankara Lindy Hop",
@@ -16,15 +17,12 @@ export const metadata: Metadata = {
 		"swing dans Ankara",
 	],
 	authors: [{ name: "Ankara Lindy Hop Topluluğu" }],
-	openGraph: {
+	...socialMetadata({
 		title: "Blog | Ankara Lindy Hop",
 		description:
 			"Ankara Lindy Hop topluluğundan en son güncellemeler - etkinlikler, eğitimler ve Türkiye'nin başkentindeki swing dans kültürü.",
 		url: "/blog",
-		siteName: "Ankara Lindy Hop",
-		locale: "tr_TR",
-		type: "website",
-	},
+	}),
 };
 
 export default function BlogLayout({

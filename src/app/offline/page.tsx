@@ -6,6 +6,8 @@ export const metadata = {
 	title: "Çevrimdışı",
 	description: "İnternet bağlantınız bulunmamaktadır.",
 	robots: { index: false, follow: false },
+	// Don't inherit the homepage canonical from the root layout.
+	alternates: { canonical: null },
 };
 
 export default function OfflinePage() {
