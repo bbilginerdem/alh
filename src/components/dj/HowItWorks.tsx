@@ -1,0 +1,68 @@
+"use client";
+
+import { CircleQuestionMark } from "lucide-react";
+import { useState } from "react";
+
+const STEPS = [
+	"Bir şarkı seç. Her turda 1 oyun var.",
+	"20 oy dolunca en çok oy alan şarkı listeye eklenir, yeni tur başlar.",
+	"Her gün 20:00'de oylama biter; o anki lider listeye eklenir.",
+];
+
+function Steps() {
+	return (
+		<>
+			<ol className="space-y-2 text-sm text-zinc-200">
+				{STEPS.map((step, index) => (
+					<li key={step} className="flex gap-2">
+						<span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-orange-300 text-xs font-bold text-zinc-900">
+							{index + 1}
+						</span>
+						<span>{step}</span>
+					</li>
+				))}
+			</ol>
+			<p className="mt-3 text-xs text-zinc-400">
+				▶ ile 30 sn dinle. Spotify oynatıcısı yalnızca basınca yüklenir.
+			</p>
+		</>
+	);
+}
+
+/** Desktop sidebar. */
+export function HowItWorks() {
+	return (
+		<section className="rounded-lg border border-orange-300/20 bg-white/5 p-4">
+			<h2 className="mb-3 font-semibold text-orange-300">Nasıl çalışır?</h2>
+			<Steps />
+		</section>
+	);
+}
+
+/** Mobile: one line, with the steps behind a button. */
+export function HowItWorksCompact() {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<section className="mb-5 rounded-lg border border-orange-300/20 bg-white/5 px-4 py-2 text-sm">
+			<div className="flex items-center justify-between gap-3">
+				<p className="text-zinc-200">Seç → 20 oy → listeye. 20:00'de lider eklenir.</p>
+				<button
+					type="button"
+					aria-expanded={open}
+					aria-controls="dj-how-it-works"
+					aria-label="Nasıl çalışır?"
+					onClick={() => setOpen((value) => !value)}
+					className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-orange-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-orange-300"
+				>
+					<CircleQuestionMark className="size-5" aria-hidden />
+				</button>
+			</div>
+			{open && (
+				<div id="dj-how-it-works" className="pt-1 pb-2">
+					<Steps />
+				</div>
+			)}
+		</section>
+	);
+}

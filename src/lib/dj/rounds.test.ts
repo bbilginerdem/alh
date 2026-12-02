@@ -1,0 +1,189 @@
+import { describe, expect, it, vi } from "vitest";
+import { createDj, DJ_KEYS, VOTES_TO_CLOSE } from "./rounds";
+import { createMemoryStore } from "./store";
+import type { DjSong } from "./types";
+
+const POOL: DjSong[] = Array.from({ length: 30 }, (_, i) => ({
+	id: `t${i + 1}`,
+	title: `Tune ${i + 1}`,
+	artist: "Band",
+	duration: 180,
+	coverUrl: null,
+	spotifyId: `t${i + 1}`,
+}));
+
+// 12:00 in Ankara.
+const NOON = new Date("2026-12-02T09:00:00Z");
+
+function setup(options: { addTracks?: (ids: string[]) => Promise<void> } = {}) {
+	let now = NOON;
+	const store = createMemoryStore(() => now.getTime());
+	const addTracks = vi.fn(options.addTracks ?? (async () => {}));
+	const dj = createDj({
+		store,
+		loadPool: async () => POOL,
+		addTracks,
+		now: () => now,
+		onError: () => {},
+	});
+	return {
+		dj,
+		store,
+		addTracks,
+		setNow: (iso: string) => {
+			now = new Date(iso);
+		},
+	};
+}
+
+async function openRound(dj: ReturnType<typeof setup>["dj"]) {
+	const state = await dj.getState();
+	if (!state.round) throw new Error("expected an open round");
+	return state.round;
+}
+
+describe("rounds", () => {
+	it("opens round #1 with 5 songs and a 20:00 Ankara deadline", async () => {
+		const { dj } = setup();
+		const state = await dj.getState();
+		expect(state.status).toBe("open");
+		expect(state.round?.number).toBe(1);
+		expect(state.round?.songs).toHaveLength(5);
+		expect(state.round?.deadline).toBe("2026-12-02T17:00:00.000Z");
+		expect(state.round?.total).toBe(0);
+	});
+
+	it("counts one vote per device and rejects bad votes", async () => {
+		const { dj } = setup();
+		const round = await openRound(dj);
+		const [a, b] = round.songs;
+
+		const first = await dj.vote("device-1", round.id, a?.id ?? "");
+		expect(first.ok).toBe(true);
+		expect(first.state.round?.counts[a?.id ?? ""]).toBe(1);
+
+		const again = await dj.vote("device-1", round.id, b?.id ?? "");
+		expect(again).toMatchObject({ ok: false, reason: "already-voted", myVote: a?.id });
+
+		expect(await dj.vote("device-2", round.id, "not-in-round")).toMatchObject({
+			reason: "invalid",
+		});
+		expect(await dj.vote("device-2", "999", a?.id ?? "")).toMatchObject({ reason: "closed" });
+	});
+
+	it("closes at 20 votes, adds the winner to Spotify and opens the next round", async () => {
+		const { dj, addTracks } = setup();
+		const round = await openRound(dj);
+		const [a, b] = round.songs.map((song) => song.id) as [string, string];
+
+		let last: Awaited<ReturnType<typeof dj.vote>> | undefined;
+		for (let i = 0; i < VOTES_TO_CLOSE; i++) {
+			last = await dj.vote(`device-${i}`, round.id, i < 12 ? a : b);
+		}
+
+		expect(addTracks).toHaveBeenCalledWith([a]);
+		expect(last?.state.round?.number).toBe(2);
+		expect(last?.state.recent[0]).toMatchObject({ round: 1, closedBy: "votes" });
+		const nextIds = last?.state.round?.songs.map((song) => song.id) ?? [];
+		expect(nextIds.some((id) => round.songs.some((song) => song.id === id))).toBe(false);
+
+		const late = await dj.vote("device-late", round.id, a);
+		expect(late).toMatchObject({ ok: false, reason: "closed" });
+	});
+
+	it("breaks a 10–10 tie in favour of the song that got there first", async () => {
+		const { dj, addTracks } = setup();
+		const round = await openRound(dj);
+		const [a, b] = round.songs.map((song) => song.id) as [string, string];
+
+		for (let i = 0; i < VOTES_TO_CLOSE; i++) {
+			await dj.vote(`device-${i}`, round.id, i % 2 === 0 ? b : a);
+		}
+		expect(addTracks).toHaveBeenCalledWith([b]);
+	});
+
+	it("closes at 20:00 Ankara with the leader and stays closed until midnight", async () => {
+		const { dj, addTracks, setNow } = setup();
+		const round = await openRound(dj);
+		const [a, b] = round.songs.map((song) => song.id) as [string, string];
+		await dj.vote("d1", round.id, a);
+		await dj.vote("d2", round.id, a);
+		await dj.vote("d3", round.id, b);
+
+		setNow("2026-12-02T17:00:05Z");
+		const evening = await dj.getState();
+		expect(evening.status).toBe("closed");
+		expect(evening.reopensAt).toBe("2026-12-02T21:00:00.000Z");
+		expect(evening.recent[0]).toMatchObject({ round: 1, closedBy: "deadline" });
+		expect(addTracks).toHaveBeenCalledWith([a]);
+
+		setNow("2026-12-02T21:00:01Z");
+		const midnight = await dj.getState();
+		expect(midnight.status).toBe("open");
+		expect(midnight.round?.number).toBe(2);
+		expect(midnight.round?.deadline).toBe("2026-12-03T17:00:00.000Z");
+	});
+
+	it("adds nothing when a round ends at 20:00 without votes", async () => {
+		const { dj, addTracks, setNow } = setup();
+		await openRound(dj);
+		setNow("2026-12-02T18:00:00Z");
+		const state = await dj.getState();
+		expect(state.status).toBe("closed");
+		expect(state.recent).toEqual([]);
+		expect(addTracks).not.toHaveBeenCalled();
+	});
+
+	it("keeps failed Spotify adds queued, in order, and retries them", async () => {
+		let fail = true;
+		const { dj, store, addTracks, setNow } = setup({
+			addTracks: async () => {
+				if (fail) throw new Error("Spotify down");
+			},
+		});
+
+		const first = await openRound(dj);
+		const winner1 = first.songs[0]?.id ?? "";
+		await dj.vote("d1", first.id, winner1);
+		setNow("2026-12-02T17:30:00Z");
+		await dj.getState();
+		expect(await store.lrange(DJ_KEYS.pending, 0, -1)).toEqual([winner1]);
+
+		setNow("2026-12-02T21:30:00Z");
+		const second = await openRound(dj);
+		const winner2 = second.songs[0]?.id ?? "";
+		await dj.vote("d1", second.id, winner2);
+		setNow("2026-12-03T17:30:00Z");
+		await dj.getState();
+		expect(await store.lrange(DJ_KEYS.pending, 0, -1)).toEqual([winner1, winner2]);
+
+		fail = false;
+		await dj.getState();
+		expect(addTracks).toHaveBeenLastCalledWith([winner1, winner2]);
+		expect(await store.llen(DJ_KEYS.pending)).toBe(0);
+	});
+
+	it("deletes a closed round's votes and voter ids after 7 days, keeping the winner list", async () => {
+		const { dj, store, setNow } = setup();
+		const round = await openRound(dj);
+		await dj.vote("device-1", round.id, round.songs[0]?.id ?? "");
+		setNow("2026-12-02T17:10:00Z");
+		await dj.getState();
+		expect(await store.hgetall(DJ_KEYS.voters(round.id))).toEqual({
+			"device-1": round.songs[0]?.id,
+		});
+
+		setNow("2026-12-09T17:11:00Z");
+		expect(await store.hgetall(DJ_KEYS.voters(round.id))).toEqual({});
+		expect(await store.hgetall(DJ_KEYS.votes(round.id))).toEqual({});
+		expect(await store.llen(DJ_KEYS.history)).toBe(1);
+	});
+
+	it("never draws a song that already won", async () => {
+		const { dj, store } = setup();
+		const played = POOL.slice(0, 27).map((song) => song.id);
+		for (const id of played) await store.sadd(DJ_KEYS.played, id);
+		const round = await openRound(dj);
+		expect(round.songs.map((song) => song.id).sort()).toEqual(["t28", "t29", "t30"]);
+	});
+});

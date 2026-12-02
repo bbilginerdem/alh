@@ -107,6 +107,16 @@ Yeni bir blog yazısı eklemek için:
 
 > Metadata'yı post bileşeninin içine yazmayın. Bu bileşenler `"use client"` olduğu için `export const metadata` Next.js tarafından yok sayılır; sayfa metadata'sı tek noktadan, `src/app/blog/[slug]/page.tsx` içindeki `generateMetadata` tarafından `data.ts`'ten üretilir. Yeni slug `generateStaticParams` üzerinden otomatik olarak statik derlenir.
 
+### DJ Oylaması (`/dj`)
+
+Dansçılar Spotify çalma listenizden rastgele seçilen 5 şarkıdan birine oy verir. 20 oy dolunca kazanan şarkı hedef çalma listesine eklenir. Her gün 20:00'de (Ankara) açık tur kapanır ve lider eklenir. Sayfa arama motorlarına kapalıdır (`noindex`) ve menüde yer almaz.
+
+1. [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)'da Premium hesabınızla bir uygulama oluşturun. **Web API**'yi seçin ve şu yönlendirme adreslerini ekleyin: `https://www.ankaralindyhop.org/api/dj/spotify/callback` ve `http://127.0.0.1:3000/api/dj/spotify/callback`.
+2. `.env.example` içindeki DJ değişkenlerini (`SPOTIFY_*`, `DJ_ADMIN_TOKEN`, `CRON_SECRET`) Vercel'e ve `.env` dosyanıza ekleyin.
+3. Yayına aldıktan sonra `/api/dj/spotify/login?token=<DJ_ADMIN_TOKEN>` adresini bir kez açıp izin verin.
+
+Spotify olmadan yerelde denemek için: PowerShell'de `$env:DJ_DEMO="1"; pnpm dev`. Bu modda örnek şarkılar kullanılır ve oylar bellekte tutulur. Ayrıntılar: [docs/dj/spec.md](docs/dj/spec.md).
+
 ## 📈 Yol Haritası
 
 ### Öncelik 1 — Mevcut mimarinin tamamlanması

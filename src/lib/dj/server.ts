@@ -1,0 +1,71 @@
+import { timingSafeEqual } from "node:crypto";
+import { djConfig } from "./config";
+import { DEMO_SONGS } from "./demo-songs";
+import { createDj, type Dj } from "./rounds";
+import { createSpotify } from "./spotify";
+import { createMemoryStore, createUpstashStore, type DjStore } from "./store";
+import type { DjSong, DjState } from "./types";
+
+/** Cached copy of the source playlist, so a new round doesn't re-read Spotify every time. */
+export const POOL_KEY = "dj:pool";
+const POOL_TTL_SECONDS = 6 * 60 * 60;
+
+export const VOTER_COOKIE = "dj_voter";
+export const OAUTH_STATE_COOKIE = "dj_oauth_state";
+
+const globalForDj = globalThis as typeof globalThis & { __djMemoryStore?: DjStore };
+
+/** Upstash in production; memory in demo mode and in local runs without Upstash keys. */
+export function getDjStore(): DjStore | null {
+	const config = djConfig();
+	if (!config.demo && config.upstash) {
+		return createUpstashStore(config.upstash.url, config.upstash.token);
+	}
+	if (config.demo || !config.production) {
+		globalForDj.__djMemoryStore ??= createMemoryStore();
+		return globalForDj.__djMemoryStore;
+	}
+	return null;
+}
+
+/** Null when /dj isn't set up yet. */
+export function getDj(): Dj | null {
+	const config = djConfig();
+	const store = getDjStore();
+	if (!store) return null;
+	if (config.demo) return createDj({ store, loadPool: async () => DEMO_SONGS });
+	if (!config.spotify) return null;
+
+	const spotify = createSpotify(config.spotify, store);
+	return createDj({
+		store,
+		async loadPool() {
+			const cached = await store.get(POOL_KEY);
+			if (cached) return JSON.parse(cached) as DjSong[];
+			const songs = await spotify.playlistSongs();
+			if (songs.length > 0) {
+				await store.set(POOL_KEY, JSON.stringify(songs), { ex: POOL_TTL_SECONDS });
+			}
+			return songs;
+		},
+		addTracks: (spotifyIds) => spotify.addTracks(spotifyIds),
+		playlistUrl: `https://open.spotify.com/playlist/${config.spotify.targetPlaylistId}`,
+	});
+}
+
+export function notReadyState(): DjState {
+	return {
+		status: "not-ready",
+		round: null,
+		reopensAt: null,
+		recent: [],
+		playlistUrl: null,
+		serverTime: new Date().toISOString(),
+	};
+}
+
+export function safeEqual(a: string, b: string): boolean {
+	const left = Buffer.from(a);
+	const right = Buffer.from(b);
+	return left.length === right.length && timingSafeEqual(left, right);
+}

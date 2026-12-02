@@ -53,6 +53,17 @@ const storedItems = [
 		purpose: "Aynı tercihin yedeğidir. Zorunludur.",
 	},
 	{
+		name: "dj_voter",
+		kind: "Çerez · 1 yıl",
+		purpose:
+			"DJ oylamasında her turda tek oy kullanılması için rastgele bir kimlik. Yalnızca oy verdiğinizde yerleştirilir.",
+	},
+	{
+		name: "dj-votes",
+		kind: "Tarayıcı depolaması",
+		purpose: "DJ oylamasında hangi şarkıya oy verdiğinizi bu cihazda göstermek için.",
+	},
+	{
 		name: "pwa-install-dismissed",
 		kind: "Tarayıcı depolaması",
 		purpose: "“Uygulamayı yükle” önerisini kapattıysanız tekrar göstermemek için.",
@@ -67,7 +78,14 @@ const storedItems = [
 const processors = [
 	{ name: "Vercel", role: "Sitenin barındırılması ve (onay verirseniz) anonim analitik" },
 	{ name: "Resend", role: "İletişim formu mesajlarının e-posta olarak iletilmesi" },
-	{ name: "Upstash", role: "İletişim formunda kötüye kullanımı önlemek için gönderim sınırı" },
+	{
+		name: "Upstash",
+		role: "İletişim formu ve DJ oylamasında gönderim sınırı; DJ oylarının saklanması",
+	},
+	{
+		name: "Spotify",
+		role: "DJ oylamasında şarkı listesi, şarkı önizlemeleri ve kazanan şarkıların çalma listesine eklenmesi",
+	},
 	{ name: "Google (Gmail)", role: "İletişim mesajlarının alındığı e-posta kutusu" },
 ];
 
@@ -125,6 +143,13 @@ export default function PrivacyPolicyPage() {
 								sebep: spam ve kötüye kullanımı önlemeye yönelik meşru menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
+								<strong>DJ oylaması:</strong> DJ oylaması sayfasında oy verdiğinizde oyunuz,
+								rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi) birlikte saklanır;
+								böylece her turda tek oy kullanılır. IP adresiniz, 10 dakikada en fazla 10 oy
+								sınırını uygulamak için tek yönlü şifrelenmiş (hash) olarak kullanılır. Hukuki
+								sebep: oylamanın adil işlemesine yönelik meşru menfaatimiz (md. 5/2-f).
+							</li>
+							<li>
 								<strong>Sunucu kayıtları:</strong> Siteyi barındıran Vercel, siteyi ziyaret
 								ettiğinizde IP adresi, tarayıcı bilgisi ve istenen sayfa gibi teknik bilgileri
 								güvenlik ve işletim amacıyla kısa süreli kaydedebilir. Hukuki sebep: sitenin güvenli
@@ -160,6 +185,11 @@ export default function PrivacyPolicyPage() {
 							Blog yazılarındaki YouTube videoları gizlilik geliştirilmiş modda
 							(youtube-nocookie.com) gösterilir; videoyu oynatmadığınız sürece YouTube çerez
 							yerleştirmez. Oynattığınızda Google'ın gizlilik politikası geçerlidir.
+						</p>
+						<p className="mb-4">
+							DJ oylaması sayfasındaki şarkı önizlemeleri Spotify oynatıcısıyla gösterilir. Oynatıcı
+							yalnızca ▶ düğmesine bastığınızda yüklenir; o andan itibaren Spotify'ın gizlilik
+							politikası geçerlidir.
 						</p>
 						<p className="text-sm text-zinc-300 italic">
 							Analitik tercihinizi istediğiniz zaman sayfanın altındaki “Çerez Tercihleri”
@@ -206,7 +236,12 @@ export default function PrivacyPolicyPage() {
 								silinmesini istediğinizde silinir.
 							</li>
 							<li>Çerez tercihiniz 1 yıl saklanır; ardından tercih yeniden sorulur.</li>
-							<li>Form gönderim sınırı 10 dakikalık bir zaman penceresiyle uygulanır.</li>
+							<li>Form ve oy gönderim sınırları 10 dakikalık bir zaman penceresiyle uygulanır.</li>
+							<li>
+								DJ oyları ve cihaz kimlikleri, tur kapandıktan 7 gün sonra silinir. Kazanan
+								şarkıların listesi kimseyle ilişkilendirilmeden saklanır; <code>dj_voter</code>{" "}
+								çerezi 1 yıl sonra silinir.
+							</li>
 						</ul>
 					</Section>
 

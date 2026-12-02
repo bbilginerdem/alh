@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from "vitest";
+import { createSpotify, SPOTIFY_KEYS, SpotifyNotConnectedError, toSong } from "./spotify";
+import { createMemoryStore } from "./store";
+
+const CONFIG = {
+	clientId: "client",
+	clientSecret: "secret",
+	sourcePlaylistId: "source",
+	targetPlaylistId: "target",
+};
+
+const track = (id: string, name = `Song ${id}`) => ({
+	id,
+	type: "track",
+	name,
+	duration_ms: 190_400,
+	artists: [{ name: "Count Basie" }, { name: "Lester Young" }],
+	album: {
+		images: [
+			{ url: "https://i.scdn.co/640", width: 640 },
+			{ url: "https://i.scdn.co/64", width: 64 },
+		],
+	},
+});
+
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+describe("toSong", () => {
+	it("reads both the new `item` and the old `track` playlist entry shapes", () => {
+		const expected = {
+			id: "1",
+			title: "Song 1",
+			artist: "Count Basie, Lester Young",
+			duration: 190,
+			coverUrl: "https://i.scdn.co/64",
+			spotifyId: "1",
+		};
+		expect(toSong({ item: track("1") })).toEqual(expected);
+		expect(toSong({ track: track("1") })).toEqual(expected);
+	});
+
+	it("skips local files, episodes and removed tracks", () => {
+		expect(toSong({ is_local: true, item: track("1") })).toBeNull();
+		expect(toSong({ item: { ...track("2"), type: "episode" } })).toBeNull();
+		expect(toSong({ item: null })).toBeNull();
+	});
+});
+
+describe("createSpotify", () => {
+	it("asks for the one-time login when no refresh token is stored", async () => {
+		const spotify = createSpotify(CONFIG, createMemoryStore(), vi.fn());
+		await expect(spotify.addTracks(["x"])).rejects.toBeInstanceOf(SpotifyNotConnectedError);
+	});
+
+	it("refreshes the token, then appends winners to the target playlist", async () => {
+		const store = createMemoryStore();
+		await store.set(SPOTIFY_KEYS.refresh, "refresh-1");
+		const fetchMock = vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
+			if (String(url).includes("/api/token")) {
+				return json({ access_token: "access-1", expires_in: 3600, refresh_token: "refresh-2" });
+			}
+			return json({ snapshot_id: "s" }, 201);
+		});
+
+		await createSpotify(CONFIG, store, fetchMock).addTracks(["a", "b"]);
+
+		const [url, init] = fetchMock.mock.calls[1] ?? [];
+		expect(String(url)).toBe("https://api.spotify.com/v1/playlists/target/items");
+		expect(init?.method).toBe("POST");
+		expect(JSON.parse(String(init?.body))).toEqual({
+			uris: ["spotify:track:a", "spotify:track:b"],
+		});
+		expect((init?.headers as Record<string, string> | undefined)?.Authorization).toBe(
+			"Bearer access-1",
+		);
+		expect(await store.get(SPOTIFY_KEYS.refresh)).toBe("refresh-2");
+	});
+
+	it("reads every page of the source playlist", async () => {
+		const store = createMemoryStore();
+		await store.set(SPOTIFY_KEYS.access, "access-1");
+		const fetchMock = vi.fn(async (url: string | URL | Request) =>
+			String(url).includes("page=2")
+				? json({ items: [{ item: track("3") }], next: null })
+				: json({
+						items: [{ item: track("1") }, { is_local: true, item: track("2") }],
+						next: "https://api.spotify.com/v1/playlists/source/items?page=2",
+					}),
+		);
+
+		const songs = await createSpotify(CONFIG, store, fetchMock).playlistSongs();
+
+		expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/playlists/source/items");
+		expect(songs.map((song) => song.id)).toEqual(["1", "3"]);
+	});
+});
