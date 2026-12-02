@@ -103,12 +103,13 @@ Round IDs are the number plus the opening time (`12-mk3x9q1c`), so a browser's r
 
 ## API
 
-| Route                                            | Does                                                                                                               |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                       |
-| `POST /api/dj/vote` `{roundId, songId}`          | 200 with the new state. 409 if this device already voted (includes `myVote`), 410 after 21:00, 429 if rate limited |
-| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                              |
-| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                        |
+| Route                                            | Does                                                                                                                                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                                                                                                             |
+| `POST /api/dj/vote` `{roundId, songId}`          | 200 with the new state. 409 if this device already voted (includes `myVote`), 410 after 21:00, 429 if rate limited                                                                                       |
+| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                                                                                                                    |
+| `GET /api/dj/admin/close?token=<DJ_ADMIN_TOKEN>` | Owner tool: shows the open round and a button that ends it now (as if it were 21:00), adds the winner to Spotify and opens the next round. The close is a POST, so prefetching the link changes nothing. |
+| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                                                                                                              |
 
 ## Code
 

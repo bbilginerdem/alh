@@ -181,6 +181,45 @@ describe("rounds", () => {
 		expect(await store.llen(DJ_KEYS.history)).toBe(1);
 	});
 
+	it("closeNow ends the round early, adds the winner and opens the next round", async () => {
+		const { dj, addTracks } = setup();
+		const round = await openRound(dj);
+		const [a, b] = round.songs.map((song) => song.id) as [string, string];
+		await dj.vote("d1", round.id, a);
+		await dj.vote("d2", round.id, b);
+		await dj.vote("d3", round.id, b);
+
+		const result = await dj.closeNow();
+
+		expect(result).toMatchObject({ closed: 1, added: true, spotifyError: null });
+		expect(result.closed !== null && result.winner?.id).toBe(b);
+		expect(addTracks).toHaveBeenCalledWith([b]);
+		expect(result.state.round?.number).toBe(2);
+		expect(result.state.recent[0]?.round).toBe(1);
+	});
+
+	it("closeNow reports a failed Spotify add and keeps it queued", async () => {
+		const { dj, store } = setup({
+			addTracks: async () => {
+				throw new Error("Spotify 403");
+			},
+		});
+		const round = await openRound(dj);
+		const winner = round.songs[0]?.id ?? "";
+		await dj.vote("d1", round.id, winner);
+
+		const result = await dj.closeNow();
+
+		expect(result).toMatchObject({ closed: 1, added: false, spotifyError: "Spotify 403" });
+		expect(await store.lrange(DJ_KEYS.pending, 0, -1)).toEqual([winner]);
+	});
+
+	it("closeNow does nothing after 21:00 when no round is open", async () => {
+		const { dj, setNow } = setup();
+		setNow("2026-12-02T19:00:00Z");
+		expect(await dj.closeNow()).toMatchObject({ closed: null });
+	});
+
 	it("never draws a song that already won", async () => {
 		const { dj, store } = setup();
 		const played = POOL.slice(0, 27).map((song) => song.id);

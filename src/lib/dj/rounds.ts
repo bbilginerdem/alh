@@ -274,7 +274,45 @@ export function createDj(deps: DjDeps) {
 			await store.hset(DJ_KEYS.reached(round.id), { [`${songId}:${count}`]: String(ticket) });
 			return { ok: true, state: await readState() };
 		},
+
+		/**
+		 * Owner tool (/api/dj/admin/close): ends the open round now, as if it were 21:00, sends the
+		 * winner to Spotify, and opens the next round while voting hours last.
+		 */
+		async closeNow(): Promise<CloseNowResult> {
+			const round = await currentRound();
+			if (round?.status !== "open") return { closed: null, state: await readState() };
+
+			await closeRound(round);
+			const winnerId = (await store.hgetall(DJ_KEYS.round(round.id))).winnerId;
+			const winner = round.songs.find((song) => song.id === winnerId) ?? null;
+
+			let spotifyError: string | null = null;
+			try {
+				await flushPending();
+			} catch (error) {
+				spotifyError = error instanceof Error ? error.message : String(error);
+			}
+			const added =
+				Boolean(winner?.spotifyId) &&
+				spotifyError === null &&
+				(await store.llen(DJ_KEYS.pending)) === 0;
+
+			await settle();
+			return { closed: round.number, winner, added, spotifyError, state: await readState() };
+		},
 	};
 }
+
+export type CloseNowResult =
+	| { closed: null; state: DjState }
+	| {
+			closed: number;
+			winner: DjSong | null;
+			/** The winner is now on the Spotify playlist. */
+			added: boolean;
+			spotifyError: string | null;
+			state: DjState;
+	  };
 
 export type Dj = ReturnType<typeof createDj>;
