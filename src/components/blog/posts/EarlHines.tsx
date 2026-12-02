@@ -19,7 +19,7 @@ export default function EarlHines() {
 						<div className="relative aspect-video overflow-hidden rounded-lg shadow-lg">
 							<iframe
 								title="Earl Hines and Louis Armstrong"
-								src="https://www.youtube.com/embed/Dv_9B7W7Q0w"
+								src="https://www.youtube-nocookie.com/embed/Dv_9B7W7Q0w"
 								allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
 								allowFullScreen
 								className="absolute inset-0 h-full w-full"

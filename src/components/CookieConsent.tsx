@@ -135,8 +135,9 @@ const CookieConsent = () => {
 								id="cookie-consent-desc"
 								className="mb-4 text-xs leading-relaxed text-zinc-300 md:text-sm"
 							>
-								Sitemizi iyileştirmek için analitik çerezler kullanıyoruz. Kararınızı
-								değiştirebilirsiniz. Zorunlu çerezler site işlevleri için her zaman aktiftir.{" "}
+								Sitemizi iyileştirmek için, izin verirseniz çerez kullanmadan anonim ziyaret
+								istatistikleri topluyoruz. Kararınızı istediğiniz zaman değiştirebilirsiniz. Zorunlu
+								çerezler site işlevleri için her zaman aktiftir.{" "}
 								<a
 									href="/gizlilik-politikasi"
 									className="text-orange-300 underline transition-colors hover:text-orange-200"
@@ -182,7 +183,7 @@ const CookieConsent = () => {
 									</div>
 									<Switch
 										id="consent-analytics"
-										label="Analitik çerezleri"
+										label="Anonim ziyaret istatistikleri"
 										checked={analyticsChoice}
 										onChange={setAnalyticsChoice}
 									/>
