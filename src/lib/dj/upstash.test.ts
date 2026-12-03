@@ -156,6 +156,7 @@ describe("a full round over the real Upstash client", () => {
 		const addTracks = vi.fn(async (_ids: string[]) => {});
 		const dj = createDj({
 			store,
+			roundCache: new Map(),
 			loadPool: async () => POOL,
 			addTracks,
 			now: () => new Date("2026-12-03T09:00:00Z"),
@@ -175,11 +176,21 @@ describe("a full round over the real Upstash client", () => {
 		expect(round?.deadline).toBe("2026-12-03T18:00:00.000Z");
 		expect(await dj.startRound()).toMatchObject({ started: false, reason: "already-open" });
 
+		// The free tier is 500K commands a month: a poll and a pick must stay cheap.
+		upstash.commands.length = 0;
+		await dj.getState();
+		expect(upstash.commands.length).toBeLessThanOrEqual(5);
+		expect(
+			upstash.commands.some(([name, key]) => name === "hgetall" && key === `dj:round:${round?.id}`),
+		).toBe(false);
+
 		const groupSongs = (group: number) => (round?.groups[group]?.songs ?? []).map((s) => s.id);
 		const [a, b] = groupSongs(0) as [string, string];
 		const [c] = groupSongs(7) as [string];
 		const id = round?.id ?? "";
+		upstash.commands.length = 0;
 		await dj.vote("v1", id, 0, a);
+		expect(upstash.commands.length).toBeLessThanOrEqual(7);
 		await dj.vote("v2", id, 0, b);
 		await dj.vote("v3", id, 0, b);
 		const fourth = await dj.vote("v3", id, 7, c);

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createDj, DJ_KEYS } from "./rounds";
-import { createMemoryStore } from "./store";
+import { createDj, DJ_KEYS, type RoundCache } from "./rounds";
+import { createMemoryStore, type DjStore } from "./store";
 import type { DjSong } from "./types";
 
 const song = (n: number): DjSong => ({
@@ -18,12 +18,28 @@ const POOL: DjSong[] = Array.from({ length: 200 }, (_, i) => song(i + 1));
 // 12:00 in Ankara.
 const NOON = new Date("2026-12-02T09:00:00Z");
 
-function setup(options: { pool?: DjSong[]; addTracks?: (ids: string[]) => Promise<void> } = {}) {
+function setup(
+	options: {
+		pool?: DjSong[];
+		addTracks?: (ids: string[]) => Promise<void>;
+		roundCache?: RoundCache;
+	} = {},
+) {
 	let now = NOON;
-	const store = createMemoryStore(() => now.getTime());
+	const memory = createMemoryStore(() => now.getTime());
+	// Counts HGETALL reads per key, to check what the round cache saves.
+	const reads = new Map<string, number>();
+	const store: DjStore = {
+		...memory,
+		hgetall: (key) => {
+			reads.set(key, (reads.get(key) ?? 0) + 1);
+			return memory.hgetall(key);
+		},
+	};
 	const addTracks = vi.fn(options.addTracks ?? (async () => {}));
 	const dj = createDj({
 		store,
+		roundCache: options.roundCache,
 		loadPool: async () => options.pool ?? POOL,
 		addTracks,
 		now: () => now,
@@ -32,6 +48,7 @@ function setup(options: { pool?: DjSong[]; addTracks?: (ids: string[]) => Promis
 	return {
 		dj,
 		store,
+		reads,
 		addTracks,
 		setNow: (iso: string) => {
 			now = new Date(iso);
@@ -235,6 +252,42 @@ describe("rounds", () => {
 		await dj.closeNow();
 		for (const s of POOL) await store.sadd(DJ_KEYS.played, s.id);
 		expect(await dj.startRound()).toMatchObject({ started: false, reason: "no-songs" });
+	});
+
+	it("with the round cache, reads an open round's songs from Redis only once", async () => {
+		const roundCache: RoundCache = new Map();
+		const { dj, reads, setNow, addTracks } = setup({ roundCache });
+		const round = await openRound(dj);
+		const before = reads.get(DJ_KEYS.round(round.id)) ?? 0;
+
+		for (let i = 0; i < 5; i++) await dj.getState();
+		const [a] = ids(round, 0);
+		await dj.vote("d1", round.id, 0, a);
+		expect(reads.get(DJ_KEYS.round(round.id)) ?? 0).toBe(before);
+
+		// Closing still works, and the closed round leaves the cache.
+		setNow("2026-12-02T18:00:01Z");
+		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
+		expect(addTracks).toHaveBeenCalledWith([a]);
+		expect(roundCache.has(round.id)).toBe(false);
+	});
+
+	it("retries a close that crashed halfway, once its lock expires", async () => {
+		const { dj, store, setNow, addTracks } = setup({ roundCache: new Map() });
+		const round = await openRound(dj);
+		const [a] = ids(round, 0);
+		await dj.vote("d1", round.id, 0, a);
+		// A close that took the lock just before 21:00 and never finished.
+		setNow("2026-12-02T17:59:00Z");
+		await store.set(DJ_KEYS.closing(round.id), "1", { nx: true, ex: 300 });
+
+		setNow("2026-12-02T18:00:10Z");
+		await dj.getState();
+		expect(addTracks).not.toHaveBeenCalled();
+
+		setNow("2026-12-02T18:06:00Z");
+		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
+		expect(addTracks).toHaveBeenCalledWith([a]);
 	});
 
 	it("clears a pointer to a round it can't read, so the next start works", async () => {

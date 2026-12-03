@@ -3,12 +3,12 @@ import { getDj, notReadyState } from "@/lib/dj/server";
 
 export const dynamic = "force-dynamic";
 
-// The state is the same for every visitor (each browser remembers its own vote), so Vercel's CDN
-// answers most of the 10-second polls and Redis sees about one read every 4 seconds. Browsers
-// never cache it: a stale copy would undo a vote they just saw counted.
+// The state is the same for every visitor (each browser remembers its own picks), so Vercel's
+// CDN answers most polls and Redis sees at most one read every 10 seconds, however many people
+// are watching. Browsers never cache it: a stale copy would undo a pick they just saw counted.
 const SHARED_CACHE = {
 	"Cache-Control": "no-store",
-	"Vercel-CDN-Cache-Control": "max-age=4",
+	"Vercel-CDN-Cache-Control": "max-age=10",
 };
 
 export async function GET() {

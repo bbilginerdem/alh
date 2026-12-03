@@ -39,8 +39,17 @@ interface Round {
 	legacy: boolean;
 }
 
+/** What a server instance remembers about open rounds: their songs never change while open. */
+export type RoundCache = Map<string, Omit<Round, "id" | "status">>;
+const ROUND_CACHE_SIZE = 4;
+
 export interface DjDeps {
 	store: DjStore;
+	/**
+	 * Keeps open rounds' songs (about 20 KB each) in memory, so requests don't re-read them from
+	 * Redis: fewer commands and far less bandwidth on Upstash's free tier. Per server instance.
+	 */
+	roundCache?: RoundCache;
 	/** The songs rounds are drawn from. */
 	loadPool: () => Promise<DjSong[]>;
 	/** Appends winners to the Spotify playlist. Omitted in demo mode. */
@@ -117,10 +126,13 @@ export function createDj(deps: DjDeps) {
 		((error: unknown) => console.error("[dj]", error));
 
 	async function loadRound(id: string): Promise<Round | null> {
+		const cached = deps.roundCache?.get(id);
+		if (cached) return { id, status: "open", ...cached };
+
 		const hash = await store.hgetall(DJ_KEYS.round(id));
 		if (!hash.number) return null;
 		const legacy = hash.groups === undefined;
-		return {
+		const round: Round = {
 			id,
 			number: Number(hash.number),
 			groups: legacy
@@ -130,6 +142,12 @@ export function createDj(deps: DjDeps) {
 			deadline: Number(hash.deadline),
 			legacy,
 		};
+		if (round.status === "open" && deps.roundCache) {
+			if (deps.roundCache.size >= ROUND_CACHE_SIZE) deps.roundCache.clear();
+			const { id: _id, status: _status, ...kept } = round;
+			deps.roundCache.set(id, kept);
+		}
+		return round;
 	}
 
 	async function currentRound(): Promise<Round | null> {
@@ -142,8 +160,11 @@ export function createDj(deps: DjDeps) {
 	 * winners, or null when another request is already closing this round.
 	 */
 	async function closeRound(round: Round): Promise<DjSong[] | null> {
+		// Whatever happens next, this instance must re-read the round's status from Redis.
+		deps.roundCache?.delete(round.id);
 		// Exactly one caller closes a round, even when several requests notice the deadline at once.
-		if (!(await store.set(DJ_KEYS.closing(round.id), "1", { nx: true }))) return null;
+		// The lock expires, so a close that crashed halfway is retried rather than stuck forever.
+		if (!(await store.set(DJ_KEYS.closing(round.id), "1", { nx: true, ex: 300 }))) return null;
 
 		const [votes, reached] = await Promise.all([
 			store.hgetall(DJ_KEYS.votes(round.id)),
@@ -264,10 +285,11 @@ export function createDj(deps: DjDeps) {
 		}
 	}
 
-	async function readState(): Promise<DjState> {
+	/** `known`: the open round the caller just loaded, so it isn't read again. */
+	async function readState(known?: Round): Promise<DjState> {
 		const at = now();
 		const [round, history] = await Promise.all([
-			currentRound(),
+			known ?? currentRound(),
 			store.lrange(DJ_KEYS.history, 0, RECENT_SIZE - 1),
 		]);
 		const base = {
@@ -337,7 +359,7 @@ export function createDj(deps: DjDeps) {
 			await store.hset(DJ_KEYS.reached(round.id), {
 				[`${group}:${songId}:${count}`]: String(ticket),
 			});
-			return { ok: true, state: await readState() };
+			return { ok: true, state: await readState(round) };
 		},
 
 		/** Owner tool (/api/dj/admin): opens a round of 20 groups, ending at the next 21:00. */

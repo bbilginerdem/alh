@@ -12,7 +12,11 @@ import { RoundHeader } from "./RoundHeader";
 import { RoundSummary } from "./RoundSummary";
 import { SongCard } from "./SongCard";
 
-const POLL_MS = 10_000;
+// Each poll costs a few Redis commands on Upstash's free tier, so the page checks for news only
+// as often as it's useful: while choosing, other people's picks matter; on the summary screen or
+// with no round open, nothing changes quickly. Hidden tabs don't poll at all.
+const POLL_MS = 20_000;
+const IDLE_POLL_MS = 60_000;
 const PICKS_KEY = "dj-picks";
 const SEEDS_KEY = "dj-seeds";
 const KEEP_ROUNDS = 20;
@@ -161,17 +165,30 @@ export function DjVoting() {
 		}
 	}, [apply]);
 
+	/** True on the summary screen and when no round is open: poll slowly. */
+	const idle = useRef(false);
+
 	useEffect(() => {
 		setPicks(readStored<Picks>(PICKS_KEY));
 		setSeeds(readStored<Seeds>(SEEDS_KEY));
 		void load();
+		let timer = 0;
+		const schedule = () => {
+			timer = window.setTimeout(
+				async () => {
+					if (document.visibilityState === "visible") await load();
+					schedule();
+				},
+				idle.current ? IDLE_POLL_MS : POLL_MS,
+			);
+		};
+		schedule();
 		const refreshIfVisible = () => {
 			if (document.visibilityState === "visible") void load();
 		};
-		const timer = setInterval(refreshIfVisible, POLL_MS);
 		document.addEventListener("visibilitychange", refreshIfVisible);
 		return () => {
-			clearInterval(timer);
+			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", refreshIfVisible);
 		};
 	}, [load]);
@@ -201,6 +218,11 @@ export function DjVoting() {
 	const done = round ? round.groups.filter((_, index) => mine[index] !== undefined).length : 0;
 	const nextGroup = order?.groups.find((index) => mine[index] === undefined) ?? null;
 	const currentGroup = showing ?? nextGroup;
+	const finished = !round || (order !== null && currentGroup === null);
+
+	useEffect(() => {
+		idle.current = finished;
+	}, [finished]);
 
 	const advance = useCallback(() => {
 		setLeaving(true);

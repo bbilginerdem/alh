@@ -108,9 +108,14 @@ Until all of this is set up, `/dj` shows "Oylama yakında açılıyor." The rest
 
 Round IDs are the number plus the opening time (`12-mk3x9q1c`), so a browser's remembered vote never carries over to another round. A closed round's keys expire after 7 days. Locally without Upstash keys, and with `DJ_DEMO=1`, an in-memory store is used instead.
 
-## Load
+## Load and free-tier budget
 
-`GET /api/dj/round` returns the same data for everyone, because each browser keeps its own vote in `localStorage`. Vercel's CDN caches it for 4 seconds (`Vercel-CDN-Cache-Control`), so Redis sees about one read every 4 seconds however many people are watching. Browsers never cache it.
+Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development Mode). Without a card on file nothing can be billed; going over a limit pauses the service instead (Vercel Hobby: the whole site, for up to 30 days).
+
+- **Polls are shared and cheap.** `GET /api/dj/round` returns the same data for everyone (each browser keeps its own picks in `localStorage`), so Vercel's CDN caches it for 10 seconds (`Vercel-CDN-Cache-Control`); browsers never cache it. Pages poll every 20 seconds while choosing and every 60 seconds on the summary screen or with no round open; hidden tabs don't poll.
+- **The round's songs stay in server memory.** An open round's 80 songs (about 20 KB) never change, so each server instance keeps them (`roundCache`) instead of reading them from Redis on every request.
+- **Budget, checked by `upstash.test.ts` against the real client:** at most 5 Redis commands per poll and 7 per pick (plus 1 for the rate limit).
+- **Rough capacity:** one visitor doing all 20 picks costs about 160–220 commands, so Upstash's 500K commands a month cover about 2,000+ full participations. Vercel Hobby (1M function calls, 4 CPU-hours, 10 GB origin transfer a month) and Upstash's 10 GB bandwidth are far from the limit at that scale. Spotify is untouched by visitors: only starting a round (reading the source playlist) and closing one (one add call) use the API.
 
 ## API
 

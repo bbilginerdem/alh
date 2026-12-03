@@ -3,7 +3,7 @@ import bpmTable from "@/data/dj-bpm.json";
 import { type BpmRow, createBpmLookup } from "./bpm";
 import { djConfig } from "./config";
 import { packPool, unpackPool } from "./pool";
-import { createDj, type Dj } from "./rounds";
+import { createDj, type Dj, type RoundCache } from "./rounds";
 import { createSpotify, type SpotifyStatus } from "./spotify";
 import { createMemoryStore, createUpstashStore, type DjStore } from "./store";
 import type { DjSong, DjState } from "./types";
@@ -32,6 +32,9 @@ function demoPool(): DjSong[] {
 	}));
 }
 
+/** Open rounds' songs, kept for as long as this server instance lives. */
+const roundCache: RoundCache = new Map();
+
 const globalForDj = globalThis as typeof globalThis & { __djMemoryStore?: DjStore };
 
 /** Upstash in production; memory in demo mode and in local runs without Upstash keys. */
@@ -52,12 +55,13 @@ export function getDj(): Dj | null {
 	const config = djConfig();
 	const store = getDjStore();
 	if (!store) return null;
-	if (config.demo) return createDj({ store, loadPool: async () => demoPool() });
+	if (config.demo) return createDj({ store, roundCache, loadPool: async () => demoPool() });
 	if (!config.spotify) return null;
 
 	const spotify = createSpotify(config.spotify, store);
 	return createDj({
 		store,
+		roundCache,
 		async loadPool() {
 			const cached = await store.get(POOL_KEY);
 			if (cached) return withBpm(unpackPool(cached));
