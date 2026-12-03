@@ -26,7 +26,7 @@ function openState(counts: Record<string, number> = {}) {
 			number: 12,
 			groups,
 			total: groups.reduce((sum, g) => sum + g.total, 0),
-			deadline: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+			openedAt: "2026-12-03T09:00:00.000Z",
 		},
 		recent: [{ round: 11, title: "Capitol Idea", artist: "Tommy Dorsey" }],
 		playlistUrl: "https://open.spotify.com/playlist/test",

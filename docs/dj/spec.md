@@ -4,7 +4,7 @@ Status: built, 2026-12-03 (groups). The page design is in [design.md](./design.m
 
 ## What it does
 
-Visitors build a Spotify playlist together. When the owner starts a round, 80 songs are drawn at random from one of the owner's playlists, the **source playlist**, and split into 20 groups of 4. Each visitor goes through the groups one by one and picks one song in each. At 21:00 Ankara time each group's winner is appended to another playlist, the **target playlist**: up to 20 songs per round. Rounds don't run every day, only when the owner starts one.
+Visitors build a Spotify playlist together. When the owner starts a round, 80 songs are drawn at random from one of the owner's playlists, the **source playlist**, and split into 20 groups of 4. Each visitor goes through the groups one by one and picks one song in each. The round stays open (for days or a week or two) until the owner ends it on the owner page; then each group's winner is appended to another playlist, the **target playlist**: up to 20 songs per round.
 
 It is a personal experiment: how a playlist turns out when the visitors of a URL build it together. The page doesn't say or imply that the playlist is played anywhere.
 
@@ -12,19 +12,18 @@ It is a personal experiment: how a playlist turns out when the visitors of a URL
 
 - **Source playlist**: the Spotify playlist songs are drawn from. The site re-reads it at most every 6 hours.
 - **Target playlist**: the Spotify playlist winners are appended to, round after round, in group order.
-- **Round**: 20 groups, open from when the owner starts it until the next 21:00. Rounds are numbered (#1, #2, …) and only one is open at a time.
+- **Round**: 20 groups, open from when the owner starts it until the owner ends it. Rounds are numbered (#1, #2, …) and only one is open at a time.
 - **Group**: 4 songs, of which a visitor picks one. A small source playlist gives fewer groups, and a short last group of 2–3 songs is kept.
 - **Pick**: one vote in one group, from one device. A visitor makes up to 20 picks per round.
 - **Winner**: the song with the most picks in its group when the round closes.
-- **Close time**: 21:00 Ankara time. Turkey has no daylight-saving time, so this is always 18:00 UTC.
 
 ## Rules
 
-1. **Owner-started rounds.** Nothing opens on its own. The owner starts a round on the owner page; it runs until the next 21:00 (today's, or tomorrow's if started after 21:00), however many picks come in. Between rounds the page says there is no voting right now.
+1. **The owner starts and ends rounds.** Nothing opens or closes on its own. The owner starts a round on the owner page, and it stays open however long it takes, a day or two weeks, until the owner presses **Turu şimdi bitir**. Between rounds the page says there is no voting right now.
 2. **Drawing.** 80 songs are picked at random from the source playlist. The draw skips songs that already won, songs shown in the previous round, and local files and podcast episodes. It never puts two versions of the same tune in one round: titles are compared after removing "- 1991 Remastered"-style suffixes and "(07-22-41)"-style dates, and after ignoring case and punctuation.
 3. **One pick per device per group.** Picks can't be changed. Each pick is saved the moment it's made, so a visitor who stops after 5 groups still counts for those 5, and someone who comes back carries on where they left off.
 4. **Each visitor's own order.** Groups, and the songs inside each group, appear in a random order per visitor (seeded per round, so a reload keeps it). Otherwise the last groups would get far fewer picks and the first song of each group would be picked more often.
-5. **Close at 21:00.** Each group's leader is appended, in group order; groups without picks add nothing. The owner can also end a round early. No new round opens until the owner starts one.
+5. **Ending.** When the owner ends a round, each group's leader is appended, in group order; groups without picks add nothing. No new round opens until the owner starts one.
 6. **Ties.** Inside a group, the song that reached the tied count first wins.
 7. **Losers go back** into the pool. **Winners never come back.**
 
@@ -83,8 +82,8 @@ Until all of this is set up, `/dj` shows "Oylama yakında açılıyor." The rest
 
 ## Timing
 
-- **Every request** to `/api/dj/round` or `/api/dj/vote` first closes a round whose deadline has passed and opens one if none is open and voting is open.
-- **Backstop**: a cron in `vercel.json` (`0 18 * * *`, UTC) calls `/api/dj/cron`. It closes the round even if nobody has the page open, and it retries Spotify adds that failed. On the Hobby plan Vercel runs it at some minute between 21:00 and 21:59.
+- **No clock.** Rounds have no deadline. Every request retries Spotify adds that failed earlier; nothing else happens on a timer.
+- **Daily retry**: a cron in `vercel.json` (`0 18 * * *`, UTC) calls `/api/dj/cron`, which only retries Spotify adds that failed, even if nobody has the page open.
 - **Spotify failures**: winners wait in a queue (`dj:pending`) and are sent in order on the next request. Nothing is lost.
 
 ## Abuse
@@ -103,7 +102,7 @@ Everything runs on free tiers, so most guards exist to stop one person from usin
 | Key                                                         | Holds                                                                    |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `dj:round:current` / `:last` / `:seq`                       | The open round's ID / the last round's ID / round counter                |
-| `dj:round:{id}`                                             | Number, the 20 groups of songs (JSON), status, deadline, winners         |
+| `dj:round:{id}`                                             | Number, the 20 groups of songs (JSON), status, start time, winners       |
 | `dj:round:{id}:votes` / `:voters` / `:reached` / `:tickets` | `group:song` → picks, `device:group` → song, tie-break order, pick order |
 | `dj:played`                                                 | Songs that already won                                                   |
 | `dj:pending`                                                | Winners waiting to be added to Spotify                                   |
@@ -126,9 +125,9 @@ Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development 
 
 | Route                                            | Does                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                                                                                                                                                                                           |
-| `POST /api/dj/vote` `{roundId, group, songId}`   | 200 with the new state. 409 if this device already picked in this group (includes `myVote`), 410 after 21:00, 429 if rate limited                                                                                                                                                      |
-| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                                                                                                                                                                                                  |
+| `GET /api/dj/round`                              | State: status, round with groups, counts and start time, the last 10 winners, the playlist link                                                                                                                                                                                        |
+| `POST /api/dj/vote` `{roundId, group, songId}`   | 200 with the new state. 409 if this device already picked in this group (includes `myVote`), 410 when the round has ended, 403 from another site, 415 if not JSON, 429 if rate limited                                                                                                 |
+| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`: retries failed Spotify adds                                                                                                                                                                                                                     |
 | `GET /api/dj/admin?token=<DJ_ADMIN_TOKEN>`       | Owner page: the connected Spotify account and playlist owners, each group's picks (leader in bold), with **Turu başlat** or **Turu şimdi bitir** (ends now: every group's winner goes to Spotify). Buttons POST, disable themselves after one click, and ending asks for confirmation. |
 | `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                                                                                                                                                                                            |
 
@@ -136,7 +135,7 @@ Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development 
 
 - `src/app/dj/page.tsx` has a title and `noindex` only: no SEO, and it isn't in the sitemap or the navbar.
 - `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `RoundSummary`, `HowItWorks`, `RecentWinners`
-- `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `time`, `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
+- `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `guard` (abuse checks), `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
 - `src/data/dj-bpm.json` and `scripts/dj-bpm.mts`
 - Tests: `src/lib/dj/*.test.ts` and `e2e/dj.spec.ts`
 - Local demo without Spotify: `DJ_DEMO=1 pnpm dev`, or the `dj-demo` entry in `.claude/launch.json`

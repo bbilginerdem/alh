@@ -1,6 +1,5 @@
 import { drawSongs, GROUPS_PER_ROUND, makeGroups, pickWinner, SONGS_PER_GROUP } from "./draw";
 import type { DjStore } from "./store";
-import { nextDeadline } from "./time";
 import type { DjGroupView, DjSong, DjState, DjWinner } from "./types";
 
 // Spotify asks apps not to keep its metadata indefinitely: keep about one round of winners.
@@ -34,7 +33,8 @@ interface Round {
 	number: number;
 	groups: DjSong[][];
 	status: "open" | "closed";
-	deadline: number;
+	/** Milliseconds; null for rounds stored before it was recorded. */
+	openedAt: number | null;
 	/** Started before groups existed: one group, with votes keyed by song id alone. */
 	legacy: boolean;
 }
@@ -139,7 +139,7 @@ export function createDj(deps: DjDeps) {
 				? [JSON.parse(hash.songs ?? "[]") as DjSong[]]
 				: (JSON.parse(hash.groups ?? "[]") as DjSong[][]),
 			status: hash.status === "closed" ? "closed" : "open",
-			deadline: Number(hash.deadline),
+			openedAt: Number(hash.openedAt) || null,
 			legacy,
 		};
 		if (round.status === "open" && deps.roundCache) {
@@ -162,7 +162,7 @@ export function createDj(deps: DjDeps) {
 	async function closeRound(round: Round): Promise<DjSong[] | null> {
 		// Whatever happens next, this instance must re-read the round's status from Redis.
 		deps.roundCache?.delete(round.id);
-		// Exactly one caller closes a round, even when several requests notice the deadline at once.
+		// Exactly one caller closes a round, even if the owner presses the button twice.
 		// The lock expires, so a close that crashed halfway is retried rather than stuck forever.
 		if (!(await store.set(DJ_KEYS.closing(round.id), "1", { nx: true, ex: 300 }))) return null;
 
@@ -209,8 +209,8 @@ export function createDj(deps: DjDeps) {
 	}
 
 	/**
-	 * Draws 80 songs into 20 groups of 4 and opens a round that ends at the next 21:00.
-	 * Only the owner starts rounds.
+	 * Draws 80 songs into 20 groups of 4 and opens a round. Only the owner starts rounds, and the
+	 * round stays open (for days or weeks) until the owner ends it.
 	 */
 	async function openRound(): Promise<StartResult> {
 		const at = now();
@@ -241,7 +241,6 @@ export function createDj(deps: DjDeps) {
 				groups: JSON.stringify(groups),
 				status: "open",
 				openedAt: String(at.getTime()),
-				deadline: String(nextDeadline(at).getTime()),
 			});
 			await store.set(DJ_KEYS.current, id);
 			await store.set(DJ_KEYS.last, id);
@@ -267,13 +266,11 @@ export function createDj(deps: DjDeps) {
 		}
 	}
 
-	/** Closes a round past its 21:00 deadline and flushes Spotify adds. Never opens a round. */
+	/** Retries Spotify adds that failed and clears a stale round pointer. Never opens or closes. */
 	async function settle(): Promise<void> {
 		const currentId = await store.get(DJ_KEYS.current);
 		const round = currentId ? await loadRound(currentId) : null;
-		if (round?.status === "open" && now().getTime() >= round.deadline) {
-			await closeRound(round);
-		} else if (currentId && round?.status !== "open") {
+		if (currentId && round?.status !== "open") {
 			// A closed round, or one whose data is gone: never let it block the next start.
 			await store.del(DJ_KEYS.current);
 		}
@@ -312,7 +309,7 @@ export function createDj(deps: DjDeps) {
 					number: round.number,
 					groups,
 					total: sum(groups.map((group) => group.total)),
-					deadline: new Date(round.deadline).toISOString(),
+					openedAt: round.openedAt === null ? null : new Date(round.openedAt).toISOString(),
 				},
 			};
 		}
@@ -334,11 +331,6 @@ export function createDj(deps: DjDeps) {
 			songId: string,
 		): Promise<VoteResult> {
 			const round = await currentRound();
-			if (round?.status === "open" && now().getTime() >= round.deadline) {
-				await closeRound(round);
-				await settle();
-				return { ok: false, reason: "closed", state: await readState() };
-			}
 			if (!round || round.id !== roundId || round.status !== "open") {
 				return { ok: false, reason: "closed", state: await readState() };
 			}
@@ -362,7 +354,7 @@ export function createDj(deps: DjDeps) {
 			return { ok: true, state: await readState(round) };
 		},
 
-		/** Owner tool (/api/dj/admin): opens a round of 20 groups, ending at the next 21:00. */
+		/** Owner tool (/api/dj/admin): opens a round of 20 groups that stays open until ended. */
 		async startRound(): Promise<StartResult & { state: DjState }> {
 			await settle();
 			const result = await openRound();
@@ -370,14 +362,16 @@ export function createDj(deps: DjDeps) {
 		},
 
 		/**
-		 * Owner tool (/api/dj/admin): ends the open round now, as if it were 21:00, and sends each
-		 * group's winner to Spotify. No new round opens until the owner starts one.
+		 * Owner tool (/api/dj/admin): ends the open round and sends each group's winner to Spotify.
+		 * This is the only way a round ends. No new round opens until the owner starts one.
 		 */
 		async closeNow(): Promise<CloseNowResult> {
 			const round = await currentRound();
 			if (round?.status !== "open") return { closed: null, state: await readState() };
 
-			const winners = (await closeRound(round)) ?? [];
+			const winners = await closeRound(round);
+			// Another request is closing it right now (a double press).
+			if (winners === null) return { closed: null, state: await readState() };
 			let spotifyError: string | null = null;
 			try {
 				await flushPending();

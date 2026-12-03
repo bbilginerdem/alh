@@ -28,7 +28,7 @@ export function RoundSummary({ round, picks }: RoundSummaryProps) {
 		<section className="animate-dj-in rounded-xl border border-orange-300/30 bg-zinc-950/60 p-4 shadow-lg shadow-black/40 backdrop-blur-md motion-reduce:animate-none sm:p-5">
 			<p className="text-lg font-semibold text-orange-300">Bitti! {picked} seçimin kaydedildi.</p>
 			<p className="mt-1 text-sm text-zinc-400">
-				Sonuçlar 21:00'e kadar değişebilir; 21:00'de her grubun kazananı listeye eklenir.
+				Sonuçlar tur bitene kadar değişebilir; tur bitince her grubun kazananı listeye eklenir.
 			</p>
 			<ol className="mt-4 space-y-2 text-sm">
 				{round.groups.map((group, index) => {

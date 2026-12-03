@@ -5,7 +5,7 @@ import { useState } from "react";
 
 const STEPS = [
 	"Her turda 20 grup var: her grupta 4 şarkıdan birini seç.",
-	"Oylama 21:00'de biter; her grubun kazananı listeye eklenir.",
+	"Tur bitince her grubun kazananı listeye eklenir.",
 	"Kazanan şarkılarla birlikte bir çalma listesi oluşturuyoruz.",
 ];
 
@@ -48,7 +48,7 @@ export function HowItWorksCompact() {
 		<section className="mb-5 rounded-xl border border-orange-300/20 bg-zinc-950/50 px-4 py-2 text-sm backdrop-blur-md">
 			<div className="flex items-center justify-between gap-3">
 				<p className="text-zinc-200">
-					20 grupta 4 şarkıdan birini seç. 21:00'de her grubun kazananı listeye eklenir.
+					20 grupta 4 şarkıdan birini seç. Tur bitince her grubun kazananı listeye eklenir.
 				</p>
 				<button
 					type="button"

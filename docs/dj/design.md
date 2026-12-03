@@ -17,9 +17,9 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 ┌──────────────────────────────────────────────────┬────────────────────────┐
 │  Şarkını Seç                                     │  Nasıl çalışır?        │
 │  Ziyaretçilerin oylarıyla büyüyen bir … deneyi.  │  1  20 grup, her       │
-│  Tur #12 · 140 oy  Oylama 21:00'de biter · 3 sa  │     grupta 4 şarkıdan  │
+│  Tur #12 · 140 oy    Oylama açık · başl. 3 Aralık│     grupta 4 şarkıdan  │
 │  Grup 7 / 20                          6 seçim    │     birini seç.        │
-│  ██████░░░░░░░░░░░░░░                            │  2  21:00'de her       │
+│  ██████░░░░░░░░░░░░░░                            │  2  Tur bitince her    │
 │  4 şarkıdan birini seç.            [Spotify]     │     grubun kazananı    │
 │  ┌────────────────────────────────────────────┐  │     listeye eklenir.   │
 │  │ [▣] Savoy                     (Seç)   [▶]  │  │  3  Birlikte bir       │
@@ -39,10 +39,10 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 ┌──────────────────────────────┐
 │ Şarkını Seç                  │
 │ Tur #12 · 140 oy             │
-│ Oylama 21:00'de biter · 3 sa │
+│ Oylama açık · başl. 3 Aralık │
 ├──────────────────────────────┤
 │ 20 grupta 4 şarkıdan birini  │
-│ seç. 21:00'de her grubun     │
+│ seç. Tur bitince her grubun  │
 │ kazananı listeye eklenir.(?) │  ← (?) opens the 3 steps
 ├──────────────────────────────┤
 │ Grup 7 / 20        6 seçim   │
@@ -82,7 +82,7 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 **Nasıl çalışır?**
 
 1. Her turda 20 grup var: her grupta 4 şarkıdan birini seç.
-2. Oylama 21:00'de biter; her grubun kazananı listeye eklenir.
+2. Tur bitince her grubun kazananı listeye eklenir.
 3. Kazanan şarkılarla birlikte bir çalma listesi oluşturuyoruz.
 
 Under the list, in small text: _▶ ile dinle: Spotify Premium'la tam şarkı, değilse 30 sn önizleme. Oynatıcı yalnızca basınca yüklenir._

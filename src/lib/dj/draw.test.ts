@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drawSongs, GROUPS_PER_ROUND, makeGroups, pickWinner, SONGS_PER_GROUP } from "./draw";
-import { formatDuration, formatRemaining, tuneKey } from "./normalize";
+import { formatDuration, tuneKey } from "./normalize";
 import type { DjSong } from "./types";
 
 const song = (title: string, index: number): DjSong => ({
@@ -97,10 +97,8 @@ describe("formatting", () => {
 		expect(tuneKey("Atomic Cocktail (12-15-45)")).toBe("atomic cocktail");
 	});
 
-	it("formats durations and countdowns", () => {
+	it("formats durations", () => {
 		expect(formatDuration(190)).toBe("3:10");
-		expect(formatRemaining(3 * 3_600_000 + 12 * 60_000)).toBe("3 sa 12 dk");
-		expect(formatRemaining(12 * 60_000 + 5_000)).toBe("12 dk");
-		expect(formatRemaining(30_000)).toBe("1 dk'dan az");
+		expect(formatDuration(65)).toBe("1:05");
 	});
 });

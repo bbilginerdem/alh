@@ -173,7 +173,7 @@ describe("a full round over the real Upstash client", () => {
 		expect(round?.groups).toHaveLength(20);
 		expect(round?.groups.every((group) => group.songs.length === 4)).toBe(true);
 		expect(round?.number).toBe(1);
-		expect(round?.deadline).toBe("2026-12-03T18:00:00.000Z");
+		expect(round?.openedAt).toBe("2026-12-03T09:00:00.000Z");
 		expect(await dj.startRound()).toMatchObject({ started: false, reason: "already-open" });
 
 		// The free tier is 500K commands a month: a poll and a pick must stay cheap.

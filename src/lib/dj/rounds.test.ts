@@ -73,7 +73,7 @@ describe("rounds", () => {
 		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
 	});
 
-	it("the owner starts round #1: 20 groups of 4 different songs, ending 21:00 Ankara", async () => {
+	it("the owner starts round #1: 20 groups of 4 different songs", async () => {
 		const { dj } = setup();
 		expect(await dj.startRound()).toMatchObject({ started: true, poolSize: 200, groups: 20 });
 		const round = (await dj.getState()).round;
@@ -82,7 +82,7 @@ describe("rounds", () => {
 		expect(round?.groups.every((group) => group.songs.length === 4)).toBe(true);
 		const all = round?.groups.flatMap((group) => group.songs.map((s) => s.id)) ?? [];
 		expect(new Set(all).size).toBe(80);
-		expect(round?.deadline).toBe("2026-12-02T18:00:00.000Z");
+		expect(round?.openedAt).toBe(NOON.toISOString());
 		expect(round?.total).toBe(0);
 	});
 
@@ -117,8 +117,21 @@ describe("rounds", () => {
 		expect(await dj.vote("device-2", "999", 0, a)).toMatchObject({ reason: "closed" });
 	});
 
-	it("at 21:00 adds each group's winner in group order, skipping groups without votes", async () => {
+	it("stays open for weeks until the owner ends it", async () => {
 		const { dj, addTracks, setNow } = setup();
+		const round = await openRound(dj);
+		const [a] = ids(round, 0);
+
+		setNow("2026-12-16T21:30:00Z");
+		const later = await dj.getState();
+		expect(later.status).toBe("open");
+		expect(later.round?.id).toBe(round.id);
+		expect((await dj.vote("d1", round.id, 0, a)).ok).toBe(true);
+		expect(addTracks).not.toHaveBeenCalled();
+	});
+
+	it("ending adds each group's winner in group order, skipping groups without votes", async () => {
+		const { dj, addTracks } = setup();
 		const round = await openRound(dj);
 		const [a, b] = ids(round, 0);
 		const [, , c] = ids(round, 3);
@@ -127,41 +140,37 @@ describe("rounds", () => {
 		await dj.vote("d3", round.id, 0, b);
 		await dj.vote("d1", round.id, 3, c);
 
-		setNow("2026-12-02T18:00:05Z");
-		const evening = await dj.getState();
-		expect(evening.status).toBe("closed");
+		await dj.closeNow();
+		const after = await dj.getState();
+		expect(after.status).toBe("closed");
 		expect(addTracks).toHaveBeenCalledWith([a, c]);
-		expect(evening.recent.map((winner) => winner.round)).toEqual([1, 1]);
+		expect(after.recent.map((winner) => winner.round)).toEqual([1, 1]);
 		expect(await dj.vote("d4", round.id, 0, a)).toMatchObject({ ok: false, reason: "closed" });
 
-		// Nothing reopens on its own; a round started at 22:00 Ankara runs until 21:00 tomorrow.
-		setNow("2026-12-02T21:00:01Z");
+		// Nothing reopens on its own; the next round waits for the owner.
 		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
-		setNow("2026-12-02T19:00:00Z");
 		const next = (await dj.startRound()).state.round;
 		expect(next?.number).toBe(2);
-		expect(next?.deadline).toBe("2026-12-03T18:00:00.000Z");
 		const before = new Set(round.groups.flatMap((group) => group.songs.map((s) => s.id)));
-		const after = next?.groups.flatMap((group) => group.songs.map((s) => s.id)) ?? [];
-		expect(after.some((id) => before.has(id))).toBe(false);
+		const drawn = next?.groups.flatMap((group) => group.songs.map((s) => s.id)) ?? [];
+		expect(drawn.some((id) => before.has(id))).toBe(false);
 	});
 
 	it("breaks a tie inside a group in favour of the song that got there first", async () => {
-		const { dj, addTracks, setNow } = setup();
+		const { dj, addTracks } = setup();
 		const round = await openRound(dj);
 		const [a, b] = ids(round, 5);
 		for (let i = 0; i < 20; i++) {
 			await dj.vote(`device-${i}`, round.id, 5, i % 2 === 0 ? b : a);
 		}
-		setNow("2026-12-02T18:00:00Z");
-		await dj.getState();
+		await dj.closeNow();
 		expect(addTracks).toHaveBeenCalledWith([b]);
 	});
 
 	it("adds nothing when a round ends without votes", async () => {
-		const { dj, addTracks, setNow } = setup();
+		const { dj, addTracks } = setup();
 		await openRound(dj);
-		setNow("2026-12-02T19:00:00Z");
+		await dj.closeNow();
 		const state = await dj.getState();
 		expect(state.status).toBe("closed");
 		expect(state.recent).toEqual([]);
@@ -170,7 +179,7 @@ describe("rounds", () => {
 
 	it("keeps failed Spotify adds queued, in order, and retries them", async () => {
 		let fail = true;
-		const { dj, store, addTracks, setNow } = setup({
+		const { dj, store, addTracks } = setup({
 			addTracks: async () => {
 				if (fail) throw new Error("Spotify down");
 			},
@@ -181,8 +190,7 @@ describe("rounds", () => {
 		const [winner2] = ids(first, 1);
 		await dj.vote("d1", first.id, 0, winner1);
 		await dj.vote("d1", first.id, 1, winner2);
-		setNow("2026-12-02T18:30:00Z");
-		await dj.getState();
+		await dj.closeNow();
 		expect(await store.lrange(DJ_KEYS.pending, 0, -1)).toEqual([winner1, winner2]);
 
 		fail = false;
@@ -196,17 +204,16 @@ describe("rounds", () => {
 		const round = await openRound(dj);
 		const [a] = ids(round, 0);
 		await dj.vote("device-1", round.id, 0, a);
-		setNow("2026-12-02T18:10:00Z");
-		await dj.getState();
+		await dj.closeNow();
 		expect(await store.hgetall(DJ_KEYS.voters(round.id))).toEqual({ "device-1:0": a });
 
-		setNow("2026-12-09T18:11:00Z");
+		setNow("2026-12-09T09:01:00Z");
 		expect(await store.hgetall(DJ_KEYS.voters(round.id))).toEqual({});
 		expect(await store.hgetall(DJ_KEYS.votes(round.id))).toEqual({});
 		expect(await store.llen(DJ_KEYS.history)).toBe(1);
 	});
 
-	it("closeNow ends the round early and adds every group's winner", async () => {
+	it("closeNow ends the round and adds every group's winner", async () => {
 		const { dj, addTracks } = setup();
 		const round = await openRound(dj);
 		const [a] = ids(round, 0);
@@ -256,7 +263,7 @@ describe("rounds", () => {
 
 	it("with the round cache, reads an open round's songs from Redis only once", async () => {
 		const roundCache: RoundCache = new Map();
-		const { dj, reads, setNow, addTracks } = setup({ roundCache });
+		const { dj, reads, addTracks } = setup({ roundCache });
 		const round = await openRound(dj);
 		const before = reads.get(DJ_KEYS.round(round.id)) ?? 0;
 
@@ -265,28 +272,26 @@ describe("rounds", () => {
 		await dj.vote("d1", round.id, 0, a);
 		expect(reads.get(DJ_KEYS.round(round.id)) ?? 0).toBe(before);
 
-		// Closing still works, and the closed round leaves the cache.
-		setNow("2026-12-02T18:00:01Z");
+		// Ending still works, and the ended round leaves the cache.
+		await dj.closeNow();
 		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
 		expect(addTracks).toHaveBeenCalledWith([a]);
 		expect(roundCache.has(round.id)).toBe(false);
 	});
 
-	it("retries a close that crashed halfway, once its lock expires", async () => {
+	it("ignores a second press while ending, and retries an end that crashed halfway", async () => {
 		const { dj, store, setNow, addTracks } = setup({ roundCache: new Map() });
 		const round = await openRound(dj);
 		const [a] = ids(round, 0);
 		await dj.vote("d1", round.id, 0, a);
-		// A close that took the lock just before 21:00 and never finished.
-		setNow("2026-12-02T17:59:00Z");
+		// An end that took the lock and never finished.
 		await store.set(DJ_KEYS.closing(round.id), "1", { nx: true, ex: 300 });
 
-		setNow("2026-12-02T18:00:10Z");
-		await dj.getState();
+		expect(await dj.closeNow()).toMatchObject({ closed: null });
 		expect(addTracks).not.toHaveBeenCalled();
 
-		setNow("2026-12-02T18:06:00Z");
-		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
+		setNow("2026-12-02T09:06:00Z");
+		expect(await dj.closeNow()).toMatchObject({ closed: 1 });
 		expect(addTracks).toHaveBeenCalledWith([a]);
 	});
 

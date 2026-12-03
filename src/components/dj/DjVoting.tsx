@@ -131,7 +131,6 @@ export function DjVoting() {
 	const [leaving, setLeaving] = useState(false);
 	const [voting, setVoting] = useState(false);
 	const [preview, setPreview] = useState<string | null>(null);
-	const [clockOffset, setClockOffset] = useState(0);
 	const [announcement, setAnnouncement] = useState("");
 	const latest = useRef<DjState | null>(null);
 
@@ -151,7 +150,6 @@ export function DjVoting() {
 
 		latest.current = next;
 		setState(next);
-		setClockOffset(new Date(next.serverTime).getTime() - Date.now());
 	}, []);
 
 	const load = useCallback(async () => {
@@ -389,7 +387,7 @@ export function DjVoting() {
 				<p className="mb-4 text-sm text-zinc-400">
 					Ziyaretçilerin oylarıyla büyüyen bir çalma listesi deneyi.
 				</p>
-				{round && <RoundHeader round={round} clockOffset={clockOffset} />}
+				{round && <RoundHeader round={round} />}
 				<div className="lg:hidden">
 					<HowItWorksCompact />
 				</div>

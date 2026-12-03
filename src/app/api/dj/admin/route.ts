@@ -7,7 +7,7 @@ import type { DjState } from "@/lib/dj/types";
 export const dynamic = "force-dynamic";
 
 // Owner page: /api/dj/admin?token=<DJ_ADMIN_TOKEN>. Voting only runs when the owner starts a
-// round here; a round ends at the next 21:00 Ankara, or right away with "Turu şimdi bitir".
+// round here, and it stays open (days or weeks) until the owner presses "Turu şimdi bitir".
 // Both buttons are POSTs, so a browser prefetching the link can't trigger them.
 
 const escapeHtml = (value: string) =>
@@ -112,7 +112,7 @@ function overview(state: DjState, token: string) {
 		return (
 			"<p>Şu an açık tur yok; sayfa ziyaretçilere “açık oylama yok” diyor.</p>" +
 			button(token, "start", "Turu başlat") +
-			`<p style="color:#555">80 yeni şarkı çekilir ve 20 dörtlü gruba ayrılır; tur 21:00'de (Ankara) biter ve her grubun kazananı listeye eklenir.</p>`
+			`<p style="color:#555">80 yeni şarkı çekilir ve 20 dörtlü gruba ayrılır. Tur siz bitirene kadar açık kalır; bitirince her grubun kazananı listeye eklenir.</p>`
 		);
 	}
 	// One line per group; the current leader is bold.
@@ -129,13 +129,15 @@ function overview(state: DjState, token: string) {
 			return `<li>${songs}</li>`;
 		})
 		.join("");
-	const ends = new Date(round.deadline).toLocaleString("tr-TR", {
-		timeZone: "Europe/Istanbul",
-		dateStyle: "short",
-		timeStyle: "short",
-	});
+	const started = round.openedAt
+		? ` · başladı ${new Date(round.openedAt).toLocaleString("tr-TR", {
+				timeZone: "Europe/Istanbul",
+				dateStyle: "short",
+				timeStyle: "short",
+			})}`
+		: "";
 	return (
-		`<h2 style="font-size:1.1rem">Tur #${round.number} · ${round.groups.length} grup · ${round.total} oy · bitiş ${ends}</h2>` +
+		`<h2 style="font-size:1.1rem">Tur #${round.number} · ${round.groups.length} grup · ${round.total} oy${started}</h2>` +
 		`<ol style="padding-left:1.5rem;font-size:.9rem">${rows}</ol>` +
 		button(token, "close", "Turu şimdi bitir") +
 		`<p style="color:#555">Bitirince her grubun kazananı, grup sırasıyla hedef çalma listesine eklenir. Oy almayan gruplar atlanır. Yeni tur, siz başlatana kadar açılmaz.</p>`

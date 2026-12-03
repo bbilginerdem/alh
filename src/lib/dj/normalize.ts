@@ -19,14 +19,6 @@ export function tuneKey(title: string): string {
 	return key || title.trim().toLowerCase();
 }
 
-/** Time left until the deadline, in Turkish: "3 sa 12 dk", "12 dk", "1 dk'dan az". */
-export function formatRemaining(milliseconds: number): string {
-	if (milliseconds < 60_000) return "1 dk'dan az";
-	const minutes = Math.floor(milliseconds / 60_000);
-	const hours = Math.floor(minutes / 60);
-	return hours > 0 ? `${hours} sa ${minutes % 60} dk` : `${minutes} dk`;
-}
-
 /** 190 → "3:10" */
 export function formatDuration(totalSeconds: number): string {
 	const minutes = Math.floor(totalSeconds / 60);

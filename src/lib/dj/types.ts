@@ -32,7 +32,8 @@ export interface DjRoundView {
 	groups: DjGroupView[];
 	/** Votes across all groups. */
 	total: number;
-	deadline: string;
+	/** When the owner started the round; null for rounds stored before it was recorded. */
+	openedAt: string | null;
 }
 
 export interface DjState {
