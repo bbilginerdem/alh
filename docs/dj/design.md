@@ -23,7 +23,7 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 │  │ [▣] Savoy                          [▶]     │  │  3  Birlikte bir       │
 │  │     188 BPM  Lucky Millinder · 3:00        │  │     liste kuruyoruz.   │
 │  │ [            Oy ver             ]          │  │                        │
-│  └────────────────────────────────────────────┘  │  ▶ ile 30 sn dinle.    │
+│  └────────────────────────────────────────────┘  │  ▶ ile dinle.          │
 │  … 4 more cards                                  │                        │
 │                                                  │  Son eklenenler        │
 │                                                  │  #11 Whoa Babe         │
@@ -80,7 +80,7 @@ Under the title, in small gray text: _Ziyaretçilerin oylarıyla büyüyen bir �
 2. Oylama 21:00'de biter; en çok oy alan şarkı listeye eklenir.
 3. Kazanan şarkılarla birlikte bir çalma listesi oluşturuyoruz.
 
-Under the list, in small text: _▶ ile 30 sn dinle. Spotify oynatıcısı yalnızca basınca yüklenir._
+Under the list, in small text: _▶ ile dinle: Spotify Premium'la tam şarkı, değilse 30 sn önizleme. Oynatıcı yalnızca basınca yüklenir._
 
 ## States
 
