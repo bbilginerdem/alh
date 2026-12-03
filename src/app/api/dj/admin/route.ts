@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { djConfig } from "@/lib/dj/config";
-import { getDj, getSpotifyStatus, safeEqual } from "@/lib/dj/server";
+import { getDj, getSpotifyStatus, safeEqual, sharedState } from "@/lib/dj/server";
 import { SpotifyNotConnectedError, SpotifyPlaylistUnreadableError } from "@/lib/dj/spotify";
 import type { DjState } from "@/lib/dj/types";
 
@@ -163,6 +163,8 @@ export async function POST(request: NextRequest) {
 	const dj = getDj();
 	if (!dj) return page("<p>Oylama henüz kurulmadı: ayarlar eksik.</p>", 503);
 	const action = form?.get("action");
+	// Starting or ending a round changes what every visitor sees.
+	sharedState.clear();
 
 	if (action === "start") {
 		let result: Awaited<ReturnType<typeof dj.startRound>>;

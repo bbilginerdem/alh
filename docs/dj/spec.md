@@ -89,9 +89,14 @@ Until all of this is set up, `/dj` shows "Oylama yakında açılıyor." The rest
 
 ## Abuse
 
-- **Device ID**: a random UUID in an httpOnly `dj_voter` cookie, limited to `/api/dj`.
-- **Rate limit**: 100 picks per 10 minutes per IP, counted on a hash of the IP: enough for one visitor's 20 picks and a few people on the same Wi-Fi.
-- **Accepted risk**: clearing cookies gives another set of picks.
+Everything runs on free tiers, so most guards exist to stop one person from using up the monthly quotas. The cheap checks run before anything touches Redis.
+
+- **Device ID**: a random UUID in an httpOnly `dj_voter` cookie, limited to `/api/dj`. One pick per device per group.
+- **Other websites can't vote through visitors' browsers**: `POST /api/dj/vote` refuses requests whose `Sec-Fetch-Site` or `Origin` shows another site (403) and anything that isn't JSON (415), so a page elsewhere can't make its visitors stuff the ballot.
+- **Rate limits per IP** (on a hash of the IP): 60 picks per 10 minutes, enough for a few people on one Wi-Fi, and 400 per day, so one person who keeps clearing cookies can spend at most about 4,000 Redis commands a day.
+- **Cache-busting floods**: the public state is shared and kept in each server instance's memory for 5 seconds (`sharedState`), so made-up query strings that skip Vercel's CDN cache still cost no Redis commands.
+- **Owner pages**: the login, admin and cron routes need long random tokens (compared in constant time); a wrong token gets a plain 404 without touching Redis. Admin buttons are POSTs that need the token, so they can't be triggered from elsewhere.
+- **Accepted risks**: a botnet with many IPs could still use up the quota; Vercel's Attack Challenge Mode (free) is the first response if that ever happens. Clearing cookies gives another set of picks, within the IP limits.
 
 ## Storage (Upstash Redis, `dj:` keys)
 

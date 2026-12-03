@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDj, notReadyState } from "@/lib/dj/server";
+import { notReadyState, sharedState } from "@/lib/dj/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,11 +12,8 @@ const SHARED_CACHE = {
 };
 
 export async function GET() {
-	const dj = getDj();
-	if (!dj) return NextResponse.json(notReadyState(), { headers: SHARED_CACHE });
-
 	try {
-		return NextResponse.json(await dj.getState(), { headers: SHARED_CACHE });
+		return NextResponse.json(await sharedState.get(), { headers: SHARED_CACHE });
 	} catch (error) {
 		// biome-ignore lint/suspicious/noConsole: server-side log
 		console.error("[dj] round", error);

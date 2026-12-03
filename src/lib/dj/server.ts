@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import bpmTable from "@/data/dj-bpm.json";
 import { type BpmRow, createBpmLookup } from "./bpm";
 import { djConfig } from "./config";
+import { createSharedCache } from "./guard";
 import { packPool, unpackPool } from "./pool";
 import { createDj, type Dj, type RoundCache } from "./rounds";
 import { createSpotify, type SpotifyStatus } from "./spotify";
@@ -89,6 +90,15 @@ export async function getSpotifyStatus(): Promise<SpotifyStatus | null> {
 	if (!config.spotify || !store || config.demo) return null;
 	return createSpotify(config.spotify, store).status();
 }
+
+/**
+ * The public round state, shared by every visitor and kept in memory for 5 seconds. Requests
+ * that dodge Vercel's CDN cache with made-up query strings then cost no Redis commands.
+ */
+export const sharedState = createSharedCache(async () => {
+	const dj = getDj();
+	return dj ? dj.getState() : notReadyState();
+}, 5_000);
 
 export function notReadyState(): DjState {
 	return {

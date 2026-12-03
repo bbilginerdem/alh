@@ -152,8 +152,9 @@ export default function PrivacyPolicyPage() {
 								<strong>Şarkı oylaması:</strong> Şarkı oylaması sayfasında (/dj) oy verdiğinizde
 								oyunuz, rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi) birlikte
 								saklanır; böylece her grupta tek seçim yapılır. IP adresiniz, 10 dakikada en fazla
-								100 seçim sınırını uygulamak için tek yönlü şifrelenmiş (hash) olarak kullanılır.
-								Hukuki sebep: oylamanın adil işlemesine yönelik meşru menfaatimiz (md. 5/2-f).
+								60 ve günde en fazla 400 seçim sınırını uygulamak için tek yönlü şifrelenmiş (hash)
+								olarak kullanılır. Hukuki sebep: oylamanın adil işlemesine yönelik meşru menfaatimiz
+								(md. 5/2-f).
 							</li>
 							<li>
 								<strong>Sunucu kayıtları:</strong> Siteyi barındıran Vercel, siteyi ziyaret
@@ -242,7 +243,10 @@ export default function PrivacyPolicyPage() {
 								silinmesini istediğinizde silinir.
 							</li>
 							<li>Çerez tercihiniz 1 yıl saklanır; ardından tercih yeniden sorulur.</li>
-							<li>Form ve oy gönderim sınırları 10 dakikalık bir zaman penceresiyle uygulanır.</li>
+							<li>
+								Form gönderim sınırı 10 dakikalık, oy sınırları 10 dakikalık ve 1 günlük zaman
+								pencereleriyle uygulanır.
+							</li>
 							<li>
 								Şarkı oyları ve cihaz kimlikleri, tur kapandıktan 7 gün sonra silinir. Kazanan
 								şarkıların listesi kimseyle ilişkilendirilmeden saklanır; <code>dj_voter</code>{" "}
