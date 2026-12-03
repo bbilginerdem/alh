@@ -68,6 +68,8 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 | `[▶]`       | Opens Spotify's compact player under the card, loaded only on this tap. Everyone hears 30 seconds: past 0:30 the page pauses it and shows "30 saniyelik önizleme bitti."; playing again starts over |
 | Footer      | "SPOTIFY'DA DİNLE ↗" link to the track, and the vote count once results show                                                                                                                        |
 
+If an ad or tracker blocker stops Spotify (Privacy Badger does by default), the blocker's own "allow" box shows where the player goes, with _Tarayıcındaki bir eklenti Spotify oynatıcısını engelliyor. Spotify'a izin verirsen önizleme açılır._ Allowing Spotify opens the 30-second player. With no allow box, the card says _Önizleme açılamadı. Bir reklam ya da izleyici engelleyici Spotify'ı engelliyor olabilir._
+
 ## After a pick
 
 1. The picked card gets an orange border and a soft orange glow; the others dim.

@@ -152,6 +152,92 @@ test("loads Spotify's player only on ▶ and stops everyone at 30 seconds", asyn
 	await expect(page.locator("iframe")).toHaveCount(0);
 });
 
+// Stands in for Privacy Badger, which blocks spotify.com by default: while Spotify is blocked it
+// swaps Spotify embeds for an "allow" box; allowing puts the embed back, which reloads it.
+const FAKE_PRIVACY_BADGER = `
+window.__badger = { blocked: true, swapped: [] };
+new MutationObserver((records) => {
+	if (!window.__badger.blocked) return;
+	for (const record of records) {
+		for (const node of record.addedNodes) {
+			if (node instanceof HTMLIFrameElement && node.src.startsWith("https://open.spotify.com/embed")) {
+				const box = document.createElement("div");
+				box.textContent = "Privacy Badger has replaced this Spotify Player widget";
+				node.replaceWith(box);
+				window.__badger.swapped.push([box, node]);
+			}
+		}
+	}
+}).observe(document, { childList: true, subtree: true });
+window.__badger.allow = () => {
+	window.__badger.blocked = false;
+	for (const [box, frame] of window.__badger.swapped) box.replaceWith(frame);
+	window.__badger.swapped = [];
+};`;
+
+test("when a blocker stops Spotify, its allow box shows, and allowing opens the 30-second player", async ({
+	page,
+}) => {
+	await mockRound(page, openState());
+	let spotifyAllowed = false;
+	await page.route("**/embed/iframe-api/v1", (route) =>
+		spotifyAllowed
+			? route.fulfill({ body: FAKE_IFRAME_API, contentType: "application/javascript" })
+			: route.abort("blockedbyclient"),
+	);
+	await page.route("**/embed/track/**", (route) =>
+		route.fulfill({ body: "<html></html>", contentType: "text/html" }),
+	);
+	await page.addInitScript(FAKE_PRIVACY_BADGER);
+	await page.goto("/dj");
+
+	await page
+		.getByRole("button", { name: /dinle$/ })
+		.first()
+		.click();
+	await expect(
+		page.getByText("Privacy Badger has replaced this Spotify Player widget"),
+	).toBeVisible();
+	await expect(page.getByText(/Spotify'a izin verirsen önizleme açılır/)).toBeVisible();
+	await expect(page.locator("iframe")).toHaveCount(0);
+
+	spotifyAllowed = true;
+	await page.evaluate(() =>
+		(window as unknown as { __badger: { allow: () => void } }).__badger.allow(),
+	);
+
+	await expect(page.locator('[data-preview-status="ready"]')).toHaveCount(1);
+	await expect(page.locator("iframe")).toHaveCount(1);
+	expect(await page.locator("iframe").getAttribute("inert")).toBeNull();
+	await expect(page.getByText(/Spotify'a izin verirsen/)).toHaveCount(0);
+
+	// It's the capped player.
+	await page.evaluate(() =>
+		(
+			window as unknown as { __spotify: { emit: (p: number, paused: boolean) => void } }
+		).__spotify.emit(30_400, false),
+	);
+	await expect(page.getByText("30 saniyelik önizleme bitti.")).toBeVisible();
+});
+
+test("when Spotify stays blocked with no allow box, it says so and shows no player", async ({
+	page,
+}) => {
+	await mockRound(page, openState());
+	await page.route("**/embed/iframe-api/v1", (route) => route.abort("blockedbyclient"));
+	await page.route("**/embed/track/**", (route) =>
+		route.fulfill({ body: "<html></html>", contentType: "text/html" }),
+	);
+	await page.goto("/dj");
+
+	await page
+		.getByRole("button", { name: /dinle$/ })
+		.first()
+		.click();
+	await expect(page.getByText(/^Önizleme açılamadı\./)).toBeVisible();
+	await expect(page.locator("iframe")).toHaveCount(0);
+});
+
 test("picking walks through every group once, saving each pick, then shows a summary", async ({
 	page,
 }) => {
