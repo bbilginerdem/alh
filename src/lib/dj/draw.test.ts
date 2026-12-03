@@ -1,7 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_SONGS } from "./demo-songs";
-import { drawSongs, pickWinner } from "./draw";
+import { drawSongs, GROUPS_PER_ROUND, makeGroups, pickWinner, SONGS_PER_GROUP } from "./draw";
 import { formatDuration, formatRemaining, tuneKey } from "./normalize";
+import type { DjSong } from "./types";
+
+const song = (title: string, index: number): DjSong => ({
+	id: `s${index + 1}`,
+	title,
+	artist: "Band",
+	duration: 180,
+	bpm: null,
+	coverUrl: null,
+	spotifyId: null,
+});
+
+// 12 songs, two of them versions of the same tune.
+const SONGS = [
+	"Savoy",
+	"Flying Home",
+	"Whoa Babe",
+	"Down South Camp Meetin'",
+	"Down South Camp Meeting - 1991 Remastered",
+	"No Name Jive",
+	"Lady Be Good",
+	"Capitol Idea",
+	"Don't Be That Way",
+	"Basie Goes Wess",
+	"Darktown Strutters Ball",
+	"Vine Street Breakdown",
+].map(song);
 
 function seeded(seed: number) {
 	let value = seed;
@@ -12,24 +38,39 @@ function seeded(seed: number) {
 }
 
 describe("drawSongs", () => {
-	it("draws 5 songs with no two versions of the same tune", () => {
+	it("never takes two versions of the same tune", () => {
 		for (let seed = 1; seed < 200; seed++) {
-			const songs = drawSongs(DEMO_SONGS, new Set(), seeded(seed));
+			const songs = drawSongs(SONGS, new Set(), seeded(seed), 5);
 			expect(songs).toHaveLength(5);
-			expect(new Set(songs.map((song) => tuneKey(song.title))).size).toBe(5);
+			expect(new Set(songs.map((s) => tuneKey(s.title))).size).toBe(5);
 		}
 	});
 
+	it("draws a full round of 80 by default, or everything left", () => {
+		const pool = Array.from({ length: 300 }, (_, i) => song(`Tune ${i}`, i));
+		expect(drawSongs(pool, new Set(), seeded(1))).toHaveLength(GROUPS_PER_ROUND * SONGS_PER_GROUP);
+		expect(drawSongs(SONGS, new Set(), seeded(1))).toHaveLength(11);
+	});
+
 	it("skips excluded songs", () => {
-		const exclude = new Set(DEMO_SONGS.slice(0, 8).map((song) => song.id));
-		const songs = drawSongs(DEMO_SONGS, exclude, seeded(7));
-		expect(songs.map((song) => song.id).every((id) => !exclude.has(id))).toBe(true);
+		const exclude = new Set(SONGS.slice(0, 8).map((s) => s.id));
+		const songs = drawSongs(SONGS, exclude, seeded(7));
+		expect(songs.every((s) => !exclude.has(s.id))).toBe(true);
 		expect(songs).toHaveLength(4);
 	});
 
 	it("returns what is left when the pool runs low", () => {
-		expect(drawSongs(DEMO_SONGS.slice(0, 2), new Set(), seeded(3))).toHaveLength(2);
+		expect(drawSongs(SONGS.slice(0, 2), new Set(), seeded(3))).toHaveLength(2);
 		expect(drawSongs([], new Set(), seeded(3))).toEqual([]);
+	});
+});
+
+describe("makeGroups", () => {
+	it("splits into groups of 4 and keeps a last group only if it still offers a choice", () => {
+		const songs = SONGS.slice(0, 10);
+		expect(makeGroups(songs).map((group) => group.length)).toEqual([4, 4, 2]);
+		expect(makeGroups(SONGS.slice(0, 9)).map((group) => group.length)).toEqual([4, 4]);
+		expect(makeGroups(SONGS.slice(0, 1))).toEqual([]);
 	});
 });
 

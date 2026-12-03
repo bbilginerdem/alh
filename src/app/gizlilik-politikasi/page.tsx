@@ -56,12 +56,18 @@ const storedItems = [
 		name: "dj_voter",
 		kind: "Çerez · 1 yıl",
 		purpose:
-			"Şarkı oylamasında her turda tek oy kullanılması için rastgele bir kimlik. Yalnızca oy verdiğinizde yerleştirilir.",
+			"Şarkı oylamasında her grupta tek seçim yapılması için rastgele bir kimlik. Yalnızca seçim yaptığınızda yerleştirilir.",
 	},
 	{
-		name: "dj-votes",
+		name: "dj-picks",
 		kind: "Tarayıcı depolaması",
-		purpose: "Şarkı oylamasında hangi şarkıya oy verdiğinizi bu cihazda göstermek için.",
+		purpose:
+			"Şarkı oylamasında hangi grupta hangi şarkıyı seçtiğinizi bu cihazda hatırlamak için; sayfaya döndüğünüzde kaldığınız yerden devam edersiniz.",
+	},
+	{
+		name: "dj-seeds",
+		kind: "Tarayıcı depolaması",
+		purpose: "Grupların size gösterilme sırasını hatırlamak için. Kişisel veri içermez.",
 	},
 	{
 		name: "pwa-install-dismissed",
@@ -145,9 +151,9 @@ export default function PrivacyPolicyPage() {
 							<li>
 								<strong>Şarkı oylaması:</strong> Şarkı oylaması sayfasında (/dj) oy verdiğinizde
 								oyunuz, rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi) birlikte
-								saklanır; böylece her turda tek oy kullanılır. IP adresiniz, 10 dakikada en fazla 10
-								oy sınırını uygulamak için tek yönlü şifrelenmiş (hash) olarak kullanılır. Hukuki
-								sebep: oylamanın adil işlemesine yönelik meşru menfaatimiz (md. 5/2-f).
+								saklanır; böylece her grupta tek seçim yapılır. IP adresiniz, 10 dakikada en fazla
+								100 seçim sınırını uygulamak için tek yönlü şifrelenmiş (hash) olarak kullanılır.
+								Hukuki sebep: oylamanın adil işlemesine yönelik meşru menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
 								<strong>Sunucu kayıtları:</strong> Siteyi barındıran Vercel, siteyi ziyaret

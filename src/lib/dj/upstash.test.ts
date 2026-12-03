@@ -48,6 +48,8 @@ function fakeUpstash() {
 				return data.has(key) ? 1 : 0;
 			case "hgetall":
 				return [...((data.get(key) as Map<string, string> | undefined) ?? new Map())].flat();
+			case "hget":
+				return (data.get(key) as Map<string, string> | undefined)?.get(args[0] ?? "") ?? null;
 			case "hset": {
 				const hash = asHash(key);
 				for (let i = 0; i < args.length; i += 2) hash.set(args[i] ?? "", args[i + 1] ?? "");
@@ -115,7 +117,7 @@ function fakeUpstash() {
 	return { fetchStub, commands };
 }
 
-const POOL: DjSong[] = Array.from({ length: 12 }, (_, i) => ({
+const POOL: DjSong[] = Array.from({ length: 200 }, (_, i) => ({
 	id: `track${i + 1}`,
 	title: `Tune ${i + 1}`,
 	artist: "Band",
@@ -149,7 +151,7 @@ describe("a full round over the real Upstash client", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it("starts, counts votes, ends with the winner on Spotify, and starts again", async () => {
+	it("starts 20 groups, counts picks, ends with every group's winner on Spotify, starts again", async () => {
 		const store = createUpstashStore("https://fake.upstash.io", "fake-token");
 		const addTracks = vi.fn(async (_ids: string[]) => {});
 		const dj = createDj({
@@ -165,34 +167,41 @@ describe("a full round over the real Upstash client", () => {
 		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
 
 		const started = await dj.startRound();
-		expect(started).toMatchObject({ started: true, poolSize: 12 });
+		expect(started).toMatchObject({ started: true, poolSize: 200, groups: 20 });
 		const round = started.state.round;
-		expect(round?.songs).toHaveLength(5);
+		expect(round?.groups).toHaveLength(20);
+		expect(round?.groups.every((group) => group.songs.length === 4)).toBe(true);
 		expect(round?.number).toBe(1);
 		expect(round?.deadline).toBe("2026-12-03T18:00:00.000Z");
 		expect(await dj.startRound()).toMatchObject({ started: false, reason: "already-open" });
 
-		const [a, b] = (round?.songs ?? []).map((song) => song.id) as [string, string];
+		const groupSongs = (group: number) => (round?.groups[group]?.songs ?? []).map((s) => s.id);
+		const [a, b] = groupSongs(0) as [string, string];
+		const [c] = groupSongs(7) as [string];
 		const id = round?.id ?? "";
-		await dj.vote("v1", id, a);
-		await dj.vote("v2", id, b);
-		const third = await dj.vote("v3", id, b);
-		expect(third.state.round?.counts).toMatchObject({ [a]: 1, [b]: 2 });
-		expect(third.state.round?.total).toBe(3);
-		expect(await dj.vote("v3", id, a)).toMatchObject({ reason: "already-voted", myVote: b });
+		await dj.vote("v1", id, 0, a);
+		await dj.vote("v2", id, 0, b);
+		await dj.vote("v3", id, 0, b);
+		const fourth = await dj.vote("v3", id, 7, c);
+		expect(fourth.state.round?.groups[0]?.counts).toMatchObject({ [a]: 1, [b]: 2 });
+		expect(fourth.state.round?.groups[7]?.counts).toMatchObject({ [c]: 1 });
+		expect(fourth.state.round?.total).toBe(4);
+		expect(await dj.vote("v3", id, 0, a)).toMatchObject({ reason: "already-voted", myVote: b });
 
 		const closed = await dj.closeNow();
 		expect(closed).toMatchObject({ closed: 1, added: true, spotifyError: null });
-		expect(closed.closed !== null && closed.winner?.id).toBe(b);
-		expect(addTracks).toHaveBeenCalledWith([b]);
+		expect(closed.closed !== null && closed.winners.map((s) => s.id)).toEqual([b, c]);
+		expect(addTracks).toHaveBeenCalledWith([b, c]);
 		expect(closed.state).toMatchObject({ status: "closed", round: null });
 		expect(closed.state.recent[0]).toMatchObject({ round: 1, title: expect.any(String) });
 
 		const again = await dj.startRound();
 		expect(again.state.round?.number).toBe(2);
-		expect(again.state.round?.songs.some((song) => song.id === b)).toBe(false);
+		const drawn = again.state.round?.groups.flatMap((group) => group.songs.map((s) => s.id)) ?? [];
+		expect(drawn.includes(b) || drawn.includes(c)).toBe(false);
 
-		// The client really went over HTTP, including the HGETALL replies that used to be misread.
-		expect(upstash.commands.some(([name]) => name === "hgetall")).toBe(true);
+		// The client really went over HTTP, including the replies that used to be misread.
+		const sent = new Set(upstash.commands.map(([name]) => name));
+		expect(sent.has("hgetall") && sent.has("hget")).toBe(true);
 	});
 });

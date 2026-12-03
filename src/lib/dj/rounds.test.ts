@@ -3,26 +3,28 @@ import { createDj, DJ_KEYS } from "./rounds";
 import { createMemoryStore } from "./store";
 import type { DjSong } from "./types";
 
-const POOL: DjSong[] = Array.from({ length: 30 }, (_, i) => ({
-	id: `t${i + 1}`,
-	title: `Tune ${i + 1}`,
+const song = (n: number): DjSong => ({
+	id: `t${n}`,
+	title: `Tune ${n}`,
 	artist: "Band",
 	duration: 180,
 	bpm: null,
 	coverUrl: null,
-	spotifyId: `t${i + 1}`,
-}));
+	spotifyId: `t${n}`,
+});
+
+const POOL: DjSong[] = Array.from({ length: 200 }, (_, i) => song(i + 1));
 
 // 12:00 in Ankara.
 const NOON = new Date("2026-12-02T09:00:00Z");
 
-function setup(options: { addTracks?: (ids: string[]) => Promise<void> } = {}) {
+function setup(options: { pool?: DjSong[]; addTracks?: (ids: string[]) => Promise<void> } = {}) {
 	let now = NOON;
 	const store = createMemoryStore(() => now.getTime());
 	const addTracks = vi.fn(options.addTracks ?? (async () => {}));
 	const dj = createDj({
 		store,
-		loadPool: async () => POOL,
+		loadPool: async () => options.pool ?? POOL,
 		addTracks,
 		now: () => now,
 		onError: () => {},
@@ -44,98 +46,102 @@ async function openRound(dj: ReturnType<typeof setup>["dj"]) {
 	return state.round;
 }
 
+/** Song ids of one group. */
+const ids = (round: Awaited<ReturnType<typeof openRound>>, group: number) =>
+	(round.groups[group]?.songs ?? []).map((s) => s.id) as [string, string, string, string];
+
 describe("rounds", () => {
 	it("opens nothing on its own", async () => {
 		const { dj } = setup();
 		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
 	});
 
-	it("the owner starts round #1 with 5 songs and a 21:00 Ankara deadline", async () => {
+	it("the owner starts round #1: 20 groups of 4 different songs, ending 21:00 Ankara", async () => {
 		const { dj } = setup();
-		expect(await dj.startRound()).toMatchObject({ started: true });
-		const state = await dj.getState();
-		expect(state.status).toBe("open");
-		expect(state.round?.number).toBe(1);
-		expect(state.round?.songs).toHaveLength(5);
-		expect(state.round?.deadline).toBe("2026-12-02T18:00:00.000Z");
-		expect(state.round?.total).toBe(0);
+		expect(await dj.startRound()).toMatchObject({ started: true, poolSize: 200, groups: 20 });
+		const round = (await dj.getState()).round;
+		expect(round?.number).toBe(1);
+		expect(round?.groups).toHaveLength(20);
+		expect(round?.groups.every((group) => group.songs.length === 4)).toBe(true);
+		const all = round?.groups.flatMap((group) => group.songs.map((s) => s.id)) ?? [];
+		expect(new Set(all).size).toBe(80);
+		expect(round?.deadline).toBe("2026-12-02T18:00:00.000Z");
+		expect(round?.total).toBe(0);
 	});
 
-	it("counts one vote per device and rejects bad votes", async () => {
+	it("makes fewer groups from a small pool, keeping a short last group", async () => {
+		const { dj } = setup({ pool: POOL.slice(0, 10) });
+		expect(await dj.startRound()).toMatchObject({ started: true, groups: 3 });
+		const round = (await dj.getState()).round;
+		expect(round?.groups.map((group) => group.songs.length)).toEqual([4, 4, 2]);
+	});
+
+	it("takes one pick per device per group, and rejects bad picks", async () => {
 		const { dj } = setup();
 		const round = await openRound(dj);
-		const [a, b] = round.songs;
+		const [a, b] = ids(round, 0);
+		const [c] = ids(round, 1);
 
-		const first = await dj.vote("device-1", round.id, a?.id ?? "");
+		const first = await dj.vote("device-1", round.id, 0, a);
 		expect(first.ok).toBe(true);
-		expect(first.state.round?.counts[a?.id ?? ""]).toBe(1);
+		expect(first.state.round?.groups[0]?.counts[a]).toBe(1);
+		expect(first.state.round?.total).toBe(1);
 
-		const again = await dj.vote("device-1", round.id, b?.id ?? "");
-		expect(again).toMatchObject({ ok: false, reason: "already-voted", myVote: a?.id });
-
-		expect(await dj.vote("device-2", round.id, "not-in-round")).toMatchObject({
-			reason: "invalid",
+		expect(await dj.vote("device-1", round.id, 0, b)).toMatchObject({
+			ok: false,
+			reason: "already-voted",
+			myVote: a,
 		});
-		expect(await dj.vote("device-2", "999", a?.id ?? "")).toMatchObject({ reason: "closed" });
+		// A different group is a separate pick.
+		expect((await dj.vote("device-1", round.id, 1, c)).ok).toBe(true);
+
+		expect(await dj.vote("device-2", round.id, 0, c)).toMatchObject({ reason: "invalid" });
+		expect(await dj.vote("device-2", round.id, 99, a)).toMatchObject({ reason: "invalid" });
+		expect(await dj.vote("device-2", "999", 0, a)).toMatchObject({ reason: "closed" });
 	});
 
-	it("stays open all day however many votes come in", async () => {
-		const { dj, addTracks } = setup();
-		const round = await openRound(dj);
-		const [a, b] = round.songs.map((song) => song.id) as [string, string];
-
-		let last: Awaited<ReturnType<typeof dj.vote>> | undefined;
-		for (let i = 0; i < 45; i++) {
-			last = await dj.vote(`device-${i}`, round.id, i < 30 ? a : b);
-		}
-
-		expect(last?.ok).toBe(true);
-		expect(last?.state.round).toMatchObject({ number: 1, total: 45 });
-		expect(addTracks).not.toHaveBeenCalled();
-	});
-
-	it("breaks a 10–10 tie in favour of the song that got there first", async () => {
+	it("at 21:00 adds each group's winner in group order, skipping groups without votes", async () => {
 		const { dj, addTracks, setNow } = setup();
 		const round = await openRound(dj);
-		const [a, b] = round.songs.map((song) => song.id) as [string, string];
+		const [a, b] = ids(round, 0);
+		const [, , c] = ids(round, 3);
+		await dj.vote("d1", round.id, 0, a);
+		await dj.vote("d2", round.id, 0, a);
+		await dj.vote("d3", round.id, 0, b);
+		await dj.vote("d1", round.id, 3, c);
 
+		setNow("2026-12-02T18:00:05Z");
+		const evening = await dj.getState();
+		expect(evening.status).toBe("closed");
+		expect(addTracks).toHaveBeenCalledWith([a, c]);
+		expect(evening.recent.map((winner) => winner.round)).toEqual([1, 1]);
+		expect(await dj.vote("d4", round.id, 0, a)).toMatchObject({ ok: false, reason: "closed" });
+
+		// Nothing reopens on its own; a round started at 22:00 Ankara runs until 21:00 tomorrow.
+		setNow("2026-12-02T21:00:01Z");
+		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
+		setNow("2026-12-02T19:00:00Z");
+		const next = (await dj.startRound()).state.round;
+		expect(next?.number).toBe(2);
+		expect(next?.deadline).toBe("2026-12-03T18:00:00.000Z");
+		const before = new Set(round.groups.flatMap((group) => group.songs.map((s) => s.id)));
+		const after = next?.groups.flatMap((group) => group.songs.map((s) => s.id)) ?? [];
+		expect(after.some((id) => before.has(id))).toBe(false);
+	});
+
+	it("breaks a tie inside a group in favour of the song that got there first", async () => {
+		const { dj, addTracks, setNow } = setup();
+		const round = await openRound(dj);
+		const [a, b] = ids(round, 5);
 		for (let i = 0; i < 20; i++) {
-			await dj.vote(`device-${i}`, round.id, i % 2 === 0 ? b : a);
+			await dj.vote(`device-${i}`, round.id, 5, i % 2 === 0 ? b : a);
 		}
 		setNow("2026-12-02T18:00:00Z");
 		await dj.getState();
 		expect(addTracks).toHaveBeenCalledWith([b]);
 	});
 
-	it("closes at 21:00 Ankara with the leader and waits for the owner to start the next", async () => {
-		const { dj, addTracks, setNow } = setup();
-		const round = await openRound(dj);
-		const [a, b] = round.songs.map((song) => song.id) as [string, string];
-		await dj.vote("d1", round.id, a);
-		await dj.vote("d2", round.id, a);
-		await dj.vote("d3", round.id, b);
-
-		setNow("2026-12-02T18:00:05Z");
-		const evening = await dj.getState();
-		expect(evening.status).toBe("closed");
-		expect(evening.recent[0]).toEqual({ round: 1, title: expect.any(String), artist: "Band" });
-		expect(addTracks).toHaveBeenCalledWith([a]);
-		expect(await dj.vote("d4", round.id, a)).toMatchObject({ ok: false, reason: "closed" });
-
-		setNow("2026-12-02T21:00:01Z");
-		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
-
-		// Started at 22:00 Ankara, the round runs until 21:00 the next day.
-		setNow("2026-12-02T19:00:00Z");
-		const next = (await dj.startRound()).state;
-		expect(next.round?.number).toBe(2);
-		expect(next.round?.deadline).toBe("2026-12-03T18:00:00.000Z");
-		const nextIds = next.round?.songs.map((song) => song.id) ?? [];
-		expect(nextIds).toHaveLength(5);
-		expect(nextIds.some((id) => round.songs.some((song) => song.id === id))).toBe(false);
-	});
-
-	it("adds nothing when a round ends at 21:00 without votes", async () => {
+	it("adds nothing when a round ends without votes", async () => {
 		const { dj, addTracks, setNow } = setup();
 		await openRound(dj);
 		setNow("2026-12-02T19:00:00Z");
@@ -154,17 +160,11 @@ describe("rounds", () => {
 		});
 
 		const first = await openRound(dj);
-		const winner1 = first.songs[0]?.id ?? "";
-		await dj.vote("d1", first.id, winner1);
+		const [winner1] = ids(first, 0);
+		const [winner2] = ids(first, 1);
+		await dj.vote("d1", first.id, 0, winner1);
+		await dj.vote("d1", first.id, 1, winner2);
 		setNow("2026-12-02T18:30:00Z");
-		await dj.getState();
-		expect(await store.lrange(DJ_KEYS.pending, 0, -1)).toEqual([winner1]);
-
-		setNow("2026-12-02T21:30:00Z");
-		const second = await openRound(dj);
-		const winner2 = second.songs[0]?.id ?? "";
-		await dj.vote("d1", second.id, winner2);
-		setNow("2026-12-03T18:30:00Z");
 		await dj.getState();
 		expect(await store.lrange(DJ_KEYS.pending, 0, -1)).toEqual([winner1, winner2]);
 
@@ -177,12 +177,11 @@ describe("rounds", () => {
 	it("deletes a closed round's votes and voter ids after 7 days, keeping the winner list", async () => {
 		const { dj, store, setNow } = setup();
 		const round = await openRound(dj);
-		await dj.vote("device-1", round.id, round.songs[0]?.id ?? "");
+		const [a] = ids(round, 0);
+		await dj.vote("device-1", round.id, 0, a);
 		setNow("2026-12-02T18:10:00Z");
 		await dj.getState();
-		expect(await store.hgetall(DJ_KEYS.voters(round.id))).toEqual({
-			"device-1": round.songs[0]?.id,
-		});
+		expect(await store.hgetall(DJ_KEYS.voters(round.id))).toEqual({ "device-1:0": a });
 
 		setNow("2026-12-09T18:11:00Z");
 		expect(await store.hgetall(DJ_KEYS.voters(round.id))).toEqual({});
@@ -190,21 +189,20 @@ describe("rounds", () => {
 		expect(await store.llen(DJ_KEYS.history)).toBe(1);
 	});
 
-	it("closeNow ends the round early and adds the winner; the next round waits for the owner", async () => {
+	it("closeNow ends the round early and adds every group's winner", async () => {
 		const { dj, addTracks } = setup();
 		const round = await openRound(dj);
-		const [a, b] = round.songs.map((song) => song.id) as [string, string];
-		await dj.vote("d1", round.id, a);
-		await dj.vote("d2", round.id, b);
-		await dj.vote("d3", round.id, b);
+		const [a] = ids(round, 0);
+		const [b] = ids(round, 19);
+		await dj.vote("d1", round.id, 0, a);
+		await dj.vote("d1", round.id, 19, b);
 
 		const result = await dj.closeNow();
 
 		expect(result).toMatchObject({ closed: 1, added: true, spotifyError: null });
-		expect(result.closed !== null && result.winner?.id).toBe(b);
-		expect(addTracks).toHaveBeenCalledWith([b]);
+		expect(result.closed !== null && result.winners.map((s) => s.id)).toEqual([a, b]);
+		expect(addTracks).toHaveBeenCalledWith([a, b]);
 		expect(result.state).toMatchObject({ status: "closed", round: null });
-		expect(result.state.recent[0]?.round).toBe(1);
 		expect((await dj.startRound()).state.round?.number).toBe(2);
 	});
 
@@ -215,8 +213,8 @@ describe("rounds", () => {
 			},
 		});
 		const round = await openRound(dj);
-		const winner = round.songs[0]?.id ?? "";
-		await dj.vote("d1", round.id, winner);
+		const [winner] = ids(round, 0);
+		await dj.vote("d1", round.id, 0, winner);
 
 		const result = await dj.closeNow();
 
@@ -229,13 +227,13 @@ describe("rounds", () => {
 		expect(await dj.closeNow()).toMatchObject({ closed: null });
 	});
 
-	it("startRound won't open a second round or one without songs", async () => {
+	it("startRound won't open a second round, or one without songs", async () => {
 		const { dj, store } = setup();
 		await dj.startRound();
 		expect(await dj.startRound()).toMatchObject({ started: false, reason: "already-open" });
 
 		await dj.closeNow();
-		for (const song of POOL) await store.sadd(DJ_KEYS.played, song.id);
+		for (const s of POOL) await store.sadd(DJ_KEYS.played, s.id);
 		expect(await dj.startRound()).toMatchObject({ started: false, reason: "no-songs" });
 	});
 
@@ -248,10 +246,31 @@ describe("rounds", () => {
 	});
 
 	it("never draws a song that already won", async () => {
-		const { dj, store } = setup();
-		const played = POOL.slice(0, 27).map((song) => song.id);
-		for (const id of played) await store.sadd(DJ_KEYS.played, id);
+		const { dj, store } = setup({ pool: POOL.slice(0, 30) });
+		for (const s of POOL.slice(0, 27)) await store.sadd(DJ_KEYS.played, s.id);
 		const round = await openRound(dj);
-		expect(round.songs.map((song) => song.id).sort()).toEqual(["t28", "t29", "t30"]);
+		const drawn = round.groups.flatMap((group) => group.songs.map((s) => s.id)).sort();
+		expect(drawn).toEqual(["t28", "t29", "t30"]);
+	});
+
+	it("still reads and closes a round started before groups existed", async () => {
+		const { dj, store, addTracks } = setup();
+		const legacySongs = POOL.slice(0, 5);
+		await store.hset(DJ_KEYS.round("1-old"), {
+			number: "1",
+			songs: JSON.stringify(legacySongs),
+			status: "open",
+			deadline: String(new Date("2026-12-02T18:00:00Z").getTime()),
+		});
+		await store.set(DJ_KEYS.current, "1-old");
+		await store.hset(DJ_KEYS.votes("1-old"), { t3: "2", t1: "1" });
+
+		const state = await dj.getState();
+		expect(state.round?.groups).toHaveLength(1);
+		expect(state.round?.groups[0]?.counts).toMatchObject({ t3: 2, t1: 1 });
+
+		const result = await dj.closeNow();
+		expect(result.closed !== null && result.winners.map((s) => s.id)).toEqual(["t3"]);
+		expect(addTracks).toHaveBeenCalledWith(["t3"]);
 	});
 });

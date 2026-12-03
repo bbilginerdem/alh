@@ -112,14 +112,22 @@ function overview(state: DjState, token: string) {
 		return (
 			"<p>Şu an açık tur yok; sayfa ziyaretçilere “açık oylama yok” diyor.</p>" +
 			button(token, "start", "Turu başlat") +
-			`<p style="color:#555">5 yeni şarkı çekilir; tur 21:00'de (Ankara) biter ve en çok oy alan şarkı listeye eklenir.</p>`
+			`<p style="color:#555">80 yeni şarkı çekilir ve 20 dörtlü gruba ayrılır; tur 21:00'de (Ankara) biter ve her grubun kazananı listeye eklenir.</p>`
 		);
 	}
-	const rows = round.songs
-		.map(
-			(song) =>
-				`<li>${escapeHtml(song.title)} · ${escapeHtml(song.artist)}: <b>${round.counts[song.id] ?? 0}</b> oy</li>`,
-		)
+	// One line per group; the current leader is bold.
+	const rows = round.groups
+		.map((group) => {
+			const top = Math.max(0, ...Object.values(group.counts));
+			const songs = group.songs
+				.map((song) => {
+					const count = group.counts[song.id] ?? 0;
+					const label = `${escapeHtml(song.title)} <small>(${count})</small>`;
+					return top > 0 && count === top ? `<b>${label}</b>` : label;
+				})
+				.join(" · ");
+			return `<li>${songs}</li>`;
+		})
 		.join("");
 	const ends = new Date(round.deadline).toLocaleString("tr-TR", {
 		timeZone: "Europe/Istanbul",
@@ -127,9 +135,10 @@ function overview(state: DjState, token: string) {
 		timeStyle: "short",
 	});
 	return (
-		`<h2 style="font-size:1.1rem">Tur #${round.number} · ${round.total} oy · bitiş ${ends}</h2><ul>${rows}</ul>` +
+		`<h2 style="font-size:1.1rem">Tur #${round.number} · ${round.groups.length} grup · ${round.total} oy · bitiş ${ends}</h2>` +
+		`<ol style="padding-left:1.5rem;font-size:.9rem">${rows}</ol>` +
 		button(token, "close", "Turu şimdi bitir") +
-		`<p style="color:#555">Bitirince en çok oy alan şarkı hedef çalma listesine eklenir. Yeni tur, siz başlatana kadar açılmaz.</p>`
+		`<p style="color:#555">Bitirince her grubun kazananı, grup sırasıyla hedef çalma listesine eklenir. Oy almayan gruplar atlanır. Yeni tur, siz başlatana kadar açılmaz.</p>`
 	);
 }
 
@@ -170,9 +179,9 @@ export async function POST(request: NextRequest) {
 		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
 		console.info("[dj] start", JSON.stringify({ ...result, state: undefined }));
 		const note = result.started
-			? `Tur başladı ✓ <small>(kaynak listeden ${result.poolSize} şarkı okundu)</small>`
+			? `Tur başladı ✓ <small>(kaynak listeden ${result.poolSize} şarkı okundu; ${result.groups} grup)</small>`
 			: result.reason === "no-songs"
-				? `Tur başlatılamadı: kaynak listeden ${result.poolSize} şarkı okundu, ama en az 2 yeni şarkı gerekiyor (kazanmış şarkılar tekrar çekilmez).`
+				? `Tur başlatılamadı: kaynak listeden ${result.poolSize} şarkı okundu, ama yeni grup kurmaya yetecek şarkı kalmadı (kazanmış ve bir önceki turda çıkmış şarkılar tekrar çekilmez).`
 				: result.reason === "already-open"
 					? "Zaten açık bir tur var."
 					: "Başka bir istek şu an tur açıyor; birkaç saniye sonra yenileyin.";
@@ -186,7 +195,7 @@ export async function POST(request: NextRequest) {
 			"[dj] close",
 			JSON.stringify({
 				closed: result.closed,
-				winner: result.closed === null ? null : (result.winner?.title ?? null),
+				winners: result.closed === null ? null : result.winners.length,
 				added: result.closed === null ? null : result.added,
 				spotifyError: result.closed === null ? null : result.spotifyError,
 			}),
@@ -194,22 +203,26 @@ export async function POST(request: NextRequest) {
 		if (result.closed === null) {
 			return page(`<p>Açık tur yoktu; hiçbir şey değişmedi.</p>${overview(result.state, token)}`);
 		}
-		const { winner } = result;
-		const spotifyLine = !winner
-			? "Hiç oy yoktu; listeye şarkı eklenmedi."
-			: !winner.spotifyId
-				? "Demo şarkısı: Spotify'a eklenmez."
-				: result.added
-					? "Spotify çalma listesine eklendi ✓"
-					: `Spotify'a eklenemedi; sırada bekliyor ve sonraki istekte yeniden denenecek.${
-							result.spotifyError ? ` <small>(${escapeHtml(result.spotifyError)})</small>` : ""
-						}`;
+		const { winners } = result;
+		const onSpotify = winners.filter((song) => song.spotifyId).length;
+		const spotifyLine =
+			winners.length === 0
+				? "Hiç oy yoktu; listeye şarkı eklenmedi."
+				: onSpotify === 0
+					? "Demo şarkıları: Spotify'a eklenmez."
+					: result.added
+						? `${onSpotify} şarkı Spotify çalma listesine eklendi ✓`
+						: `Spotify'a eklenemedi; sırada bekliyor ve sonraki istekte yeniden denenecek.${
+								result.spotifyError ? ` <small>(${escapeHtml(result.spotifyError)})</small>` : ""
+							}`;
+		const list = winners
+			.map((song) => `<li>${escapeHtml(song.title)} · ${escapeHtml(song.artist)}</li>`)
+			.join("");
 		return page(
 			`<h1 style="font-size:1.25rem">Tur #${result.closed} bitti</h1>` +
-				(winner
-					? `<p>Kazanan: <b>${escapeHtml(winner.title)}</b> · ${escapeHtml(winner.artist)}</p>`
-					: "") +
-				`<p>${spotifyLine}</p>${overview(result.state, token)}`,
+				`<p>${spotifyLine}</p>` +
+				(list ? `<p>Grup kazananları:</p><ol>${list}</ol>` : "") +
+				overview(result.state, token),
 		);
 	}
 

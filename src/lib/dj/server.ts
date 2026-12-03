@@ -2,7 +2,6 @@ import { timingSafeEqual } from "node:crypto";
 import bpmTable from "@/data/dj-bpm.json";
 import { type BpmRow, createBpmLookup } from "./bpm";
 import { djConfig } from "./config";
-import { DEMO_SONGS } from "./demo-songs";
 import { packPool, unpackPool } from "./pool";
 import { createDj, type Dj } from "./rounds";
 import { createSpotify, type SpotifyStatus } from "./spotify";
@@ -19,6 +18,19 @@ export const OAUTH_STATE_COOKIE = "dj_oauth_state";
 const lookupBpm = createBpmLookup(bpmTable as unknown as BpmRow[]);
 const withBpm = (songs: DjSong[]) =>
 	songs.map((song) => ({ ...song, bpm: song.bpm ?? lookupBpm(song.title, song.artist) }));
+
+/** DJ_DEMO=1: songs from the BPM table, without Spotify ids (no previews, no playlist adds). */
+function demoPool(): DjSong[] {
+	return (bpmTable as unknown as BpmRow[]).slice(0, 240).map(([title, artist, bpm], index) => ({
+		id: `demo-${index + 1}`,
+		title,
+		artist,
+		duration: 0,
+		bpm,
+		coverUrl: null,
+		spotifyId: null,
+	}));
+}
 
 const globalForDj = globalThis as typeof globalThis & { __djMemoryStore?: DjStore };
 
@@ -40,7 +52,7 @@ export function getDj(): Dj | null {
 	const config = djConfig();
 	const store = getDjStore();
 	if (!store) return null;
-	if (config.demo) return createDj({ store, loadPool: async () => withBpm(DEMO_SONGS) });
+	if (config.demo) return createDj({ store, loadPool: async () => demoPool() });
 	if (!config.spotify) return null;
 
 	const spotify = createSpotify(config.spotify, store);

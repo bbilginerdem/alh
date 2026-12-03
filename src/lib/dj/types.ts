@@ -3,7 +3,7 @@ export interface DjSong {
 	id: string;
 	title: string;
 	artist: string;
-	/** Seconds. */
+	/** Seconds; 0 when unknown (demo songs). */
 	duration: number;
 	/** Felt tempo from the DJ's chosic exports (src/data/dj-bpm.json); null when unknown. */
 	bpm: number | null;
@@ -18,11 +18,19 @@ export interface DjWinner {
 	artist: string;
 }
 
+/** Four songs (fewer in a short last group); visitors pick one. */
+export interface DjGroupView {
+	songs: DjSong[];
+	/** Votes per song id. */
+	counts: Record<string, number>;
+	total: number;
+}
+
 export interface DjRoundView {
 	id: string;
 	number: number;
-	songs: DjSong[];
-	counts: Record<string, number>;
+	groups: DjGroupView[];
+	/** Votes across all groups. */
 	total: number;
 	deadline: string;
 }

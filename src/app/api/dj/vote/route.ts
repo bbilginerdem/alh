@@ -9,7 +9,8 @@ import { getDj, notReadyState, VOTER_COOKIE } from "@/lib/dj/server";
 export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
-	roundId: z.string().min(1).max(20),
+	roundId: z.string().min(1).max(32),
+	group: z.number().int().min(0).max(99),
 	songId: z.string().min(1).max(64),
 });
 
@@ -24,8 +25,9 @@ function getRatelimit(): Ratelimit | null {
 	if (config.demo || !config.upstash) return null;
 	voteRatelimit ??= new Ratelimit({
 		redis: new Redis(config.upstash),
-		// Per IP, not per round: many people can share one Wi-Fi address (a home, an office, a campus).
-		limiter: Ratelimit.slidingWindow(10, "10 m"),
+		// Per IP, not per round: one visitor makes up to 20 picks, and many people can share one
+		// Wi-Fi address (a home, an office, a campus).
+		limiter: Ratelimit.slidingWindow(100, "10 m"),
 		prefix: "alh:dj-vote",
 	});
 	return voteRatelimit;
@@ -64,7 +66,8 @@ export async function POST(request: NextRequest) {
 
 		const existing = request.cookies.get(VOTER_COOKIE)?.value;
 		const voterId = existing && UUID.test(existing) ? existing : randomUUID();
-		const result = await dj.vote(voterId, parsed.data.roundId, parsed.data.songId);
+		const { roundId, group, songId } = parsed.data;
+		const result = await dj.vote(voterId, roundId, group, songId);
 		const response = NextResponse.json(result, {
 			status: result.ok ? 200 : STATUS[result.reason],
 			headers: NO_STORE,

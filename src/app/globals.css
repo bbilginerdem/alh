@@ -19,6 +19,38 @@
 				350% 50%;
 		}
 	}
+
+	/* /dj: cards rise in one after another, a picked group slides out, result bars grow. */
+	--animate-dj-in: dj-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+	--animate-dj-out: dj-out 0.26s ease-in both;
+	--animate-dj-grow: dj-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+	@keyframes dj-in {
+		from {
+			opacity: 0;
+			transform: translateY(14px) scale(0.98);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	@keyframes dj-out {
+		to {
+			opacity: 0;
+			transform: translateX(-28px);
+		}
+	}
+
+	@keyframes dj-grow {
+		from {
+			transform: scaleX(0);
+		}
+		to {
+			transform: scaleX(1);
+		}
+	}
 }
 
 @layer utilities {

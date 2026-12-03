@@ -8,6 +8,7 @@ export interface DjStore {
 	del(key: string): Promise<void>;
 	incr(key: string): Promise<number>;
 	hgetall(key: string): Promise<Record<string, string>>;
+	hget(key: string, field: string): Promise<string | null>;
 	hset(key: string, fields: Record<string, string>): Promise<void>;
 	/** Returns false when the field already exists. */
 	hsetnx(key: string, field: string, value: string): Promise<boolean>;
@@ -61,6 +62,7 @@ export function createUpstashStore(url: string, token: string): DjStore {
 			// object. Reading it as an object made every round look empty in production.
 			return hashFromReply(await redis.hgetall(key));
 		},
+		hget: (key, field) => redis.hget<string>(key, field),
 		async hset(key, fields) {
 			await redis.hset(key, fields);
 		},
@@ -149,6 +151,9 @@ export function createMemoryStore(now: () => number = Date.now): DjStore {
 		},
 		async hgetall(key) {
 			return Object.fromEntries(hashes.get(live(key)) ?? []);
+		},
+		async hget(key, field) {
+			return hashes.get(live(key))?.get(field) ?? null;
 		},
 		async hset(key, fields) {
 			const h = hash(key);

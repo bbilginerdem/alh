@@ -1,30 +1,41 @@
 # /dj: song voting spec
 
-Status: built, 2026-12-02. The page design is in [design.md](./design.md).
+Status: built, 2026-12-03 (groups). The page design is in [design.md](./design.md).
 
 ## What it does
 
-Visitors pick songs for a Spotify playlist. When the owner starts a round, it shows 5 songs drawn at random from one of the owner's playlists, called the **source playlist**. At 21:00 Ankara time the song with the most votes is appended to another playlist, the **target playlist**. Rounds don't run every day: only when the owner starts one.
+Visitors build a Spotify playlist together. When the owner starts a round, 80 songs are drawn at random from one of the owner's playlists, the **source playlist**, and split into 20 groups of 4. Each visitor goes through the groups one by one and picks one song in each. At 21:00 Ankara time each group's winner is appended to another playlist, the **target playlist**: up to 20 songs per round. Rounds don't run every day, only when the owner starts one.
 
 It is a personal experiment: how a playlist turns out when the visitors of a URL build it together. The page doesn't say or imply that the playlist is played anywhere.
 
 ## Terms
 
 - **Source playlist**: the Spotify playlist songs are drawn from. The site re-reads it at most every 6 hours.
-- **Target playlist**: the Spotify playlist winners are appended to, in the order their rounds close.
-- **Round**: 5 songs, open from when the owner starts it until the next 21:00. Rounds are numbered (#1, #2, …) and only one is open at a time.
-- **Vote**: one pick in a round, from one device.
-- **Winner**: the song with the most votes when its round closes.
+- **Target playlist**: the Spotify playlist winners are appended to, round after round, in group order.
+- **Round**: 20 groups, open from when the owner starts it until the next 21:00. Rounds are numbered (#1, #2, …) and only one is open at a time.
+- **Group**: 4 songs, of which a visitor picks one. A small source playlist gives fewer groups, and a short last group of 2–3 songs is kept.
+- **Pick**: one vote in one group, from one device. A visitor makes up to 20 picks per round.
+- **Winner**: the song with the most picks in its group when the round closes.
 - **Close time**: 21:00 Ankara time. Turkey has no daylight-saving time, so this is always 18:00 UTC.
 
 ## Rules
 
-1. **Owner-started rounds.** Nothing opens on its own. The owner starts a round on the owner page; it runs until the next 21:00 (today's, or tomorrow's if started after 21:00), however many votes come in. Between rounds the page says there is no voting right now.
-2. **Drawing.** Songs are picked at random from the source playlist. The draw skips songs that already won, songs shown in the previous round, and local files and podcast episodes. It never puts two versions of the same tune in one round: titles are compared after removing "- 1991 Remastered"-style suffixes and "(07-22-41)"-style dates, and after ignoring case and punctuation.
-3. **One vote per device per round.** Votes can't be changed.
-4. **Close at 21:00.** The round closes and its leader is appended if it has at least 1 vote. The owner can also end it early. No new round opens until the owner starts one.
-5. **Ties.** The song that reached the tied count first wins.
-6. **Losers go back** into the pool. **Winners never come back.**
+1. **Owner-started rounds.** Nothing opens on its own. The owner starts a round on the owner page; it runs until the next 21:00 (today's, or tomorrow's if started after 21:00), however many picks come in. Between rounds the page says there is no voting right now.
+2. **Drawing.** 80 songs are picked at random from the source playlist. The draw skips songs that already won, songs shown in the previous round, and local files and podcast episodes. It never puts two versions of the same tune in one round: titles are compared after removing "- 1991 Remastered"-style suffixes and "(07-22-41)"-style dates, and after ignoring case and punctuation.
+3. **One pick per device per group.** Picks can't be changed. Each pick is saved the moment it's made, so a visitor who stops after 5 groups still counts for those 5, and someone who comes back carries on where they left off.
+4. **Each visitor's own order.** Groups, and the songs inside each group, appear in a random order per visitor (seeded per round, so a reload keeps it). Otherwise the last groups would get far fewer picks and the first song of each group would be picked more often.
+5. **Close at 21:00.** Each group's leader is appended, in group order; groups without picks add nothing. The owner can also end a round early. No new round opens until the owner starts one.
+6. **Ties.** Inside a group, the song that reached the tied count first wins.
+7. **Losers go back** into the pool. **Winners never come back.**
+
+## Known trade-offs
+
+- **Drop-off**: 20 picks take a while; many visitors stop early. Saving each pick and shuffling the group order per visitor keep this from skewing the results, but later picks are still fewer overall.
+- **Few picks per group**: picks are spread over 20 groups, so with few visitors many groups are decided by one or two picks, or by the tie rule.
+- **Picking without listening**: nobody previews 80 songs; most picks go by title, cover and BPM.
+- **Playlist growth**: a round adds up to 20 songs.
+- **Cheating**: clearing cookies gives another set of 20 picks.
+- **Running out**: each round needs 80 fresh songs (winners and the previous round's songs are skipped); a small source playlist gives fewer groups.
 
 ## Spotify
 
@@ -35,7 +46,7 @@ It is a personal experiment: how a playlist turns out when the visitors of a URL
 - Adding winners: `POST /v1/playlists/{target}/items` with `{"uris": [...]}`. The old `/tracks` endpoint was removed in February 2026.
 - Preview: the official embed player (`open.spotify.com/embed/track/{id}`), loaded only when the visitor taps ▶. It plays 30 seconds, or the full song for someone logged in to Spotify Premium. `preview_url` no longer works for new apps.
 - Attribution, per Spotify's design guidelines and Developer Policy: the official white full logo (`public/images/spotify-logo-white.svg`, from developer.spotify.com, at least 70 px wide) sits above the songs; each card links to its track ("Spotify'da dinle"); album art is shown unaltered with 4 px corners.
-- Stored Spotify data is kept short: the playlist cache for 6 hours, round data for 7 days after the round, and only the last 10 winners.
+- Stored Spotify data is kept short: the playlist cache for 6 hours, round data for 7 days after the round, and only the last 20 winners.
 - No tempo from Spotify: it no longer gives audio features to new apps. BPM comes from the DJ's chosic exports instead (below).
 
 ## BPM
@@ -79,21 +90,21 @@ Until all of this is set up, `/dj` shows "Oylama yakında açılıyor." The rest
 ## Abuse
 
 - **Device ID**: a random UUID in an httpOnly `dj_voter` cookie, limited to `/api/dj`.
-- **Rate limit**: 10 votes per 10 minutes per IP, counted on a hash of the IP. It is not one vote per IP, because many people can share one Wi-Fi address (a home, an office, a campus).
-- **Accepted risk**: clearing cookies gives another vote.
+- **Rate limit**: 100 picks per 10 minutes per IP, counted on a hash of the IP: enough for one visitor's 20 picks and a few people on the same Wi-Fi.
+- **Accepted risk**: clearing cookies gives another set of picks.
 
 ## Storage (Upstash Redis, `dj:` keys)
 
-| Key                                                         | Holds                                                     |
-| ----------------------------------------------------------- | --------------------------------------------------------- |
-| `dj:round:current` / `:last` / `:seq`                       | The open round's ID / the last round's ID / round counter |
-| `dj:round:{id}`                                             | Number, the 5 songs (JSON), status, deadline, winner      |
-| `dj:round:{id}:votes` / `:voters` / `:reached` / `:tickets` | Counts, device → song, tie-break order, vote order        |
-| `dj:played`                                                 | Songs that already won                                    |
-| `dj:pending`                                                | Winners waiting to be added to Spotify                    |
-| `dj:history`                                                | The last 10 winners (round, title, artist)                |
-| `dj:pool`                                                   | Cached source playlist, kept 6 hours                      |
-| `dj:spotify:refresh` / `:access`                            | The owner's tokens                                        |
+| Key                                                         | Holds                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `dj:round:current` / `:last` / `:seq`                       | The open round's ID / the last round's ID / round counter                |
+| `dj:round:{id}`                                             | Number, the 20 groups of songs (JSON), status, deadline, winners         |
+| `dj:round:{id}:votes` / `:voters` / `:reached` / `:tickets` | `group:song` → picks, `device:group` → song, tie-break order, pick order |
+| `dj:played`                                                 | Songs that already won                                                   |
+| `dj:pending`                                                | Winners waiting to be added to Spotify                                   |
+| `dj:history`                                                | The last 20 winners (round, title, artist)                               |
+| `dj:pool`                                                   | Cached source playlist, kept 6 hours                                     |
+| `dj:spotify:refresh` / `:access`                            | The owner's tokens                                                       |
 
 Round IDs are the number plus the opening time (`12-mk3x9q1c`), so a browser's remembered vote never carries over to another round. A closed round's keys expire after 7 days. Locally without Upstash keys, and with `DJ_DEMO=1`, an in-memory store is used instead.
 
@@ -103,19 +114,19 @@ Round IDs are the number plus the opening time (`12-mk3x9q1c`), so a browser's r
 
 ## API
 
-| Route                                            | Does                                                                                                                                                                                                         |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                                                                                                                 |
-| `POST /api/dj/vote` `{roundId, songId}`          | 200 with the new state. 409 if this device already voted (includes `myVote`), 410 after 21:00, 429 if rate limited                                                                                           |
-| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                                                                                                                        |
-| `GET /api/dj/admin?token=<DJ_ADMIN_TOKEN>`       | Owner page: shows the open round's votes, with **Turu başlat** (start a round) or **Turu şimdi bitir** (end it now: the winner goes to Spotify). Both buttons POST, so prefetching the link changes nothing. |
-| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                                                                                                                  |
+| Route                                            | Does                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/dj/round`                              | State: status, round with songs, counts and deadline, the last 10 winners, the playlist link                                                                                                                                                                                           |
+| `POST /api/dj/vote` `{roundId, group, songId}`   | 200 with the new state. 409 if this device already picked in this group (includes `myVote`), 410 after 21:00, 429 if rate limited                                                                                                                                                      |
+| `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`                                                                                                                                                                                                                                                  |
+| `GET /api/dj/admin?token=<DJ_ADMIN_TOKEN>`       | Owner page: the connected Spotify account and playlist owners, each group's picks (leader in bold), with **Turu başlat** or **Turu şimdi bitir** (ends now: every group's winner goes to Spotify). Buttons POST, disable themselves after one click, and ending asks for confirmation. |
+| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                                                                                                                                                                                            |
 
 ## Code
 
 - `src/app/dj/page.tsx` has a title and `noindex` only: no SEO, and it isn't in the sitemap or the navbar.
-- `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `HowItWorks`, `RecentWinners`
-- `src/lib/dj/`: `rounds` (rules), `draw`, `time`, `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring), `demo-songs`
+- `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `RoundSummary`, `HowItWorks`, `RecentWinners`
+- `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `time`, `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
 - `src/data/dj-bpm.json` and `scripts/dj-bpm.mts`
 - Tests: `src/lib/dj/*.test.ts` and `e2e/dj.spec.ts`
 - Local demo without Spotify: `DJ_DEMO=1 pnpm dev`, or the `dj-demo` entry in `.claude/launch.json`
