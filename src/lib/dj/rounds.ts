@@ -183,10 +183,12 @@ export function createDj(deps: DjDeps) {
 
 	/** Closes a round past its 21:00 deadline and flushes Spotify adds. Never opens a round. */
 	async function settle(): Promise<void> {
-		const round = await currentRound();
+		const currentId = await store.get(DJ_KEYS.current);
+		const round = currentId ? await loadRound(currentId) : null;
 		if (round?.status === "open" && now().getTime() >= round.deadline) {
 			await closeRound(round);
-		} else if (round?.status === "closed") {
+		} else if (currentId && round?.status !== "open") {
+			// A closed round, or one whose data is gone: never let it block the next start.
 			await store.del(DJ_KEYS.current);
 		}
 

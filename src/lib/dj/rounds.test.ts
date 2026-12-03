@@ -239,6 +239,14 @@ describe("rounds", () => {
 		expect(await dj.startRound()).toMatchObject({ started: false, reason: "no-songs" });
 	});
 
+	it("clears a pointer to a round it can't read, so the next start works", async () => {
+		const { dj, store } = setup();
+		await store.set(DJ_KEYS.current, "1-gone");
+		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
+		expect(await store.get(DJ_KEYS.current)).toBeNull();
+		expect(await dj.startRound()).toMatchObject({ started: true });
+	});
+
 	it("never draws a song that already won", async () => {
 		const { dj, store } = setup();
 		const played = POOL.slice(0, 27).map((song) => song.id);

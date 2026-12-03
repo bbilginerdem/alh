@@ -22,6 +22,19 @@ export interface DjStore {
 	expire(key: string, seconds: number): Promise<void>;
 }
 
+/** HGETALL reply → object of strings. Accepts Redis' flat list and, defensively, an object. */
+export function hashFromReply(reply: unknown): Record<string, string> {
+	const hash: Record<string, string> = {};
+	if (Array.isArray(reply)) {
+		for (let i = 0; i + 1 < reply.length; i += 2) hash[String(reply[i])] = String(reply[i + 1]);
+	} else if (reply && typeof reply === "object") {
+		for (const [field, value] of Object.entries(reply)) {
+			hash[field] = typeof value === "string" ? value : JSON.stringify(value);
+		}
+	}
+	return hash;
+}
+
 export function createUpstashStore(url: string, token: string): DjStore {
 	const redis = new Redis({ url, token, automaticDeserialization: false });
 	return {
@@ -43,7 +56,10 @@ export function createUpstashStore(url: string, token: string): DjStore {
 		},
 		incr: (key) => redis.incr(key),
 		async hgetall(key) {
-			return (await redis.hgetall<Record<string, string>>(key)) ?? {};
+			// With automaticDeserialization off, Upstash returns HGETALL the way Redis does: a flat
+			// [field, value, field, value, …] list ([] or null when the hash doesn't exist), not an
+			// object. Reading it as an object made every round look empty in production.
+			return hashFromReply(await redis.hgetall(key));
 		},
 		async hset(key, fields) {
 			await redis.hset(key, fields);
