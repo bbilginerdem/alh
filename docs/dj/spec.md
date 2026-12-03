@@ -43,7 +43,7 @@ It is a personal experiment: how a playlist turns out when the visitors of a URL
 - Scopes: `playlist-read-private`, `playlist-read-collaborative`, `playlist-modify-public`, `playlist-modify-private`.
 - Reading songs: `GET /v1/playlists/{source}/items`, 50 per page. Since February 2026 this works only for playlists the owner owns or collaborates on. The code accepts both the old (`track`) and the new (`item`) entry shape.
 - Adding winners: `POST /v1/playlists/{target}/items` with `{"uris": [...]}`. The old `/tracks` endpoint was removed in February 2026.
-- Preview: the official embed player (`open.spotify.com/embed/track/{id}`), loaded only when the visitor taps ▶. It plays 30 seconds, or the full song for someone logged in to Spotify Premium. `preview_url` no longer works for new apps.
+- Preview: the official embed player, controlled through Spotify's iFrame API (`open.spotify.com/embed/iframe-api/v1`), loaded only when the visitor taps ▶. Everyone hears at most 30 seconds: the player gives logged-in Premium users the whole song, so the page pauses it at 0:30 (`src/lib/dj/preview-limit.ts`); pressing play again starts over from 0:00. Checked against the real player: `seek(0)` is ignored and a seek right before `pause()` is dropped, so the restart uses `playFromStart()`. `preview_url` no longer works for new apps.
 - Attribution, per Spotify's design guidelines and Developer Policy: the official white full logo (`public/images/spotify-logo-white.svg`, from developer.spotify.com, at least 70 px wide) sits above the songs; each card links to its track ("Spotify'da dinle"); album art is shown unaltered with 4 px corners.
 - Stored Spotify data is kept short: the playlist cache for 6 hours, round data for 7 days after the round, and only the last 20 winners.
 - No tempo from Spotify: it no longer gives audio features to new apps. BPM comes from the DJ's chosic exports instead (below).
@@ -134,8 +134,8 @@ Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development 
 ## Code
 
 - `src/app/dj/page.tsx` has a title and `noindex` only: no SEO, and it isn't in the sitemap or the navbar.
-- `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `RoundSummary`, `HowItWorks`, `RecentWinners`
-- `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `guard` (abuse checks), `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
+- `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `SpotifyPreview`, `RoundSummary`, `HowItWorks`, `RecentWinners`
+- `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `guard` (abuse checks), `preview-limit` (30-second cap), `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
 - `src/data/dj-bpm.json` and `scripts/dj-bpm.mts`
 - Tests: `src/lib/dj/*.test.ts` and `e2e/dj.spec.ts`
 - Local demo without Spotify: `DJ_DEMO=1 pnpm dev`, or the `dj-demo` entry in `.claude/launch.json`

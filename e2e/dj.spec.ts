@@ -75,18 +75,78 @@ test("credits Spotify: logo by the songs and a link back to each track", async (
 	await expect(links.first()).toHaveAttribute("href", /^https:\/\/open\.spotify\.com\/track\//);
 });
 
-test("loads the Spotify player only when ▶ is tapped", async ({ page }) => {
+// Stands in for Spotify's iFrame API script: makes the player iframe and lets the test play it.
+const FAKE_IFRAME_API = `
+window.__spotify = { paused: 0, restarts: 0, emit: () => {} };
+window.onSpotifyIframeApiReady({
+	createController(element, options, callback) {
+		const iframe = document.createElement("iframe");
+		iframe.src = "https://open.spotify.com/embed/track/" + options.uri.split(":").pop();
+		element.replaceWith(iframe);
+		const listeners = {};
+		const controller = {
+			addListener(name, fn) { (listeners[name] ||= []).push(fn); },
+			pause() { window.__spotify.paused++; },
+			playFromStart() { window.__spotify.restarts++; },
+			destroy() { iframe.remove(); },
+		};
+		window.__spotify.emit = (position, isPaused) =>
+			(listeners.playback_update || []).forEach((fn) =>
+				fn({ data: { position, isPaused, duration: 190000, isBuffering: false } }));
+		callback(controller);
+		(listeners.ready || []).forEach((fn) => fn());
+	},
+});`;
+
+test("loads Spotify's player only on ▶ and stops everyone at 30 seconds", async ({ page }) => {
 	await mockRound(page, openState());
+	let scriptLoads = 0;
+	await page.route("**/embed/iframe-api/v1", (route) => {
+		scriptLoads++;
+		return route.fulfill({ body: FAKE_IFRAME_API, contentType: "application/javascript" });
+	});
+	await page.route("**/embed/track/**", (route) =>
+		route.fulfill({ body: "<html></html>", contentType: "text/html" }),
+	);
 	await page.goto("/dj");
 
 	await expect(pickButtons(page)).toHaveCount(4);
 	await expect(page.locator("iframe")).toHaveCount(0);
+	expect(scriptLoads).toBe(0);
 
 	await page
 		.getByRole("button", { name: /dinle$/ })
 		.first()
 		.click();
 	await expect(page.locator("iframe")).toHaveAttribute("src", /open\.spotify\.com\/embed\/track\//);
+	expect(scriptLoads).toBe(1);
+
+	// A Premium listener's player keeps going past 0:30: the page pauses it.
+	await page.evaluate(() => {
+		const spotify = (
+			window as unknown as { __spotify: { emit: (p: number, paused: boolean) => void } }
+		).__spotify;
+		spotify.emit(15_000, false);
+		spotify.emit(30_400, false);
+	});
+	await expect(page.getByText("30 saniyelik önizleme bitti.")).toBeVisible();
+	expect(
+		await page.evaluate(
+			() => (window as unknown as { __spotify: { paused: number } }).__spotify.paused,
+		),
+	).toBe(1);
+
+	// Pressing play again starts over from 0:00 instead of carrying on.
+	await page.evaluate(() =>
+		(
+			window as unknown as { __spotify: { emit: (p: number, paused: boolean) => void } }
+		).__spotify.emit(30_500, false),
+	);
+	expect(
+		await page.evaluate(
+			() => (window as unknown as { __spotify: { restarts: number } }).__spotify.restarts,
+		),
+	).toBe(1);
 
 	await page.getByRole("button", { name: "Önizlemeyi kapat" }).click();
 	await expect(page.locator("iframe")).toHaveCount(0);

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { formatDuration } from "@/lib/dj/normalize";
 import type { DjSong } from "@/lib/dj/types";
 import { cn } from "@/lib/utils";
+import { SpotifyPreview } from "./SpotifyPreview";
 
 interface SongCardProps {
 	song: DjSong;
@@ -153,15 +154,7 @@ export function SongCard({
 				</div>
 			)}
 
-			{previewOpen && song.spotifyId && (
-				<iframe
-					title={`${song.title} önizleme`}
-					src={`https://open.spotify.com/embed/track/${song.spotifyId}?utm_source=generator&theme=0`}
-					className="mt-3 h-20 w-full rounded-xl border-0"
-					allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-					loading="lazy"
-				/>
-			)}
+			{previewOpen && song.spotifyId && <SpotifyPreview spotifyId={song.spotifyId} />}
 		</li>
 	);
 }

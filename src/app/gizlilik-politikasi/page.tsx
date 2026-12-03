@@ -194,9 +194,9 @@ export default function PrivacyPolicyPage() {
 							yerleştirmez. Oynattığınızda Google'ın gizlilik politikası geçerlidir.
 						</p>
 						<p className="mb-4">
-							Şarkı oylaması sayfasındaki şarkı önizlemeleri Spotify oynatıcısıyla gösterilir.
-							Oynatıcı yalnızca ▶ düğmesine bastığınızda yüklenir; o andan itibaren Spotify'ın
-							gizlilik politikası geçerlidir.
+							Şarkı oylaması sayfasındaki 30 saniyelik şarkı önizlemeleri Spotify oynatıcısıyla
+							gösterilir. Oynatıcı ve onu yöneten Spotify betiği yalnızca ▶ düğmesine bastığınızda
+							yüklenir; o andan itibaren Spotify'ın gizlilik politikası geçerlidir.
 						</p>
 						<p className="text-sm text-zinc-300 italic">
 							Analitik tercihinizi istediğiniz zaman sayfanın altındaki “Çerez Tercihleri”

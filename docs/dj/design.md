@@ -59,14 +59,14 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 
 ## The song card
 
-| Part        | Content                                                                                               |
-| ----------- | ----------------------------------------------------------------------------------------------------- |
-| Card body   | One button: tapping anywhere on the cover, title or meta picks the song                               |
-| Cover `[▣]` | 56 px album image from Spotify, unaltered, 4 px corners; a gray music icon when there is none         |
-| Meta        | BPM badge (when known) · artist · duration                                                            |
-| `(Seç)`     | Small pill: black with an orange border; it fills orange on hover. After the pick it reads "✓ Seçtin" |
-| `[▶]`       | Opens Spotify's compact player under the card, loaded only on this tap                                |
-| Footer      | "SPOTIFY'DA DİNLE ↗" link to the track, and the vote count once results show                          |
+| Part        | Content                                                                                                                                                                                             |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card body   | One button: tapping anywhere on the cover, title or meta picks the song                                                                                                                             |
+| Cover `[▣]` | 56 px album image from Spotify, unaltered, 4 px corners; a gray music icon when there is none                                                                                                       |
+| Meta        | BPM badge (when known) · artist · duration                                                                                                                                                          |
+| `(Seç)`     | Small pill: black with an orange border; it fills orange on hover. After the pick it reads "✓ Seçtin"                                                                                               |
+| `[▶]`       | Opens Spotify's compact player under the card, loaded only on this tap. Everyone hears 30 seconds: past 0:30 the page pauses it and shows "30 saniyelik önizleme bitti."; playing again starts over |
+| Footer      | "SPOTIFY'DA DİNLE ↗" link to the track, and the vote count once results show                                                                                                                        |
 
 ## After a pick
 
@@ -85,7 +85,7 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 2. Tur bitince her grubun kazananı listeye eklenir.
 3. Kazanan şarkılarla birlikte bir çalma listesi oluşturuyoruz.
 
-Under the list, in small text: _▶ ile dinle: Spotify Premium'la tam şarkı, değilse 30 sn önizleme. Oynatıcı yalnızca basınca yüklenir._
+Under the list, in small text: _▶ ile her şarkının 30 saniyelik önizlemesini dinle. Oynatıcı yalnızca basınca yüklenir._
 
 ## States
 
