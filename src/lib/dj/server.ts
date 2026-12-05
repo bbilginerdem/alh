@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import bpmTable from "@/data/dj-bpm.json";
+import { MIN_ADMIN_TOKEN_LENGTH } from "./auth";
 import { type BpmRow, createBpmLookup } from "./bpm";
 import { djConfig } from "./config";
 import { createSharedCache } from "./guard";
@@ -110,8 +110,14 @@ export function notReadyState(): DjState {
 	};
 }
 
-export function safeEqual(a: string, b: string): boolean {
-	const left = Buffer.from(a);
-	const right = Buffer.from(b);
-	return left.length === right.length && timingSafeEqual(left, right);
+/**
+ * The owner key (DJ_ADMIN_TOKEN) when it can be used to sign in. `tooShort`: it is set but, in
+ * production, too short to be safe, so the owner page stays closed.
+ */
+export function ownerKey(): { key: string | null; tooShort: boolean } {
+	const { adminToken, production } = djConfig();
+	if (!adminToken) return { key: null, tooShort: false };
+	if (production && adminToken.length < MIN_ADMIN_TOKEN_LENGTH)
+		return { key: null, tooShort: true };
+	return { key: adminToken, tooShort: false };
 }

@@ -38,14 +38,19 @@ export function createSharedCache<T>(
  * True when another website's page made the visitor's browser send this request (e.g. to stuff
  * votes from its own visitors). Browsers send Sec-Fetch-Site and Origin on POSTs; requests
  * without them (old browsers, scripts) are left to the rate limits.
+ *
+ * The site's own address is the request's Host header (which pages can't set); `host` is only
+ * the fallback for a request without one.
  */
 export function isCrossSite(headers: Headers, host: string): boolean {
 	const site = headers.get("sec-fetch-site");
 	if (site && site !== "same-origin" && site !== "none") return true;
 	const origin = headers.get("origin");
-	if (!origin) return false;
+	// A page whose referrer policy hides its address sends "Origin: null" with its own form
+	// posts. The browser's Sec-Fetch-Site, which pages can't set, has vouched for those.
+	if (!origin || (origin === "null" && site === "same-origin")) return false;
 	try {
-		return new URL(origin).host !== host;
+		return new URL(origin).host !== (headers.get("host") ?? host);
 	} catch {
 		return true;
 	}

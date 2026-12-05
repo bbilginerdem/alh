@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createDj, DJ_KEYS, type RoundCache } from "./rounds";
+import { createDj, DJ_KEYS, MAX_PICKS_PER_NETWORK, type RoundCache } from "./rounds";
 import { createMemoryStore, type DjStore } from "./store";
 import type { DjSong } from "./types";
 
@@ -301,6 +301,58 @@ describe("rounds", () => {
 		expect(await dj.getState()).toMatchObject({ status: "closed", round: null });
 		expect(await store.get(DJ_KEYS.current)).toBeNull();
 		expect(await dj.startRound()).toMatchObject({ started: true });
+	});
+
+	it("caps the picks one network can add to a group, however many devices it claims", async () => {
+		const { dj } = setup();
+		const round = await openRound(dj);
+		const [a, b] = ids(round, 0);
+		const [c] = ids(round, 1);
+
+		// Clearing cookies makes a "new device" each time; the network stays the same.
+		for (let n = 1; n <= MAX_PICKS_PER_NETWORK; n++) {
+			expect(await dj.vote(`device-${n}`, round.id, 0, a, "net-1")).toMatchObject({ ok: true });
+		}
+		const over = await dj.vote("device-extra", round.id, 0, a, "net-1");
+		expect(over).toMatchObject({ ok: false, reason: "network-limit" });
+		expect(over.state.round?.groups[0]?.counts[a]).toBe(MAX_PICKS_PER_NETWORK);
+
+		// Other groups and other networks are unaffected.
+		expect(await dj.vote("device-extra", round.id, 1, c, "net-1")).toMatchObject({ ok: true });
+		expect(await dj.vote("device-extra", round.id, 0, b, "net-2")).toMatchObject({ ok: true });
+	});
+
+	it("a device repeating its pick doesn't use up its network's picks", async () => {
+		const { dj } = setup();
+		const round = await openRound(dj);
+		const [a, b] = ids(round, 0);
+
+		expect(await dj.vote("device-1", round.id, 0, a, "net-1")).toMatchObject({ ok: true });
+		for (let n = 0; n < MAX_PICKS_PER_NETWORK * 2; n++) {
+			expect(await dj.vote("device-1", round.id, 0, b, "net-1")).toMatchObject({
+				reason: "already-voted",
+				myVote: a,
+			});
+		}
+		// The rest of the network's picks are still there.
+		for (let n = 2; n <= MAX_PICKS_PER_NETWORK; n++) {
+			expect(await dj.vote(`device-${n}`, round.id, 0, b, "net-1")).toMatchObject({ ok: true });
+		}
+		// At the cap, the device that did pick still hears "already picked", not "limit".
+		expect(await dj.vote("device-1", round.id, 0, b, "net-1")).toMatchObject({
+			reason: "already-voted",
+			myVote: a,
+		});
+	});
+
+	it("deletes the per-network counters when the round ends", async () => {
+		const { dj, store } = setup();
+		const round = await openRound(dj);
+		await dj.vote("device-1", round.id, 0, ids(round, 0)[0], "net-1");
+		expect(await store.hgetall(DJ_KEYS.networks(round.id))).toEqual({ "net-1:0": "1" });
+
+		await dj.closeNow();
+		expect(await store.hgetall(DJ_KEYS.networks(round.id))).toEqual({});
 	});
 
 	it("never draws a song that already won", async () => {

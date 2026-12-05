@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { safeEqual } from "@/lib/dj/auth";
 import { djConfig } from "@/lib/dj/config";
-import { getDjStore, OAUTH_STATE_COOKIE, POOL_KEY, safeEqual } from "@/lib/dj/server";
+import { getDjStore, OAUTH_STATE_COOKIE, POOL_KEY } from "@/lib/dj/server";
 import { connectSpotify } from "@/lib/dj/spotify";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,13 @@ function page(message: string, status: number) {
 		`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DJ · Spotify</title><body style="font-family:system-ui,sans-serif;padding:2rem"><p>${message}</p></body></html>`,
 		{
 			status,
-			headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+			headers: {
+				"Content-Type": "text/html; charset=utf-8",
+				"Cache-Control": "no-store",
+				"Referrer-Policy": "same-origin",
+				"Content-Security-Policy":
+					"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+			},
 		},
 	);
 }
@@ -40,7 +47,7 @@ export async function GET(request: NextRequest) {
 		return page("Spotify bağlantısı kurulamadı. Tekrar dene.", 502);
 	}
 
-	const response = page("Spotify bağlandı. Bu sekmeyi kapatabilirsin.", 200);
+	const response = page('Spotify bağlandı. <a href="/api/dj/admin">Yönetim sayfasına dön</a>', 200);
 	response.cookies.delete({ name: OAUTH_STATE_COOKIE, path: "/api/dj/spotify" });
 	return response;
 }

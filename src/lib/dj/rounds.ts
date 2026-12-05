@@ -7,6 +7,12 @@ const HISTORY_SIZE = GROUPS_PER_ROUND;
 const RECENT_SIZE = 10;
 /** Votes and voter ids of a closed round are deleted after this. */
 const CLOSED_ROUND_TTL_SECONDS = 7 * 24 * 60 * 60;
+/**
+ * Picks one network (IP address) can make in one group of a round. A device picks once per
+ * group, but clearing cookies makes a "new" device; this caps what that trick can add. It is
+ * above 1 because housemates, a studio's Wi-Fi or a mobile operator share one address.
+ */
+export const MAX_PICKS_PER_NETWORK = 8;
 
 export const DJ_KEYS = {
 	current: "dj:round:current",
@@ -21,6 +27,8 @@ export const DJ_KEYS = {
 	reached: (id: string) => `dj:round:${id}:reached`,
 	/** "voterId:group" → songId */
 	voters: (id: string) => `dj:round:${id}:voters`,
+	/** "networkKey:group" → picks from that network; deleted when the round ends */
+	networks: (id: string) => `dj:round:${id}:networks`,
 	closing: (id: string) => `dj:round:${id}:closing`,
 	played: "dj:played",
 	pending: "dj:pending",
@@ -64,7 +72,7 @@ export type VoteResult =
 	| { ok: true; state: DjState }
 	| {
 			ok: false;
-			reason: "already-voted" | "closed" | "invalid";
+			reason: "already-voted" | "closed" | "invalid" | "network-limit";
 			myVote?: string;
 			state: DjState;
 	  };
@@ -196,6 +204,9 @@ export function createDj(deps: DjDeps) {
 			].map((key) => store.expire(key(round.id), CLOSED_ROUND_TTL_SECONDS)),
 		);
 
+		// The per-network counters have done their job; don't keep them.
+		await store.del(DJ_KEYS.networks(round.id));
+
 		for (const winner of winners) {
 			await store.sadd(DJ_KEYS.played, winner.id);
 			if (winner.spotifyId) await store.rpush(DJ_KEYS.pending, winner.spotifyId);
@@ -323,12 +334,16 @@ export function createDj(deps: DjDeps) {
 			return readState();
 		},
 
-		/** One pick in one group. Each device picks once per group; picks are saved immediately. */
+		/**
+		 * One pick in one group. Each device picks once per group; picks are saved immediately.
+		 * `network` (a keyed hash of the IP address) caps how many picks one network adds to a group.
+		 */
 		async vote(
 			voterId: string,
 			roundId: string,
 			group: number,
 			songId: string,
+			network?: string,
 		): Promise<VoteResult> {
 			const round = await currentRound();
 			if (!round || round.id !== roundId || round.status !== "open") {
@@ -340,7 +355,19 @@ export function createDj(deps: DjDeps) {
 
 			const voters = DJ_KEYS.voters(round.id);
 			const voterField = `${voterId}:${group}`;
+			const networks = DJ_KEYS.networks(round.id);
+			const networkField = `${network}:${group}`;
+			if (network && (await store.hincrby(networks, networkField, 1)) > MAX_PICKS_PER_NETWORK) {
+				// Over the cap. A device repeating its own pick still hears "already picked".
+				const myVote = await store.hget(voters, voterField);
+				return myVote
+					? { ok: false, reason: "already-voted", myVote, state: await readState(round) }
+					: { ok: false, reason: "network-limit", state: await readState(round) };
+			}
+
 			if (!(await store.hsetnx(voters, voterField, songId))) {
+				// A repeat from the same device isn't a new pick: give the network its slot back.
+				if (network) await store.hincrby(networks, networkField, -1);
 				const myVote = (await store.hget(voters, voterField)) ?? undefined;
 				return { ok: false, reason: "already-voted", myVote, state: await readState() };
 			}

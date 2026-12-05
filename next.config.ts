@@ -32,6 +32,16 @@ const nextConfig: NextConfig = {
 				],
 			},
 			{
+				// The owner page and the voting endpoints: never framed, never sent to other sites as
+				// a referrer, never indexed. (Later rules win over the site-wide ones above.)
+				source: "/api/dj/:path*",
+				headers: [
+					{ key: "X-Frame-Options", value: "DENY" },
+					{ key: "Referrer-Policy", value: "same-origin" },
+					{ key: "X-Robots-Tag", value: "noindex, nofollow" },
+				],
+			},
+			{
 				source: "/sw.js",
 				headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
 			},

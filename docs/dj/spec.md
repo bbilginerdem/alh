@@ -21,7 +21,7 @@ It is a personal experiment: how a playlist turns out when the visitors of a URL
 
 1. **The owner starts and ends rounds.** Nothing opens or closes on its own. The owner starts a round on the owner page, and it stays open however long it takes, a day or two weeks, until the owner presses **Turu şimdi bitir**. Between rounds the page says there is no voting right now.
 2. **Drawing.** 80 songs are picked at random from the source playlist. The draw skips songs that already won, songs shown in the previous round, and local files and podcast episodes. It never puts two versions of the same tune in one round: titles are compared after removing "- 1991 Remastered"-style suffixes and "(07-22-41)"-style dates, and after ignoring case and punctuation.
-3. **One pick per device per group.** Picks can't be changed. Each pick is saved the moment it's made, so a visitor who stops after 5 groups still counts for those 5, and someone who comes back carries on where they left off.
+3. **One pick per device per group.** Picks can't be changed. The page moves on to the next group the moment a song is picked and saves the pick in the background (a pick that can't be saved brings its group back, with a message). Each pick is saved the moment it's made, so a visitor who stops after 5 groups still counts for those 5, and someone who comes back carries on where they left off.
 4. **Each visitor's own order.** Groups, and the songs inside each group, appear in a random order per visitor (seeded per round, so a reload keeps it). Otherwise the last groups would get far fewer picks and the first song of each group would be picked more often.
 5. **Ending.** When the owner ends a round, each group's leader is appended, in group order; groups without picks add nothing. No new round opens until the owner starts one.
 6. **Ties.** Inside a group, the song that reached the tied count first wins.
@@ -33,7 +33,7 @@ It is a personal experiment: how a playlist turns out when the visitors of a URL
 - **Few picks per group**: picks are spread over 20 groups, so with few visitors many groups are decided by one or two picks, or by the tie rule.
 - **Picking without listening**: nobody previews 80 songs; most picks go by title, cover and BPM.
 - **Playlist growth**: a round adds up to 20 songs.
-- **Cheating**: clearing cookies gives another set of 20 picks.
+- **Cheating**: clearing cookies makes a "new" device, but one network (IP address) can add at most 8 picks to a group per round, and its picks are rate limited. Votes are anonymous, so someone with many networks (mobile data plus Wi-Fi, a VPN) can still add a few picks each; real protection would need accounts.
 - **Running out**: each round needs 80 fresh songs (winners and the previous round's songs are skipped); a small source playlist gives fewer groups.
 
 ## Spotify
@@ -43,7 +43,7 @@ It is a personal experiment: how a playlist turns out when the visitors of a URL
 - Scopes: `playlist-read-private`, `playlist-read-collaborative`, `playlist-modify-public`, `playlist-modify-private`.
 - Reading songs: `GET /v1/playlists/{source}/items`, 50 per page. Since February 2026 this works only for playlists the owner owns or collaborates on. The code accepts both the old (`track`) and the new (`item`) entry shape.
 - Adding winners: `POST /v1/playlists/{target}/items` with `{"uris": [...]}`. The old `/tracks` endpoint was removed in February 2026.
-- Preview: the official embed player, controlled through Spotify's iFrame API (`open.spotify.com/embed/iframe-api/v1`), loaded only when the visitor taps ▶. Everyone hears at most 30 seconds: the player gives logged-in Premium users the whole song, so the page pauses it at 0:30 (`src/lib/dj/preview-limit.ts`); pressing play again starts over from 0:00. Checked against the real player: `seek(0)` is ignored and a seek right before `pause()` is dropped, so the restart uses `playFromStart()`. `preview_url` no longer works for new apps.
+- Preview: the official embed player, controlled through Spotify's iFrame API (`open.spotify.com/embed/iframe-api/v1`), loaded only when the visitor taps ▶. That one tap also starts the song: the page calls `play()` when the player reports ready (checked against the real player: playing about 1.5 s after the tap). Where a browser refuses to start sound from the page (some phones), the player's own ▶ still works and the card says so after 2.5 s. Everyone hears at most 30 seconds: the player gives logged-in Premium users the whole song, so the page pauses it at 0:30 (`src/lib/dj/preview-limit.ts`); pressing play again starts over from 0:00. Checked against the real player: `seek(0)` is ignored and a seek right before `pause()` is dropped, so the restart uses `playFromStart()`. `preview_url` no longer works for new apps.
 - Blocked script: Privacy Badger blocks spotify.com by default (its pre-trained list), so the iFrame API script fails for its users. The page then shows an unplayable (`inert`) stand-in embed. Privacy Badger swaps Spotify embeds for its own "allow" box; once the visitor allows Spotify, it puts the embed back, which reloads it. Each load of the stand-in retries the script, and when it loads, the capped player takes the stand-in's place. If nothing swaps the stand-in and the script still fails, the stand-in is removed and the page says the preview couldn't open. Nobody gets an uncapped player.
 - Attribution, per Spotify's design guidelines and Developer Policy: the official white full logo (`public/images/spotify-logo-white.svg`, from developer.spotify.com, at least 70 px wide) sits above the songs; each card links to its track ("Spotify'da dinle"); album art is shown unaltered with 4 px corners.
 - Stored Spotify data is kept short: the playlist cache for 6 hours, round data for 7 days after the round, and only the last 20 winners.
@@ -77,7 +77,7 @@ pnpm dj:bpm "C:/Users/<you>/OneDrive/Documents/djing/chosic"
    | `CRON_SECRET`                                | A long random string; Vercel sends it to the cron route |
 
    For the playlists, paste the share link (Share → Copy link to playlist) or just the ID; both work.
-3. Deploy, then open `https://www.ankaralindyhop.org/api/dj/spotify/login?token=<DJ_ADMIN_TOKEN>` once and approve. The page says "Spotify bağlandı" when it's done.
+3. Deploy, then open `https://www.ankaralindyhop.org/api/dj/admin`, sign in with `DJ_ADMIN_TOKEN`, and follow **Spotify hesabını bağla** once. The page says "Spotify bağlandı" when it's done.
 
 Until all of this is set up, `/dj` shows "Oylama yakında açılıyor." The rest of the site doesn't need these variables. They are read in `src/lib/dj/config.ts` rather than in `env.mts`, because `env.mts` fails without the contact-form keys.
 
@@ -91,12 +91,26 @@ Until all of this is set up, `/dj` shows "Oylama yakında açılıyor." The rest
 
 Everything runs on free tiers, so most guards exist to stop one person from using up the monthly quotas. The cheap checks run before anything touches Redis.
 
-- **Device ID**: a random UUID in an httpOnly `dj_voter` cookie, limited to `/api/dj`. One pick per device per group.
-- **Other websites can't vote through visitors' browsers**: `POST /api/dj/vote` refuses requests whose `Sec-Fetch-Site` or `Origin` shows another site (403) and anything that isn't JSON (415), so a page elsewhere can't make its visitors stuff the ballot.
-- **Rate limits per IP** (on a hash of the IP): 60 picks per 10 minutes, enough for a few people on one Wi-Fi, and 400 per day, so one person who keeps clearing cookies can spend at most about 4,000 Redis commands a day.
+- **Device ID**: a random UUID in an httpOnly, `SameSite=Strict` `dj_voter` cookie, limited to `/api/dj`. One pick per device per group.
+- **Other websites can't vote through visitors' browsers**: `POST /api/dj/vote` refuses requests whose `Sec-Fetch-Site` or `Origin` shows another site (403) and anything that isn't JSON (415), so a page elsewhere can't make its visitors stuff the ballot. Bodies over 512 bytes are refused (413) before they are parsed.
+- **Rate limits per network**: 60 picks per 10 minutes, enough for a few people on one Wi-Fi, and 400 per day, so one person who keeps clearing cookies can spend at most about 4,000 Redis commands a day.
+- **Per-network cap per group**: one network can add at most 8 picks to a group in a round (`MAX_PICKS_PER_NETWORK`, counted in `dj:round:{id}:networks`), however many "devices" it claims to be. It is above 1 because housemates, a studio's Wi-Fi or a mobile operator share one address. A device repeating its own pick doesn't use up the network's picks. The page tells the visitor the pick wasn't counted and moves on.
+- **IP addresses are never stored**: limits are keyed by an HMAC of the address with a server secret (`networkKey` in `auth.ts`). A plain hash could be reversed by trying all four billion IPv4 addresses; a keyed one can't without the key. Vercel sets the client-address headers itself, so they can't be faked to dodge the limits.
 - **Cache-busting floods**: the public state is shared and kept in each server instance's memory for 5 seconds (`sharedState`), so made-up query strings that skip Vercel's CDN cache still cost no Redis commands.
-- **Owner pages**: the login, admin and cron routes need long random tokens (compared in constant time); a wrong token gets a plain 404 without touching Redis. Admin buttons are POSTs that need the token, so they can't be triggered from elsewhere.
-- **Accepted risks**: a botnet with many IPs could still use up the quota; Vercel's Attack Challenge Mode (free) is the first response if that ever happens. Clearing cookies gives another set of picks, within the IP limits.
+- **Owner page** (`/api/dj/admin`): the owner signs in by typing `DJ_ADMIN_TOKEN` into a form. The key is never put in the address, where it would stay in the browser's history, the server's logs and screenshots; old `?token=` links are redirected to the clean address and not accepted. Signing in sets a `dj_admin` cookie: an expiry time signed with the key (HMAC), HttpOnly, `SameSite=Strict`, limited to `/api/dj`, valid 12 hours. Nothing is stored on the server, and changing `DJ_ADMIN_TOKEN` signs everyone out. Every action is a POST that must come from the page itself (`Sec-Fetch-Site`/`Origin` check on top of the Strict cookie). The page carries a Content-Security-Policy that allows nothing from elsewhere (`default-src 'none'`, one script by nonce, no framing), so even markup in a song title couldn't run; `next.config.ts` adds `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex` to everything under `/api/dj`. Keys are compared in constant time; wrong keys never touch Redis; in production a key shorter than 24 characters is refused. Connecting Spotify (`/api/dj/spotify/login`) needs the same cookie. The cron route needs `CRON_SECRET` as a bearer token.
+- **Accepted risks**: a botnet with many IPs could still use up the quota; Vercel's Attack Challenge Mode (free) is the first response if that ever happens. The public pages have no Content-Security-Policy: a useful one needs per-request nonces, which would make every page of the site dynamic; the page renders Spotify's text only through React (escaped) and has no HTML injection points.
+
+## Terms on the page
+
+`DjTerms` is always visible under the voting area ("Koşullar ve gizlilik"), and the pick area says _Seçim yaparak koşulları kabul etmiş olursun._ with a link to it. It states, in plain Turkish:
+
+- **Deney**: non-commercial experiment; no prize, draw or gain; the playlist may be edited and the voting changed or ended without notice.
+- **Adil oylama**: one pick per device per group, final; automated or repeated voting is forbidden and such picks may not be counted.
+- **Verilerin**: no name, e-mail or account; the necessary `dj_voter` cookie set on the first pick; picks kept on the device; the IP address only as a keyed hash for the limits; deletion 7 days after a round; link to `/gizlilik-politikasi`.
+- **Spotify**: pressing ▶ loads Spotify's player and starts the preview, from which point Spotify processes technical data under its own policy (linked); content belongs to its owners; the page is not affiliated with, sponsored or endorsed by Spotify.
+- **Sorumluluk**: provided as is; BPM values are approximate; contact link.
+
+Keep it in step with `/gizlilik-politikasi` and with what the code does. It is plain-language notice, not reviewed by a lawyer.
 
 ## Storage (Upstash Redis, `dj:` keys)
 
@@ -105,6 +119,7 @@ Everything runs on free tiers, so most guards exist to stop one person from usin
 | `dj:round:current` / `:last` / `:seq`                       | The open round's ID / the last round's ID / round counter                |
 | `dj:round:{id}`                                             | Number, the 20 groups of songs (JSON), status, start time, winners       |
 | `dj:round:{id}:votes` / `:voters` / `:reached` / `:tickets` | `group:song` → picks, `device:group` → song, tie-break order, pick order |
+| `dj:round:{id}:networks`                                    | `network:group` → picks from that network; deleted when the round ends    |
 | `dj:played`                                                 | Songs that already won                                                   |
 | `dj:pending`                                                | Winners waiting to be added to Spotify                                   |
 | `dj:history`                                                | The last 20 winners (round, title, artist)                               |
@@ -119,7 +134,7 @@ Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development 
 
 - **Polls are shared and cheap.** `GET /api/dj/round` returns the same data for everyone (each browser keeps its own picks in `localStorage`), so Vercel's CDN caches it for 10 seconds (`Vercel-CDN-Cache-Control`); browsers never cache it. Pages poll every 20 seconds while choosing and every 60 seconds on the summary screen or with no round open; hidden tabs don't poll.
 - **The round's songs stay in server memory.** An open round's 80 songs (about 20 KB) never change, so each server instance keeps them (`roundCache`) instead of reading them from Redis on every request.
-- **Budget, checked by `upstash.test.ts` against the real client:** at most 5 Redis commands per poll and 7 per pick (plus 1 for the rate limit).
+- **Budget, checked by `upstash.test.ts` against the real client:** at most 5 Redis commands per poll and 8 per pick (plus 2 for the rate limits).
 - **Rough capacity:** one visitor doing all 20 picks costs about 160–220 commands, so Upstash's 500K commands a month cover about 2,000+ full participations. Vercel Hobby (1M function calls, 4 CPU-hours, 10 GB origin transfer a month) and Upstash's 10 GB bandwidth are far from the limit at that scale. Spotify is untouched by visitors: only starting a round (reading the source playlist) and closing one (one add call) use the API.
 
 ## API
@@ -127,16 +142,16 @@ Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development 
 | Route                                            | Does                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/dj/round`                              | State: status, round with groups, counts and start time, the last 10 winners, the playlist link                                                                                                                                                                                        |
-| `POST /api/dj/vote` `{roundId, group, songId}`   | 200 with the new state. 409 if this device already picked in this group (includes `myVote`), 410 when the round has ended, 403 from another site, 415 if not JSON, 429 if rate limited                                                                                                 |
+| `POST /api/dj/vote` `{roundId, group, songId}`   | 200 with the new state. 409 if this device already picked in this group (includes `myVote`), 410 when the round has ended, 403 from another site, 415 if not JSON, 413 if over 512 bytes, 429 if rate limited or the network's cap for the group is reached (`reason: "network-limit"`)                                                                                                 |
 | `GET /api/dj/cron`                               | `Authorization: Bearer <CRON_SECRET>`: retries failed Spotify adds                                                                                                                                                                                                                     |
-| `GET /api/dj/admin?token=<DJ_ADMIN_TOKEN>`       | Owner page: the connected Spotify account and playlist owners, each group's picks (leader in bold), with **Turu başlat** or **Turu şimdi bitir** (ends now: every group's winner goes to Spotify). Buttons POST, disable themselves after one click, and ending asks for confirmation. |
-| `GET /api/dj/spotify/login?token=…`, `/callback` | Owner login                                                                                                                                                                                                                                                                            |
+| `GET`/`POST /api/dj/admin` | Owner page. Signed out: a sign-in form for `DJ_ADMIN_TOKEN`. Signed in: the connected Spotify account and playlist owners, each group's picks (leader in bold), with **Turu başlat** or **Turu şimdi bitir** (ends now: every group's winner goes to Spotify), and **Çıkış yap**. Buttons POST, disable themselves after one click, and ending asks for confirmation. |
+| `GET /api/dj/spotify/login`, `/callback` | Connects the owner's Spotify account; `login` needs the owner's sign-in cookie |
 
 ## Code
 
 - `src/app/dj/page.tsx` has a title and `noindex` only: no SEO, and it isn't in the sitemap or the navbar.
-- `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `SpotifyPreview`, `RoundSummary`, `HowItWorks`, `RecentWinners`
-- `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `guard` (abuse checks), `preview-limit` (30-second cap), `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
+- `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `SpotifyPreview`, `RoundSummary`, `HowItWorks`, `RecentWinners`, `DjTerms` (the terms shown on the page)
+- `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `guard` (abuse checks), `auth` (owner sign-in cookie, keyed network hash), `preview-limit` (30-second cap), `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
 - `src/data/dj-bpm.json` and `scripts/dj-bpm.mts`
 - Tests: `src/lib/dj/*.test.ts` and `e2e/dj.spec.ts`
 - Local demo without Spotify: `DJ_DEMO=1 pnpm dev`, or the `dj-demo` entry in `.claude/launch.json`

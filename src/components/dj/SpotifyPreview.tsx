@@ -2,16 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPreviewLimit, type PlaybackUpdate } from "@/lib/dj/preview-limit";
+import { cn } from "@/lib/utils";
 
-// Spotify's official iFrame API: the page controls the embedded player, which lets it stop
-// playback at 30 seconds for everyone (Premium users would otherwise hear the whole song).
+// Spotify's official iFrame API: the page controls the embedded player, which lets it start the
+// song on the visitor's one tap and stop it at 30 seconds for everyone (Premium users would
+// otherwise hear the whole song).
 const IFRAME_API_URL = "https://open.spotify.com/embed/iframe-api/v1";
+/** Spotify's script loads a second one; if that never reports in, don't wait forever. */
+const API_TIMEOUT_MS = 10_000;
 /** How long a blocker gets to swap the stand-in player for its own "allow" box. */
 const BLOCKER_GRACE_MS = 500;
+/** After asking the player to start: how long before pointing at the player's own ▶. */
+const AUTOPLAY_GRACE_MS = 2_500;
 
 interface EmbedController {
 	addListener(event: "ready", listener: () => void): void;
 	addListener(event: "playback_update", listener: (event: { data: PlaybackUpdate }) => void): void;
+	play(): void;
 	pause(): void;
 	playFromStart(): void;
 	destroy(): void;
@@ -32,15 +39,22 @@ let iframeApi: Promise<IFrameApi> | null = null;
 /** Loads Spotify's player script once, on the first ▶ tap; after a failed load, the next call tries again. */
 function loadIframeApi(): Promise<IFrameApi> {
 	iframeApi ??= new Promise<IFrameApi>((resolve, reject) => {
-		(window as WindowWithSpotify).onSpotifyIframeApiReady = resolve;
 		const script = document.createElement("script");
-		script.src = IFRAME_API_URL;
-		script.async = true;
-		script.onerror = () => {
+		let timer = 0;
+		const fail = () => {
+			window.clearTimeout(timer);
 			script.remove();
 			iframeApi = null;
 			reject(new Error("Spotify player script did not load"));
 		};
+		timer = window.setTimeout(fail, API_TIMEOUT_MS);
+		(window as WindowWithSpotify).onSpotifyIframeApiReady = (api) => {
+			window.clearTimeout(timer);
+			resolve(api);
+		};
+		script.src = IFRAME_API_URL;
+		script.async = true;
+		script.onerror = fail;
 		document.body.append(script);
 	});
 	return iframeApi;
@@ -60,11 +74,23 @@ function standInPlayer(spotifyId: string): HTMLIFrameElement {
 	return frame;
 }
 
-type Status = "loading" | "ready" | "limit" | "blocked" | "failed";
+/** "ready": loaded but not playing (not started yet, or paused). */
+export type PreviewStatus = "loading" | "ready" | "playing" | "limit" | "blocked" | "failed";
 
-export function SpotifyPreview({ spotifyId }: { spotifyId: string }) {
+interface SpotifyPreviewProps {
+	spotifyId: string;
+	onStatusChange?: (status: PreviewStatus) => void;
+}
+
+export function SpotifyPreview({ spotifyId, onStatusChange }: SpotifyPreviewProps) {
 	const host = useRef<HTMLDivElement>(null);
-	const [status, setStatus] = useState<Status>("loading");
+	const [status, setStatus] = useState<PreviewStatus>("loading");
+	/** The player was asked to start but didn't: this browser wants a tap inside the player. */
+	const [needsTap, setNeedsTap] = useState(false);
+
+	useEffect(() => {
+		onStatusChange?.(status);
+	}, [status, onStatusChange]);
 
 	useEffect(() => {
 		const el = host.current;
@@ -72,6 +98,7 @@ export function SpotifyPreview({ spotifyId }: { spotifyId: string }) {
 		let controller: EmbedController | null = null;
 		let mounted = false;
 		let cancelled = false;
+		let autoplayTimer = 0;
 
 		const mount = (api: IFrameApi) => {
 			if (cancelled || mounted) return;
@@ -89,11 +116,28 @@ export function SpotifyPreview({ spotifyId }: { spotifyId: string }) {
 						return;
 					}
 					controller = created;
-					const limit = createPreviewLimit(created, (reached) =>
-						setStatus(reached ? "limit" : "ready"),
-					);
-					created.addListener("ready", () => setStatus("ready"));
-					created.addListener("playback_update", ({ data }) => limit(data));
+					let capped = false;
+					let started = false;
+					const limit = createPreviewLimit(created, (reached) => {
+						capped = reached;
+						setStatus(reached ? "limit" : "playing");
+					});
+					created.addListener("ready", () => {
+						setStatus("ready");
+						// One tap: the visitor already pressed ▶ on the card, so start right away.
+						created.play();
+						autoplayTimer = window.setTimeout(() => {
+							if (!started && !cancelled) setNeedsTap(true);
+						}, AUTOPLAY_GRACE_MS);
+					});
+					created.addListener("playback_update", ({ data }) => {
+						limit(data);
+						if (!data.isPaused) {
+							started = true;
+							setNeedsTap(false);
+						}
+						if (!capped) setStatus(data.isPaused ? "ready" : "playing");
+					});
 				},
 			);
 		};
@@ -122,31 +166,35 @@ export function SpotifyPreview({ spotifyId }: { spotifyId: string }) {
 
 		return () => {
 			cancelled = true;
+			window.clearTimeout(autoplayTimer);
 			controller?.destroy();
 		};
 	}, [spotifyId]);
+
+	const note =
+		status === "limit"
+			? "30 saniyelik önizleme bitti."
+			: status === "blocked"
+				? "Tarayıcındaki bir eklenti Spotify oynatıcısını engelliyor. Spotify'a izin verirsen önizleme açılır."
+				: status === "failed"
+					? "Önizleme açılamadı. Bir reklam ya da izleyici engelleyici Spotify'ı engelliyor olabilir."
+					: needsTap && status === "ready"
+						? "Başlamadıysa oynatıcıdaki ▶ düğmesine dokun."
+						: null;
 
 	return (
 		<div className="mt-3">
 			<div
 				ref={host}
-				className={status === "failed" ? "hidden" : "min-h-20 overflow-hidden rounded-xl"}
+				className={cn(
+					status === "failed" ? "hidden" : "min-h-20 overflow-hidden rounded-xl",
+					status === "loading" && "animate-pulse bg-white/5 motion-reduce:animate-none",
+				)}
 				data-preview-status={status}
 			/>
-			{status === "limit" && (
-				<p className="mt-1 text-xs text-zinc-400">30 saniyelik önizleme bitti.</p>
-			)}
-			{status === "blocked" && (
-				<p className="mt-1 text-xs text-zinc-400">
-					Tarayıcındaki bir eklenti Spotify oynatıcısını engelliyor. Spotify'a izin verirsen
-					önizleme açılır.
-				</p>
-			)}
-			{status === "failed" && (
-				<p className="mt-1 text-xs text-zinc-400">
-					Önizleme açılamadı. Bir reklam ya da izleyici engelleyici Spotify'ı engelliyor olabilir.
-				</p>
-			)}
+			<p aria-live="polite" className={cn("text-xs text-zinc-400", note && "mt-1")}>
+				{note}
+			</p>
 		</div>
 	);
 }

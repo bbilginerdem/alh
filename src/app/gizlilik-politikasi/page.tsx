@@ -151,10 +151,11 @@ export default function PrivacyPolicyPage() {
 							<li>
 								<strong>Şarkı oylaması:</strong> Şarkı oylaması sayfasında (/dj) oy verdiğinizde
 								oyunuz, rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi) birlikte
-								saklanır; böylece her grupta tek seçim yapılır. IP adresiniz, 10 dakikada en fazla
-								60 ve günde en fazla 400 seçim sınırını uygulamak için tek yönlü şifrelenmiş (hash)
-								olarak kullanılır. Hukuki sebep: oylamanın adil işlemesine yönelik meşru menfaatimiz
-								(md. 5/2-f).
+								saklanır; böylece her grupta tek seçim yapılır. IP adresiniz saklanmaz; yalnızca
+								gizli bir anahtarla tek yönlü özetlenmiş (hash) hâli, 10 dakikada en fazla 60 ve
+								günde en fazla 400 seçim ile aynı ağdan bir gruba en fazla 8 seçim sınırlarını
+								uygulamak için kullanılır. Hukuki sebep: oylamanın adil işlemesine yönelik meşru
+								menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
 								<strong>Sunucu kayıtları:</strong> Siteyi barındıran Vercel, siteyi ziyaret
@@ -196,7 +197,9 @@ export default function PrivacyPolicyPage() {
 						<p className="mb-4">
 							Şarkı oylaması sayfasındaki 30 saniyelik şarkı önizlemeleri Spotify oynatıcısıyla
 							gösterilir. Oynatıcı ve onu yöneten Spotify betiği yalnızca ▶ düğmesine bastığınızda
-							yüklenir; o andan itibaren Spotify'ın gizlilik politikası geçerlidir.
+							yüklenir ve önizleme çalmaya başlar; o andan itibaren Spotify, IP adresiniz gibi
+							teknik bilgileri işleyebilir ve kendi çerezlerini kullanabilir; bu işlemler için
+							Spotify'ın gizlilik politikası geçerlidir.
 						</p>
 						<p className="text-sm text-zinc-300 italic">
 							Analitik tercihinizi istediğiniz zaman sayfanın altındaki “Çerez Tercihleri”
@@ -245,7 +248,7 @@ export default function PrivacyPolicyPage() {
 							<li>Çerez tercihiniz 1 yıl saklanır; ardından tercih yeniden sorulur.</li>
 							<li>
 								Form gönderim sınırı 10 dakikalık, oy sınırları 10 dakikalık ve 1 günlük zaman
-								pencereleriyle uygulanır.
+								pencereleriyle uygulanır. Ağ başına seçim sayaçları tur kapanınca silinir.
 							</li>
 							<li>
 								Şarkı oyları ve cihaz kimlikleri, tur kapandıktan 7 gün sonra silinir. Kazanan

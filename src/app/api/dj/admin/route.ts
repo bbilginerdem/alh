@@ -1,14 +1,26 @@
+import { randomBytes } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
+import {
+	ADMIN_COOKIE,
+	ADMIN_SESSION_SECONDS,
+	createAdminSession,
+	isAdminSession,
+	MIN_ADMIN_TOKEN_LENGTH,
+	safeEqual,
+} from "@/lib/dj/auth";
 import { djConfig } from "@/lib/dj/config";
-import { getDj, getSpotifyStatus, safeEqual, sharedState } from "@/lib/dj/server";
+import { isCrossSite } from "@/lib/dj/guard";
+import { getDj, getSpotifyStatus, ownerKey, sharedState } from "@/lib/dj/server";
 import { SpotifyNotConnectedError, SpotifyPlaylistUnreadableError } from "@/lib/dj/spotify";
 import type { DjState } from "@/lib/dj/types";
 
 export const dynamic = "force-dynamic";
 
-// Owner page: /api/dj/admin?token=<DJ_ADMIN_TOKEN>. Voting only runs when the owner starts a
-// round here, and it stays open (days or weeks) until the owner presses "Turu şimdi bitir".
-// Both buttons are POSTs, so a browser prefetching the link can't trigger them.
+// Owner page: /api/dj/admin. The owner signs in with DJ_ADMIN_TOKEN in a form (never in the
+// address, where it would stay in the browser's history and the server's logs) and gets a signed,
+// HttpOnly, SameSite=Strict cookie for 12 hours. Voting only runs when the owner starts a round
+// here, and it stays open (days or weeks) until the owner presses "Turu şimdi bitir".
+// Every action is a POST from this page itself: other sites can't trigger one.
 
 const escapeHtml = (value: string) =>
 	value.replace(
@@ -17,42 +29,89 @@ const escapeHtml = (value: string) =>
 			({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
 	);
 
+const PRIVATE_HEADERS = {
+	"Cache-Control": "no-store",
+	"Referrer-Policy": "same-origin",
+	"X-Robots-Tag": "noindex, nofollow",
+};
+
+// Each button disables itself on submit, so a double click can't send a second action (the
+// "end" button appears where "start" was). Ending a round also asks for confirmation.
+const SUBMIT_ONCE = `for (const form of document.querySelectorAll("form[data-once]")) {
+	form.addEventListener("submit", (event) => {
+		const question = form.dataset.confirm;
+		if (question && !confirm(question)) { event.preventDefault(); return; }
+		const button = form.querySelector("button");
+		button.disabled = true;
+		button.textContent = "…";
+	});
+}`;
+
+/**
+ * The page allows nothing from anywhere else: no outside scripts, images or frames, only its own
+ * forms and the one script above (by nonce). Even if a song title carried markup, it couldn't run.
+ */
 function page(body: string, status = 200) {
+	const nonce = randomBytes(16).toString("base64");
 	return new NextResponse(
-		`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Şarkını Seç · Yönetim</title><body style="font-family:system-ui,sans-serif;padding:1.5rem;max-width:34rem;line-height:1.5">${body}</body></html>`,
+		`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Şarkını Seç · Yönetim</title><body style="font-family:system-ui,sans-serif;padding:1.5rem;max-width:34rem;line-height:1.5">${body}<script nonce="${nonce}">${SUBMIT_ONCE}</script></body></html>`,
 		{
 			status,
 			headers: {
+				...PRIVATE_HEADERS,
 				"Content-Type": "text/html; charset=utf-8",
-				"Cache-Control": "no-store",
-				"Referrer-Policy": "no-referrer",
+				"Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+				"X-Frame-Options": "DENY",
 			},
 		},
 	);
 }
 
-function authorized(token: unknown): token is string {
-	const { adminToken } = djConfig();
-	return typeof token === "string" && Boolean(adminToken) && safeEqual(token, adminToken ?? "");
+const notFound = () => new NextResponse("Not found", { status: 404, headers: PRIVATE_HEADERS });
+
+// A relative address: the browser resolves it against the address it used, whatever name the
+// server knows itself by.
+const backToPage = () =>
+	new NextResponse(null, {
+		status: 303,
+		headers: { ...PRIVATE_HEADERS, Location: "/api/dj/admin" },
+	});
+
+const signedIn = (request: NextRequest) =>
+	isAdminSession(request.cookies.get(ADMIN_COOKIE)?.value, ownerKey().key);
+
+const HEADING = `<h1 style="font-size:1.25rem">Şarkını Seç · Yönetim</h1>`;
+const BUTTON_STYLE = "font-size:1rem;padding:.6rem 1rem;cursor:pointer";
+
+function button(action: "start" | "close" | "logout", label: string, confirmText?: string) {
+	return (
+		`<form method="post" data-once${confirmText ? ` data-confirm="${escapeHtml(confirmText)}"` : ""} style="display:inline-block;margin:.25rem .5rem .25rem 0">` +
+		`<input type="hidden" name="action" value="${action}">` +
+		`<button type="submit" style="${BUTTON_STYLE}">${label}</button></form>`
+	);
 }
 
-const notFound = () => new NextResponse("Not found", { status: 404 });
+const signOut = () =>
+	`<hr style="margin:1.5rem 0;border:0;border-top:1px solid #ddd">${button("logout", "Çıkış yap")}`;
 
-// Each button disables itself on submit, so a double click can't send a second action (the
-// "end" button appears where "start" was). Ending a round also asks for confirmation.
-const SUBMIT_ONCE =
-	"this.querySelector('button').disabled=true;this.querySelector('button').textContent='…'";
-const ON_SUBMIT = {
-	start: SUBMIT_ONCE,
-	close: `if(!confirm('Tur şimdi bitsin mi? En çok oy alan şarkı listeye eklenir.'))return false;${SUBMIT_ONCE}`,
-};
-
-function button(token: string, action: "start" | "close", label: string) {
-	return (
-		`<form method="post" onsubmit="${ON_SUBMIT[action]}" style="display:inline-block;margin:.25rem .5rem .25rem 0">` +
-		`<input type="hidden" name="token" value="${escapeHtml(token)}">` +
-		`<input type="hidden" name="action" value="${action}">` +
-		`<button type="submit" style="font-size:1rem;padding:.6rem 1rem;cursor:pointer">${label}</button></form>`
+function loginPage(message = "", status = 200) {
+	if (ownerKey().tooShort) {
+		return page(
+			`${HEADING}<p>Yönetim kapalı: <code>DJ_ADMIN_TOKEN</code> en az ${MIN_ADMIN_TOKEN_LENGTH} karakter olmalı.</p>`,
+			503,
+		);
+	}
+	return page(
+		HEADING +
+			(message ? `<p><b>${escapeHtml(message)}</b></p>` : "") +
+			`<form method="post" data-once>` +
+			`<input type="hidden" name="action" value="login">` +
+			// Lets a password manager save the key under a name.
+			`<input type="text" name="username" value="dj-yonetim" autocomplete="username" hidden>` +
+			`<label>Yönetim anahtarı<br><input type="password" name="token" autocomplete="current-password" required autofocus style="font-size:1rem;padding:.5rem;width:100%;max-width:24rem;box-sizing:border-box;margin:.25rem 0 .75rem"></label><br>` +
+			`<button type="submit" style="${BUTTON_STYLE}">Giriş yap</button></form>` +
+			`<p style="color:#555">Anahtar adres çubuğuna yazılmaz: orada tarayıcı geçmişinde ve sunucu kayıtlarında kalırdı. Oturum 12 saat açık kalır.</p>`,
+		status,
 	);
 }
 
@@ -67,7 +126,7 @@ async function spotifySection(): Promise<string> {
 	}
 	if (!status) return "";
 	if (!status.account) {
-		return "<p>⚠ Spotify bağlı değil: önce <code>/api/dj/spotify/login?token=…</code> bağlantısını açın.</p>";
+		return `<p>⚠ Spotify bağlı değil. <a href="/api/dj/spotify/login">Spotify hesabını bağla</a></p>`;
 	}
 	const { account } = status;
 	const line = (label: string, info: typeof status.source, needs: string) => {
@@ -88,7 +147,7 @@ async function spotifySection(): Promise<string> {
 			"Spotify bu listenin şarkılarını yalnızca sahibine ya da ortak düzenleyenlere veriyor",
 		) +
 		line("Hedef liste", status.target, "şarkı eklenemez") +
-		"</ul>"
+		`</ul><p><small><a href="/api/dj/spotify/login">Spotify hesabını yeniden bağla</a></small></p>`
 	);
 }
 
@@ -99,19 +158,19 @@ function startError(error: unknown): string {
 			: "Kaynak listede çalınabilir şarkı yok.";
 	}
 	if (error instanceof SpotifyNotConnectedError) {
-		return "Spotify bağlı değil: önce giriş bağlantısını açın.";
+		return "Spotify bağlı değil: önce aşağıdaki bağlantıyla Spotify hesabını bağlayın.";
 	}
 	const message = error instanceof Error ? error.message : String(error);
 	return `Spotify çalma listesi okunamadı. <small>(${escapeHtml(message)})</small>`;
 }
 
 /** The state of voting, with the button that fits it. */
-function overview(state: DjState, token: string) {
+function overview(state: DjState) {
 	const round = state.round;
 	if (!round) {
 		return (
 			"<p>Şu an açık tur yok; sayfa ziyaretçilere “açık oylama yok” diyor.</p>" +
-			button(token, "start", "Turu başlat") +
+			button("start", "Turu başlat") +
 			`<p style="color:#555">80 yeni şarkı çekilir ve 20 dörtlü gruba ayrılır. Tur siz bitirene kadar açık kalır; bitirince her grubun kazananı listeye eklenir.</p>`
 		);
 	}
@@ -139,32 +198,72 @@ function overview(state: DjState, token: string) {
 	return (
 		`<h2 style="font-size:1.1rem">Tur #${round.number} · ${round.groups.length} grup · ${round.total} oy${started}</h2>` +
 		`<ol style="padding-left:1.5rem;font-size:.9rem">${rows}</ol>` +
-		button(token, "close", "Turu şimdi bitir") +
+		button(
+			"close",
+			"Turu şimdi bitir",
+			"Tur şimdi bitsin mi? En çok oy alan şarkı listeye eklenir.",
+		) +
 		`<p style="color:#555">Bitirince her grubun kazananı, grup sırasıyla hedef çalma listesine eklenir. Oy almayan gruplar atlanır. Yeni tur, siz başlatana kadar açılmaz.</p>`
 	);
 }
 
+const notSetUp = () =>
+	page(`${HEADING}<p>Oylama henüz kurulmadı: ayarlar eksik.</p>${signOut()}`, 503);
+
 export async function GET(request: NextRequest) {
-	const token = request.nextUrl.searchParams.get("token");
-	if (!authorized(token)) return notFound();
+	if (!djConfig().adminToken) return notFound();
+	// Old links carried the key in the address (?token=…). It is no longer read, and it shouldn't
+	// stay on screen either.
+	if (request.nextUrl.search) return backToPage();
+	if (!signedIn(request)) return loginPage();
 
 	const dj = getDj();
-	if (!dj) return page("<p>Oylama henüz kurulmadı: ayarlar eksik.</p>", 503);
+	if (!dj) return notSetUp();
 
 	const [state, spotify] = await Promise.all([dj.getState(), spotifySection()]);
-	return page(
-		`<h1 style="font-size:1.25rem">Şarkını Seç · Yönetim</h1>${spotify}${overview(state, token)}`,
-	);
+	return page(`${HEADING}${spotify}${overview(state)}${signOut()}`);
 }
 
 export async function POST(request: NextRequest) {
+	const config = djConfig();
+	if (!config.adminToken) return notFound();
+	// Only this page's own forms: a form on another site can't sign in or press a button here.
+	if (isCrossSite(request.headers, request.nextUrl.host)) {
+		return page(`${HEADING}<p>Geçersiz istek.</p>`, 403);
+	}
+
 	const form = await request.formData().catch(() => null);
-	const token = form?.get("token");
-	if (!authorized(token)) return notFound();
+	const action = form?.get("action");
+
+	if (action === "login") {
+		const { key } = ownerKey();
+		const given = form?.get("token");
+		if (!key || typeof given !== "string" || !safeEqual(given.trim(), key)) {
+			return loginPage("Anahtar hatalı.", 401);
+		}
+		const response = backToPage();
+		response.cookies.set(ADMIN_COOKIE, createAdminSession(key), {
+			httpOnly: true,
+			sameSite: "strict",
+			secure: config.production,
+			path: "/api/dj",
+			maxAge: ADMIN_SESSION_SECONDS,
+		});
+		return response;
+	}
+
+	if (!signedIn(request)) {
+		return loginPage("Oturum kapalı ya da süresi doldu; yeniden giriş yapın.", 401);
+	}
+
+	if (action === "logout") {
+		const response = backToPage();
+		response.cookies.delete({ name: ADMIN_COOKIE, path: "/api/dj" });
+		return response;
+	}
 
 	const dj = getDj();
-	if (!dj) return page("<p>Oylama henüz kurulmadı: ayarlar eksik.</p>", 503);
-	const action = form?.get("action");
+	if (!dj) return notSetUp();
 	// Starting or ending a round changes what every visitor sees.
 	sharedState.clear();
 
@@ -176,7 +275,7 @@ export async function POST(request: NextRequest) {
 			// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
 			console.error("[dj] start failed", error);
 			return page(
-				`<p><b>Tur başlatılamadı.</b></p><p>${startError(error)}</p>${await spotifySection()}`,
+				`${HEADING}<p><b>Tur başlatılamadı.</b></p><p>${startError(error)}</p>${await spotifySection()}${signOut()}`,
 				502,
 			);
 		}
@@ -189,7 +288,7 @@ export async function POST(request: NextRequest) {
 				: result.reason === "already-open"
 					? "Zaten açık bir tur var."
 					: "Başka bir istek şu an tur açıyor; birkaç saniye sonra yenileyin.";
-		return page(`<p><b>${note}</b></p>${overview(result.state, token)}`);
+		return page(`${HEADING}<p><b>${note}</b></p>${overview(result.state)}${signOut()}`);
 	}
 
 	if (action === "close") {
@@ -205,7 +304,9 @@ export async function POST(request: NextRequest) {
 			}),
 		);
 		if (result.closed === null) {
-			return page(`<p>Açık tur yoktu; hiçbir şey değişmedi.</p>${overview(result.state, token)}`);
+			return page(
+				`${HEADING}<p>Açık tur yoktu; hiçbir şey değişmedi.</p>${overview(result.state)}${signOut()}`,
+			);
 		}
 		const { winners } = result;
 		const onSpotify = winners.filter((song) => song.spotifyId).length;
@@ -226,9 +327,10 @@ export async function POST(request: NextRequest) {
 			`<h1 style="font-size:1.25rem">Tur #${result.closed} bitti</h1>` +
 				`<p>${spotifyLine}</p>` +
 				(list ? `<p>Grup kazananları:</p><ol>${list}</ol>` : "") +
-				overview(result.state, token),
+				overview(result.state) +
+				signOut(),
 		);
 	}
 
-	return page("<p>Bilinmeyen işlem.</p>", 400);
+	return page(`${HEADING}<p>Bilinmeyen işlem.</p>${signOut()}`, 400);
 }

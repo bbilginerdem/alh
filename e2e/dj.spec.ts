@@ -77,7 +77,7 @@ test("credits Spotify: logo by the songs and a link back to each track", async (
 
 // Stands in for Spotify's iFrame API script: makes the player iframe and lets the test play it.
 const FAKE_IFRAME_API = `
-window.__spotify = { paused: 0, restarts: 0, emit: () => {} };
+window.__spotify = { plays: 0, paused: 0, restarts: 0, emit: () => {} };
 window.onSpotifyIframeApiReady({
 	createController(element, options, callback) {
 		const iframe = document.createElement("iframe");
@@ -86,6 +86,7 @@ window.onSpotifyIframeApiReady({
 		const listeners = {};
 		const controller = {
 			addListener(name, fn) { (listeners[name] ||= []).push(fn); },
+			play() { window.__spotify.plays++; window.__spotify.emit(0, false); },
 			pause() { window.__spotify.paused++; },
 			playFromStart() { window.__spotify.restarts++; },
 			destroy() { iframe.remove(); },
@@ -98,7 +99,9 @@ window.onSpotifyIframeApiReady({
 	},
 });`;
 
-test("loads Spotify's player only on ▶ and stops everyone at 30 seconds", async ({ page }) => {
+test("one tap on ▶ loads Spotify's player and starts it; everyone is stopped at 30 seconds", async ({
+	page,
+}) => {
 	await mockRound(page, openState());
 	let scriptLoads = 0;
 	await page.route("**/embed/iframe-api/v1", (route) => {
@@ -120,6 +123,14 @@ test("loads Spotify's player only on ▶ and stops everyone at 30 seconds", asyn
 		.click();
 	await expect(page.locator("iframe")).toHaveAttribute("src", /open\.spotify\.com\/embed\/track\//);
 	expect(scriptLoads).toBe(1);
+
+	// No second tap inside the player: the page starts it as soon as it's ready.
+	await expect(page.locator('[data-preview-status="playing"]')).toHaveCount(1);
+	expect(
+		await page.evaluate(
+			() => (window as unknown as { __spotify: { plays: number } }).__spotify.plays,
+		),
+	).toBe(1);
 
 	// A Premium listener's player keeps going past 0:30: the page pauses it.
 	await page.evaluate(() => {
@@ -206,7 +217,7 @@ test("when a blocker stops Spotify, its allow box shows, and allowing opens the 
 		(window as unknown as { __badger: { allow: () => void } }).__badger.allow(),
 	);
 
-	await expect(page.locator('[data-preview-status="ready"]')).toHaveCount(1);
+	await expect(page.locator('[data-preview-status="playing"]')).toHaveCount(1);
 	await expect(page.locator("iframe")).toHaveCount(1);
 	expect(await page.locator("iframe").getAttribute("inert")).toBeNull();
 	await expect(page.getByText(/Spotify'a izin verirsen/)).toHaveCount(0);
@@ -250,18 +261,20 @@ test("picking walks through every group once, saving each pick, then shows a sum
 	});
 	await page.goto("/dj");
 
+	// One tap per group: the next group comes in by itself, with nothing else to press.
 	for (let step = 1; step <= 3; step++) {
 		await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(step - 1));
+		await expect(page.getByText(`${4 - step} grup kaldı`)).toBeVisible();
 		await pickButtons(page).first().click();
-		await expect(page.getByText("Seçimin kaydedildi.", { exact: true })).toBeVisible();
-		await expect(page.getByText("✓ Seçtin")).toBeVisible();
-		await expect(
-			page.getByRole("listitem").filter({ hasText: "✓ Seçtin" }).getByText("1 oy"),
-		).toBeVisible();
-		await page.getByRole("button", { name: /Sonraki grup|Özeti gör/ }).click();
 	}
 
 	await expect(page.getByText("Bitti! 3 seçimin kaydedildi.")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Arkadaşlarınla paylaş" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Çalma listesini aç" })).toHaveAttribute(
+		"href",
+		"https://open.spotify.com/playlist/test",
+	);
+	expect(sent).toHaveLength(3);
 	expect(sent.map((pick) => pick.group).sort()).toEqual([0, 1, 2]);
 	expect(sent.every((pick) => pick.roundId === "12-abc")).toBe(true);
 	expect(sent.every((pick) => pick.songId.startsWith(`g${pick.group}s`))).toBe(true);
@@ -269,6 +282,70 @@ test("picking walks through every group once, saving each pick, then shows a sum
 	// Picks are remembered: a reload goes straight back to the summary.
 	await page.reload();
 	await expect(page.getByText("Bitti! 3 seçimin kaydedildi.")).toBeVisible();
+});
+
+test("a pick that can't be saved brings its group back and says so", async ({ page }) => {
+	await mockRound(page, openState());
+	let fail = true;
+	await page.route("**/api/dj/vote", async (route) => {
+		if (fail) return route.fulfill({ status: 503, json: { ok: false, reason: "error" } });
+		const body = route.request().postDataJSON();
+		return route.fulfill({ json: { ok: true, state: openState({ [body.songId]: 1 }) } });
+	});
+	await page.goto("/dj");
+
+	await pickButtons(page).first().click();
+	await expect(page.getByText("Seçimin kaydedilemedi, tekrar dene.")).toBeVisible();
+	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+	await expect(page.getByText("✓ Seçtin")).toHaveCount(0);
+
+	// Nothing was remembered for the failed pick, and picking again works.
+	fail = false;
+	await pickButtons(page).first().click();
+	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+});
+
+test("a pick refused by the per-network cap moves on and says it wasn't counted", async ({
+	page,
+}) => {
+	await mockRound(page, openState());
+	await page.route("**/api/dj/vote", (route) =>
+		route.fulfill({
+			status: 429,
+			json: { ok: false, reason: "network-limit", state: openState() },
+		}),
+	);
+	await page.goto("/dj");
+
+	await pickButtons(page).first().click();
+	await expect(page.getByText(/bu seçimin sayılmadı/)).toBeVisible();
+	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+});
+
+test("states its terms on the page: experiment, fair voting, data, Spotify", async ({ page }) => {
+	await mockRound(page, openState());
+	await page.goto("/dj");
+
+	const terms = page.locator("#dj-kosullar");
+	await expect(terms.getByRole("heading", { name: "Koşullar ve gizlilik" })).toBeVisible();
+	await expect(terms).toContainText("Ödül, çekiliş ya da herhangi bir kazanç yoktur");
+	await expect(terms).toContainText("Otomatik araçlarla ya da tekrar tekrar oy vererek");
+	await expect(terms).toContainText("dj_voter");
+	await expect(terms).toContainText("Spotify tarafından desteklenmemekte ve onaylanmamaktadır");
+	await expect(
+		terms.getByRole("link", { name: "Gizlilik Politikası", exact: true }),
+	).toHaveAttribute("href", "/gizlilik-politikasi");
+	await expect(terms.getByRole("link", { name: "Spotify Gizlilik Politikası" })).toHaveAttribute(
+		"href",
+		/^https:\/\/www\.spotify\.com\//,
+	);
+
+	// The pick area points at them.
+	await expect(page.getByText("Seçim yaparak koşulları kabul etmiş olursun.")).toBeVisible();
+	await expect(page.getByRole("link", { name: "koşulları" })).toHaveAttribute(
+		"href",
+		"#dj-kosullar",
+	);
 });
 
 test("with no round running it says there is no voting right now", async ({ page }) => {

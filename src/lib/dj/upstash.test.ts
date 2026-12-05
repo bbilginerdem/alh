@@ -189,15 +189,23 @@ describe("a full round over the real Upstash client", () => {
 		const [c] = groupSongs(7) as [string];
 		const id = round?.id ?? "";
 		upstash.commands.length = 0;
-		await dj.vote("v1", id, 0, a);
-		expect(upstash.commands.length).toBeLessThanOrEqual(7);
-		await dj.vote("v2", id, 0, b);
-		await dj.vote("v3", id, 0, b);
-		const fourth = await dj.vote("v3", id, 7, c);
+		await dj.vote("v1", id, 0, a, "net-1");
+		expect(upstash.commands.length).toBeLessThanOrEqual(8);
+		await dj.vote("v2", id, 0, b, "net-1");
+		await dj.vote("v3", id, 0, b, "net-2");
+		const fourth = await dj.vote("v3", id, 7, c, "net-2");
 		expect(fourth.state.round?.groups[0]?.counts).toMatchObject({ [a]: 1, [b]: 2 });
 		expect(fourth.state.round?.groups[7]?.counts).toMatchObject({ [c]: 1 });
 		expect(fourth.state.round?.total).toBe(4);
-		expect(await dj.vote("v3", id, 0, a)).toMatchObject({ reason: "already-voted", myVote: b });
+		expect(await dj.vote("v3", id, 0, a, "net-2")).toMatchObject({
+			reason: "already-voted",
+			myVote: b,
+		});
+		expect(
+			upstash.commands.some(
+				([name, key]) => name === "hincrby" && key === `dj:round:${id}:networks`,
+			),
+		).toBe(true);
 
 		const closed = await dj.closeNow();
 		expect(closed).toMatchObject({ closed: 1, added: true, spotifyError: null });

@@ -1,4 +1,28 @@
+import { ExternalLink, Share2 } from "lucide-react";
+import toast from "react-hot-toast";
 import type { DjGroupView, DjRoundView, DjSong } from "@/lib/dj/types";
+
+/** The phone's share sheet where there is one; otherwise the link is copied. */
+async function share() {
+	const url = `${window.location.origin}/dj`;
+	try {
+		if (navigator.share) {
+			await navigator.share({
+				title: "Şarkını Seç",
+				text: "Ankara Lindy Hop çalma listesi için şarkını seç.",
+				url,
+			});
+		} else {
+			await navigator.clipboard.writeText(url);
+			toast.success("Bağlantı kopyalandı.");
+		}
+	} catch {
+		// The visitor closed the share sheet, or the browser refused: nothing to do.
+	}
+}
+
+const action =
+	"inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-orange-300/50 bg-black/50 px-4 text-sm text-orange-300 transition-colors hover:bg-orange-300 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-orange-300";
 
 /** The song with the most votes so far (null without votes). Ties go to the first listed. */
 function leaderOf(group: DjGroupView): DjSong | null {
@@ -18,10 +42,11 @@ interface RoundSummaryProps {
 	round: DjRoundView;
 	/** This visitor's picks: group index → song id. */
 	picks: Record<string, string>;
+	playlistUrl: string | null;
 }
 
 /** Shown after the last group: each pick and who leads that group right now. */
-export function RoundSummary({ round, picks }: RoundSummaryProps) {
+export function RoundSummary({ round, picks, playlistUrl }: RoundSummaryProps) {
 	const picked = round.groups.filter((_, index) => picks[index] !== undefined).length;
 
 	return (
@@ -30,6 +55,16 @@ export function RoundSummary({ round, picks }: RoundSummaryProps) {
 			<p className="mt-1 text-sm text-zinc-400">
 				Sonuçlar tur bitene kadar değişebilir; tur bitince her grubun kazananı listeye eklenir.
 			</p>
+			<div className="mt-3 flex flex-wrap gap-2">
+				<button type="button" onClick={() => void share()} className={action}>
+					<Share2 className="size-4" aria-hidden /> Arkadaşlarınla paylaş
+				</button>
+				{playlistUrl && (
+					<a href={playlistUrl} target="_blank" rel="noopener noreferrer" className={action}>
+						Çalma listesini aç <ExternalLink className="size-4" aria-hidden />
+					</a>
+				)}
+			</div>
 			<ol className="mt-4 space-y-2 text-sm">
 				{round.groups.map((group, index) => {
 					const mine = group.songs.find((song) => song.id === picks[index]);

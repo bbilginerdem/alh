@@ -23,7 +23,8 @@ function Steps() {
 				))}
 			</ol>
 			<p className="mt-3 text-xs text-zinc-400">
-				▶ ile her şarkının 30 saniyelik önizlemesini dinle. Oynatıcı yalnızca basınca yüklenir.
+				▶ ile her şarkının 30 saniyelik önizlemesini dinle. Spotify oynatıcısı yalnızca basınca
+				yüklenir.
 			</p>
 		</>
 	);

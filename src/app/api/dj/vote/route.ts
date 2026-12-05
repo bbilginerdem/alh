@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { networkKey } from "@/lib/dj/auth";
 import { djConfig } from "@/lib/dj/config";
 import { isCrossSite, isJsonRequest } from "@/lib/dj/guard";
 import { getDj, notReadyState, sharedState, VOTER_COOKIE } from "@/lib/dj/server";
@@ -15,7 +16,9 @@ const bodySchema = z.object({
 	songId: z.string().min(1).max(64),
 });
 
-const STATUS = { "already-voted": 409, closed: 410, invalid: 400 } as const;
+const STATUS = { "already-voted": 409, closed: 410, invalid: 400, "network-limit": 429 } as const;
+/** A pick is about 80 bytes of JSON; nothing bigger is read. */
+const MAX_BODY_BYTES = 512;
 const NO_STORE = { "Cache-Control": "no-store" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -47,12 +50,16 @@ function getLimiters() {
 	return limiters;
 }
 
+/**
+ * The visitor's network as a keyed hash (the address itself is never stored). Vercel sets these
+ * headers itself and overwrites anything a client sends, so they can't be faked to dodge limits.
+ */
 function clientKey(request: NextRequest): string {
 	const ip =
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
 		request.headers.get("x-real-ip")?.trim() ||
+		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
 		"unknown";
-	return createHash("sha256").update(ip).digest("hex").slice(0, 32);
+	return networkKey(ip, djConfig().adminToken);
 }
 
 const refuse = (reason: string, status: number) =>
@@ -62,6 +69,9 @@ export async function POST(request: NextRequest) {
 	// Cheap checks first: none of these touch Redis.
 	if (isCrossSite(request.headers, request.nextUrl.host)) return refuse("forbidden", 403);
 	if (!isJsonRequest(request.headers)) return refuse("unsupported", 415);
+	if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
+		return refuse("too-large", 413);
+	}
 
 	const dj = getDj();
 	if (!dj) {
@@ -71,13 +81,21 @@ export async function POST(request: NextRequest) {
 		);
 	}
 
-	const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+	const raw = await request.text().catch(() => "");
+	if (raw.length > MAX_BODY_BYTES) return refuse("too-large", 413);
+	let json: unknown = null;
+	try {
+		json = JSON.parse(raw);
+	} catch {
+		// Not JSON: refused below.
+	}
+	const parsed = bodySchema.safeParse(json);
 	if (!parsed.success) return refuse("invalid", 400);
 
 	try {
+		const key = clientKey(request);
 		const limits = getLimiters();
 		if (limits) {
-			const key = clientKey(request);
 			if (!(await limits.burst.limit(key)).success || !(await limits.daily.limit(key)).success) {
 				return refuse("rate-limited", 429);
 			}
@@ -86,7 +104,7 @@ export async function POST(request: NextRequest) {
 		const existing = request.cookies.get(VOTER_COOKIE)?.value;
 		const voterId = existing && UUID.test(existing) ? existing : randomUUID();
 		const { roundId, group, songId } = parsed.data;
-		const result = await dj.vote(voterId, roundId, group, songId);
+		const result = await dj.vote(voterId, roundId, group, songId, key);
 		if (result.ok) sharedState.clear();
 		const response = NextResponse.json(result, {
 			status: result.ok ? 200 : STATUS[result.reason],
@@ -96,7 +114,8 @@ export async function POST(request: NextRequest) {
 		if (voterId !== existing) {
 			response.cookies.set(VOTER_COOKIE, voterId, {
 				httpOnly: true,
-				sameSite: "lax",
+				// Only this site's own pages send it.
+				sameSite: "strict",
 				secure: process.env.NODE_ENV === "production",
 				path: "/api/dj",
 				maxAge: 60 * 60 * 24 * 365,

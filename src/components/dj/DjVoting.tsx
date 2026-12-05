@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { visitorOrder } from "@/lib/dj/order";
 import type { DjState } from "@/lib/dj/types";
 import { cn } from "@/lib/utils";
+import { DjTerms } from "./DjTerms";
 import { HowItWorks, HowItWorksCompact } from "./HowItWorks";
 import { RecentWinners } from "./RecentWinners";
 import { RoundHeader } from "./RoundHeader";
@@ -20,8 +21,8 @@ const IDLE_POLL_MS = 60_000;
 const PICKS_KEY = "dj-picks";
 const SEEDS_KEY = "dj-seeds";
 const KEEP_ROUNDS = 20;
-/** How long a group's result stays on screen before the next group slides in. */
-const RESULT_MS = 1400;
+/** After a pick the chosen card lights up for a moment, then the group slides away. */
+const CONFIRM_MS = 180;
 const LEAVE_MS = 260;
 
 /** round id → group index → picked song id */
@@ -102,7 +103,7 @@ function GroupProgress({
 				<span>
 					Grup <span className="font-semibold text-orange-300">{position}</span> / {total}
 				</span>
-				<span>{done} seçim</span>
+				<span>{total - done} grup kaldı</span>
 			</div>
 			<div
 				role="progressbar"
@@ -125,14 +126,27 @@ export function DjVoting() {
 	const [state, setState] = useState<DjState | null>(null);
 	const [failed, setFailed] = useState(false);
 	const [picks, setPicks] = useState<Picks>({});
+	/** The newest picks, for answers that arrive after later picks were made. */
+	const picksRef = useRef<Picks>({});
 	const [seeds, setSeeds] = useState<Seeds>({});
-	/** The group whose result is on screen right after a pick. */
-	const [showing, setShowing] = useState<number | null>(null);
-	const [leaving, setLeaving] = useState(false);
-	const [voting, setVoting] = useState(false);
+	/** The group that was just picked: it stays on screen while it slides away. */
+	const [leavingGroup, setLeavingGroup] = useState<number | null>(null);
+	const [sliding, setSliding] = useState(false);
 	const [preview, setPreview] = useState<string | null>(null);
 	const [announcement, setAnnouncement] = useState("");
 	const latest = useRef<DjState | null>(null);
+	const groupArea = useRef<HTMLDivElement>(null);
+	/** A pick was just made: when the next group is in, bring it into view and focus it. */
+	const movedOn = useRef(false);
+	/** The first pick's answer sets the dj_voter cookie; later picks wait for it. */
+	const firstVote = useRef<Promise<void> | null>(null);
+
+	const savePicks = useCallback((change: (current: Picks) => Picks) => {
+		const next = change(picksRef.current);
+		picksRef.current = next;
+		setPicks(next);
+		store(PICKS_KEY, next);
+	}, []);
 
 	const apply = useCallback((next: DjState) => {
 		const previous = latest.current;
@@ -142,7 +156,8 @@ export function DjVoting() {
 		const previousRound = previous?.round;
 		if (previousRound && next.round?.id !== previousRound.id) {
 			setPreview(null);
-			setShowing(null);
+			setLeavingGroup(null);
+			setSliding(false);
 			const added = next.recent.filter((winner) => winner.round === previousRound.number).length;
 			if (added > 0)
 				toast.success(`Tur #${previousRound.number} bitti: ${added} şarkı listeye eklendi.`);
@@ -167,7 +182,9 @@ export function DjVoting() {
 	const idle = useRef(false);
 
 	useEffect(() => {
-		setPicks(readStored<Picks>(PICKS_KEY));
+		const stored = readStored<Picks>(PICKS_KEY);
+		picksRef.current = stored;
+		setPicks(stored);
 		setSeeds(readStored<Seeds>(SEEDS_KEY));
 		void load();
 		let timer = 0;
@@ -215,79 +232,110 @@ export function DjVoting() {
 	const mine = useMemo(() => (roundId ? (picks[roundId] ?? {}) : {}), [picks, roundId]);
 	const done = round ? round.groups.filter((_, index) => mine[index] !== undefined).length : 0;
 	const nextGroup = order?.groups.find((index) => mine[index] === undefined) ?? null;
-	const currentGroup = showing ?? nextGroup;
+	const currentGroup = leavingGroup ?? nextGroup;
 	const finished = !round || (order !== null && currentGroup === null);
 
 	useEffect(() => {
 		idle.current = finished;
 	}, [finished]);
 
-	const advance = useCallback(() => {
-		setLeaving(true);
-		window.setTimeout(
-			() => {
-				setShowing(null);
-				setLeaving(false);
-				setPreview(null);
-			},
-			prefersReducedMotion() ? 0 : LEAVE_MS,
-		);
-	}, []);
-
-	// After a pick, show the group's result for a moment, then slide in the next group.
+	// Right after a pick: light up the chosen card, slide the group away, bring in the next one.
 	useEffect(() => {
-		if (showing === null || voting) return;
-		const timer = window.setTimeout(advance, RESULT_MS);
-		return () => window.clearTimeout(timer);
-	}, [showing, voting, advance]);
+		if (leavingGroup === null) return;
+		const finish = () => {
+			setLeavingGroup(null);
+			setSliding(false);
+			setPreview(null);
+		};
+		if (prefersReducedMotion()) {
+			finish();
+			return;
+		}
+		const slide = window.setTimeout(() => setSliding(true), CONFIRM_MS);
+		const end = window.setTimeout(finish, CONFIRM_MS + LEAVE_MS);
+		return () => {
+			window.clearTimeout(slide);
+			window.clearTimeout(end);
+		};
+	}, [leavingGroup]);
 
-	async function pick(group: number, songId: string) {
-		if (!round || voting || showing !== null || mine[group] !== undefined) return;
-		const id = round.id;
-		const before = picks;
-		const optimistic: Picks = { ...picks, [id]: { ...mine, [group]: songId } };
-		setVoting(true);
-		setPicks(optimistic);
-		setShowing(group);
-		setState((current) => withPick(current, id, group, songId));
+	// The next group is in: if its top scrolled out of view, bring it back, and move keyboard
+	// focus to its first song (the button that was pressed is gone).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the group on screen changes
+	useEffect(() => {
+		if (!movedOn.current || leavingGroup !== null) return;
+		movedOn.current = false;
+		const area = groupArea.current;
+		if (!area) return;
+		if (area.getBoundingClientRect().top < 0) {
+			area.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+		}
+		area.querySelector<HTMLButtonElement>("button[data-pick]")?.focus({ preventScroll: true });
+	}, [leavingGroup, currentGroup]);
+
+	/** Saves one pick on the server. The page has already moved on; a failure brings the group back. */
+	async function send(id: string, group: number, songId: string, saved: string) {
+		const undo = () =>
+			savePicks((current) => {
+				const { [group]: _undone, ...rest } = current[id] ?? {};
+				return { ...current, [id]: rest };
+			});
+		const earlier = firstVote.current;
+		let settled = () => {};
+		firstVote.current ??= new Promise<void>((resolve) => {
+			settled = resolve;
+		});
+		await earlier;
 
 		try {
 			const response = await fetch("/api/dj/vote", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ roundId: id, group, songId }),
+				// Still sent if the visitor leaves the page right after picking.
+				keepalive: true,
 			});
 			const body = (await response.json().catch(() => ({}))) as {
 				state?: DjState;
 				myVote?: string;
+				reason?: string;
 			};
 
 			if (response.ok) {
-				store(PICKS_KEY, optimistic);
-				setAnnouncement(`Seçimin kaydedildi. ${done + 1} / ${round.groups.length}`);
+				setAnnouncement(saved);
 			} else if (response.status === 409) {
 				// This device already picked in this group (e.g. browser storage was cleared).
-				const fixed: Picks = { ...before, [id]: { ...mine, [group]: body.myVote ?? songId } };
-				setPicks(fixed);
-				store(PICKS_KEY, fixed);
+				const counted = body.myVote ?? songId;
+				savePicks((current) => ({ ...current, [id]: { ...current[id], [group]: counted } }));
+			} else if (body.reason === "network-limit") {
+				// Not counted, and trying again won't help: the visitor carries on with the next group.
+				toast.error("Bu ağdan bu grupta çok fazla seçim yapıldı; bu seçimin sayılmadı.");
 			} else {
-				setPicks(before);
-				setShowing(null);
+				undo();
 				if (response.status === 410) toast.error("Bu oylama bitti.");
-				else if (response.status === 429) toast.error("Çok hızlı! Biraz bekle.");
-				else toast.error("Bir sorun oldu, tekrar dene.");
+				else if (response.status === 429) toast.error("Çok hızlı! Biraz bekleyip tekrar seç.");
+				else toast.error("Seçimin kaydedilemedi, tekrar dene.");
 			}
 
 			if (body.state) apply(body.state);
 			else void load();
 		} catch {
-			setPicks(before);
-			setShowing(null);
-			toast.error("Bir sorun oldu, tekrar dene.");
+			undo();
+			toast.error("Seçimin kaydedilemedi, tekrar dene.");
 			void load();
 		} finally {
-			setVoting(false);
+			settled();
 		}
+	}
+
+	function pick(group: number, songId: string) {
+		if (!round || leavingGroup !== null || mine[group] !== undefined) return;
+		const id = round.id;
+		savePicks((current) => ({ ...current, [id]: { ...current[id], [group]: songId } }));
+		setLeavingGroup(group);
+		movedOn.current = true;
+		setState((current) => withPick(current, id, group, songId));
+		void send(id, group, songId, `Seçimin kaydedildi. ${done + 1} / ${round.groups.length}`);
 	}
 
 	let content: React.ReactNode;
@@ -297,7 +345,7 @@ export function DjVoting() {
 				<button
 					type="button"
 					onClick={() => void load()}
-					className="min-h-11 rounded-md border border-orange-300/40 px-4 text-orange-300 hover:bg-orange-300/10"
+					className="min-h-11 cursor-pointer rounded-md border border-orange-300/40 px-4 text-orange-300 hover:bg-orange-300/10"
 				>
 					Tekrar dene
 				</button>
@@ -308,22 +356,19 @@ export function DjVoting() {
 	} else if (round && !order) {
 		content = <Skeleton />;
 	} else if (round && order && currentGroup === null) {
-		content = <RoundSummary round={round} picks={mine} />;
+		content = <RoundSummary round={round} picks={mine} playlistUrl={state.playlistUrl} />;
 	} else if (round && order && currentGroup !== null) {
 		const group = round.groups[currentGroup];
 		const positions = order.songs[currentGroup] ?? [];
-		const showResults = showing === currentGroup;
 		content = group ? (
-			<>
+			<div ref={groupArea} className="scroll-mt-24">
 				<GroupProgress
 					position={order.groups.indexOf(currentGroup) + 1}
 					done={done}
 					total={round.groups.length}
 				/>
 				<div className="mb-3 flex items-center justify-between gap-4">
-					<p className="text-sm text-zinc-400" aria-live="polite">
-						{showResults ? "Seçimin kaydedildi." : `${group.songs.length} şarkıdan birini seç.`}
-					</p>
+					<p className="text-sm text-zinc-400">{group.songs.length} şarkıdan birini seç.</p>
 					{/* Spotify's guidelines: its metadata comes with the full white logo, at least 70 px wide. */}
 					<Image
 						src="/images/spotify-logo-white.svg"
@@ -338,7 +383,7 @@ export function DjVoting() {
 					key={`${round.id}:${currentGroup}`}
 					className={cn(
 						"grid grid-cols-1 gap-3",
-						leaving && "animate-dj-out motion-reduce:animate-none",
+						sliding && "animate-dj-out motion-reduce:animate-none",
 					)}
 				>
 					{positions.map((position, index) => {
@@ -348,31 +393,27 @@ export function DjVoting() {
 							<SongCard
 								key={song.id}
 								song={song}
-								count={group.counts[song.id] ?? 0}
-								groupTotal={group.total}
-								showResults={showResults}
 								selected={mine[currentGroup] === song.id}
-								disabled={voting}
+								disabled={leavingGroup !== null}
 								previewOpen={preview === song.id}
-								delayMs={index * 70}
-								onPick={() => void pick(currentGroup, song.id)}
+								delayMs={index * 60}
+								onPick={() => pick(currentGroup, song.id)}
 								onTogglePreview={() => setPreview((open) => (open === song.id ? null : song.id))}
 							/>
 						);
 					})}
 				</ul>
-				{showResults && !voting && (
-					<div className="mt-4 flex justify-end">
-						<button
-							type="button"
-							onClick={advance}
-							className="animate-dj-in cursor-pointer rounded-full border border-orange-300/60 bg-black/60 px-4 py-2 text-sm font-semibold text-orange-300 transition-colors hover:bg-orange-300 hover:text-zinc-950 motion-reduce:animate-none"
-						>
-							{done >= round.groups.length ? "Özeti gör →" : "Sonraki grup →"}
-						</button>
-					</div>
-				)}
-			</>
+				<p className="mt-3 text-xs text-zinc-500">
+					Seçim yaparak{" "}
+					<a
+						href="#dj-kosullar"
+						className="underline underline-offset-2 hover:text-orange-300 focus-visible:outline-2 focus-visible:outline-orange-300"
+					>
+						koşulları
+					</a>{" "}
+					kabul etmiş olursun.
+				</p>
+			</div>
 		) : null;
 	} else if (state.status === "closed") {
 		content = <Message title="Şu an açık oylama yok.">Yeni tur açılınca burada görünecek.</Message>;
@@ -395,6 +436,7 @@ export function DjVoting() {
 				<div className="mt-8 lg:hidden">
 					<RecentWinners recent={state?.recent ?? []} playlistUrl={state?.playlistUrl ?? null} />
 				</div>
+				<DjTerms />
 			</div>
 
 			<aside className="hidden space-y-6 lg:sticky lg:top-24 lg:block">

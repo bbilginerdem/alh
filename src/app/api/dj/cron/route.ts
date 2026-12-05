@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { safeEqual } from "@/lib/dj/auth";
 import { djConfig } from "@/lib/dj/config";
-import { getDj, safeEqual } from "@/lib/dj/server";
+import { getDj } from "@/lib/dj/server";
 
 export const dynamic = "force-dynamic";
 

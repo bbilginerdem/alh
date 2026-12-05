@@ -40,6 +40,23 @@ describe("isCrossSite", () => {
 		expect(isCrossSite(headers({ "sec-fetch-site": "same-origin" }), host)).toBe(false);
 		expect(isCrossSite(headers({ origin: "https://www.ankaralindyhop.org" }), host)).toBe(false);
 		expect(isCrossSite(headers({}), host)).toBe(false);
+		// The address the browser used counts, not the name the server knows itself by.
+		expect(
+			isCrossSite(
+				headers({ host: "127.0.0.1:3100", origin: "http://127.0.0.1:3100" }),
+				"localhost:3100",
+			),
+		).toBe(false);
+		expect(
+			isCrossSite(
+				headers({ host: "127.0.0.1:3100", origin: "http://localhost:3100" }),
+				"localhost:3100",
+			),
+		).toBe(true);
+		// The site's own form, posted from a page that hides its address as a referrer.
+		expect(isCrossSite(headers({ "sec-fetch-site": "same-origin", origin: "null" }), host)).toBe(
+			false,
+		);
 	});
 
 	it("turns away requests another website made the browser send", () => {
@@ -47,6 +64,15 @@ describe("isCrossSite", () => {
 		expect(isCrossSite(headers({ "sec-fetch-site": "same-site" }), host)).toBe(true);
 		expect(isCrossSite(headers({ origin: "https://evil.example" }), host)).toBe(true);
 		expect(isCrossSite(headers({ origin: "null" }), host)).toBe(true);
+		expect(isCrossSite(headers({ "sec-fetch-site": "cross-site", origin: "null" }), host)).toBe(
+			true,
+		);
+		expect(
+			isCrossSite(
+				headers({ "sec-fetch-site": "same-origin", origin: "https://evil.example" }),
+				host,
+			),
+		).toBe(true);
 	});
 });
 
