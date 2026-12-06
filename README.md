@@ -112,7 +112,7 @@ Yeni bir blog yazısı eklemek için:
 Ziyaretçiler birlikte bir Spotify çalma listesi oluşturur. Bir tur başlatıldığında kaynak listenizden 80 şarkı çekilir ve 20 dörtlü gruba ayrılır; ziyaretçi grupları tek tek görür ve her grupta bir şarkı seçer (her seçim anında kaydedilir). Turları yalnızca siz açıp kapatırsınız: `/api/dj/admin` sayfasına `DJ_ADMIN_TOKEN` ile giriş yapın (anahtar adres çubuğuna yazılmaz; forma girilir ve oturum 12 saat açık kalır). **Turu başlat** ile açılan tur, **Turu şimdi bitir**'e basana kadar (bir gün de, iki hafta da) açık kalır; bitirince her grubun kazananı grup sırasıyla hedef çalma listesine eklenir. Kartlarda her şarkının BPM'i görünür.
 
 1. [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)'da Premium hesabınızla bir uygulama oluşturun. **Web API**'yi seçin ve şu yönlendirme adreslerini ekleyin: `https://www.ankaralindyhop.org/api/dj/spotify/callback` ve `http://127.0.0.1:3000/api/dj/spotify/callback`.
-2. `.env.example` içindeki DJ değişkenlerini (`SPOTIFY_*`, `DJ_ADMIN_TOKEN`, `CRON_SECRET`) Vercel'e ve `.env` dosyanıza ekleyin.
+2. `.env.example` içindeki DJ değişkenlerini (`SPOTIFY_*`, `DJ_ADMIN_TOKEN`) Vercel'e ve `.env` dosyanıza ekleyin.
 3. Yayına aldıktan sonra `/api/dj/admin` sayfasına giriş yapıp **Spotify hesabını bağla** bağlantısını bir kez açın ve izin verin.
 
 BPM tablosu (`src/data/dj-bpm.json`) chosic CSV dışa aktarımlarından üretilir: `pnpm dj:bpm "<chosic klasörü>"`. 100'ün altındaki swing tempoları ikiyle çarpılır; adında "blues" geçen dosyalardaki tempolar olduğu gibi kalır.

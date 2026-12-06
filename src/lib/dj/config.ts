@@ -16,7 +16,6 @@ export interface DjConfig {
 	upstash: { url: string; token: string } | null;
 	spotify: SpotifyConfig | null;
 	adminToken: string | null;
-	cronSecret: string | null;
 	production: boolean;
 }
 
@@ -46,7 +45,6 @@ export function djConfig(env: NodeJS.ProcessEnv = process.env): DjConfig {
 				? { clientId, clientSecret, sourcePlaylistId, targetPlaylistId }
 				: null,
 		adminToken: value("DJ_ADMIN_TOKEN"),
-		cronSecret: value("CRON_SECRET"),
 		production: env.NODE_ENV === "production",
 	};
 }
