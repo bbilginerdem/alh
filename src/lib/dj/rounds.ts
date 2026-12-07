@@ -413,6 +413,17 @@ export function createDj(deps: DjDeps) {
 			await settle();
 			return { closed: round.number, winners, added, spotifyError, state: await readState() };
 		},
+
+		/**
+		 * Owner tool (/api/dj/admin): empties "Son eklenenler" on the page. Only that list: the
+		 * winners stay on the Spotify playlist (and in its queue if not sent yet) and are still never
+		 * drawn again.
+		 */
+		async clearRecent(): Promise<{ cleared: number; state: DjState }> {
+			const cleared = await store.llen(DJ_KEYS.history);
+			if (cleared > 0) await store.del(DJ_KEYS.history);
+			return { cleared, state: await readState() };
+		},
 	};
 }
 

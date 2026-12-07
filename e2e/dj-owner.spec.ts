@@ -145,6 +145,15 @@ test("the owner ends the round and signs out", async ({ page }) => {
 	await page.getByRole("button", { name: "Turu şimdi bitir" }).click();
 	await expect(page.getByRole("heading", { name: /Tur #\d+ bitti/ })).toBeVisible();
 
+	// The round had picks, so its winners are listed under "Son eklenenler"; the owner empties it.
+	const before = (await (await page.request.get("/api/dj/round")).json()) as { recent: unknown[] };
+	expect(before.recent.length).toBeGreaterThan(0);
+	await page.getByRole("button", { name: "Son eklenenleri sıfırla" }).click();
+	await expect(page.getByText("“Son eklenenler” sıfırlandı ✓")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Son eklenenleri sıfırla" })).toHaveCount(0);
+	const after = (await (await page.request.get("/api/dj/round")).json()) as { recent: unknown[] };
+	expect(after.recent).toEqual([]);
+
 	await page.getByRole("button", { name: "Çıkış yap" }).click();
 	await expect(page.getByLabel("Yönetim anahtarı")).toBeVisible();
 	expect((await page.request.post(ADMIN, { form: { action: "start" } })).status()).toBe(401);

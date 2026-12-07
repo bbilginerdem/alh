@@ -83,7 +83,11 @@ const signedIn = (request: NextRequest) =>
 const HEADING = `<h1 style="font-size:1.25rem">Şarkını Seç · Yönetim</h1>`;
 const BUTTON_STYLE = "font-size:1rem;padding:.6rem 1rem;cursor:pointer";
 
-function button(action: "start" | "close" | "logout", label: string, confirmText?: string) {
+function button(
+	action: "start" | "close" | "clear-recent" | "logout",
+	label: string,
+	confirmText?: string,
+) {
 	return (
 		`<form method="post" data-once${confirmText ? ` data-confirm="${escapeHtml(confirmText)}"` : ""} style="display:inline-block;margin:.25rem .5rem .25rem 0">` +
 		`<input type="hidden" name="action" value="${action}">` +
@@ -164,6 +168,24 @@ function startError(error: unknown): string {
 	return `Spotify çalma listesi okunamadı. <small>(${escapeHtml(message)})</small>`;
 }
 
+/** What the public page lists under "Son eklenenler", with a button to empty it. */
+function recentSection(state: DjState) {
+	const heading = `<h2 style="font-size:1.1rem">Son eklenenler</h2>`;
+	if (state.recent.length === 0) {
+		return `${heading}<p style="color:#555">Liste boş; sayfada “Henüz şarkı eklenmedi.” yazıyor.</p>`;
+	}
+	return (
+		heading +
+		`<p>Sayfada ${state.recent.length} şarkı görünüyor.</p>` +
+		button(
+			"clear-recent",
+			"Son eklenenleri sıfırla",
+			"“Son eklenenler” listesi boşaltılsın mı? Şarkılar Spotify çalma listesinde kalır.",
+		) +
+		`<p style="color:#555">Yalnızca sayfadaki “Son eklenenler” kutusu boşalır. Şarkılar Spotify çalma listesinde kalır ve kazanmış şarkılar yine tekrar çekilmez. Sonraki turun kazananları listede yeniden görünür.</p>`
+	);
+}
+
 /** The state of voting, with the button that fits it. */
 function overview(state: DjState) {
 	const round = state.round;
@@ -171,7 +193,8 @@ function overview(state: DjState) {
 		return (
 			"<p>Şu an açık tur yok; sayfa ziyaretçilere “açık oylama yok” diyor.</p>" +
 			button("start", "Turu başlat") +
-			`<p style="color:#555">80 yeni şarkı çekilir ve 20 dörtlü gruba ayrılır. Tur siz bitirene kadar açık kalır; bitirince her grubun kazananı listeye eklenir.</p>`
+			`<p style="color:#555">80 yeni şarkı çekilir ve 20 dörtlü gruba ayrılır. Tur siz bitirene kadar açık kalır; bitirince her grubun kazananı listeye eklenir.</p>` +
+			recentSection(state)
 		);
 	}
 	// One line per group; the current leader is bold.
@@ -203,7 +226,8 @@ function overview(state: DjState) {
 			"Turu şimdi bitir",
 			"Tur şimdi bitsin mi? En çok oy alan şarkı listeye eklenir.",
 		) +
-		`<p style="color:#555">Bitirince her grubun kazananı, grup sırasıyla hedef çalma listesine eklenir. Oy almayan gruplar atlanır. Yeni tur, siz başlatana kadar açılmaz.</p>`
+		`<p style="color:#555">Bitirince her grubun kazananı, grup sırasıyla hedef çalma listesine eklenir. Oy almayan gruplar atlanır. Yeni tur, siz başlatana kadar açılmaz.</p>` +
+		recentSection(state)
 	);
 }
 
@@ -264,7 +288,7 @@ export async function POST(request: NextRequest) {
 
 	const dj = getDj();
 	if (!dj) return notSetUp();
-	// Starting or ending a round changes what every visitor sees.
+	// Starting or ending a round, or emptying "Son eklenenler", changes what every visitor sees.
 	sharedState.clear();
 
 	if (action === "start") {
@@ -330,6 +354,17 @@ export async function POST(request: NextRequest) {
 				overview(result.state) +
 				signOut(),
 		);
+	}
+
+	if (action === "clear-recent") {
+		const result = await dj.clearRecent();
+		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
+		console.info("[dj] clear-recent", JSON.stringify({ cleared: result.cleared }));
+		const note =
+			result.cleared > 0
+				? `“Son eklenenler” sıfırlandı ✓ <small>(sayfadan ${result.cleared} şarkı kalktı; Spotify çalma listesi değişmedi)</small>`
+				: "“Son eklenenler” zaten boştu.";
+		return page(`${HEADING}<p><b>${note}</b></p>${overview(result.state)}${signOut()}`);
 	}
 
 	return page(`${HEADING}<p>Bilinmeyen işlem.</p>${signOut()}`, 400);

@@ -177,6 +177,31 @@ describe("rounds", () => {
 		expect(addTracks).not.toHaveBeenCalled();
 	});
 
+	it("the owner can empty 'Son eklenenler' without touching the playlist or the drawn songs", async () => {
+		const { dj, store, addTracks } = setup();
+		const round = await openRound(dj);
+		const [a] = ids(round, 0);
+		await dj.vote("d1", round.id, 0, a);
+		await dj.closeNow();
+		expect((await dj.getState()).recent).toHaveLength(1);
+
+		const result = await dj.clearRecent();
+		expect(result.cleared).toBe(1);
+		expect(result.state.recent).toEqual([]);
+		expect((await dj.getState()).recent).toEqual([]);
+		// The winner is still on the playlist and still never drawn again.
+		expect(addTracks).toHaveBeenCalledWith([a]);
+		expect(await store.smembers(DJ_KEYS.played)).toContain(a);
+		expect((await dj.clearRecent()).cleared).toBe(0);
+
+		// The next round's winners show up again.
+		const next = await openRound(dj);
+		const [b] = ids(next, 2);
+		await dj.vote("d1", next.id, 2, b);
+		await dj.closeNow();
+		expect((await dj.getState()).recent.map((winner) => winner.round)).toEqual([2]);
+	});
+
 	it("keeps failed Spotify adds queued, in order, and retries them", async () => {
 		let fail = true;
 		const { dj, store, addTracks } = setup({
