@@ -68,11 +68,11 @@ pnpm dj:bpm "C:/Users/<you>/OneDrive/Documents/djing/chosic"
    - `http://127.0.0.1:3000/api/dj/spotify/callback` (for local testing; Spotify rejects `localhost`)
 2. Add these environment variables to Vercel (Production) and to your local `.env`. Never commit them.
 
-   | Variable                                     | Value                                                   |
-   | -------------------------------------------- | ------------------------------------------------------- |
-   | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | From the dashboard                                      |
-   | `SPOTIFY_SOURCE_PLAYLIST_ID`                 | ID of the playlist songs are drawn from                 |
-   | `SPOTIFY_TARGET_PLAYLIST_ID`                 | ID of the playlist winners go to                        |
+   | Variable                                     | Value                                                               |
+   | -------------------------------------------- | ------------------------------------------------------------------- |
+   | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | From the dashboard                                                  |
+   | `SPOTIFY_SOURCE_PLAYLIST_ID`                 | ID of the playlist songs are drawn from                             |
+   | `SPOTIFY_TARGET_PLAYLIST_ID`                 | ID of the playlist winners go to                                    |
    | `DJ_ADMIN_TOKEN`                             | A long random string (24+ characters): the owner page's sign-in key |
 
    For the playlists, paste the share link (Share → Copy link to playlist) or just the ID; both work.
@@ -117,7 +117,7 @@ Keep it in step with `/gizlilik-politikasi` and with what the code does. It is p
 | `dj:round:current` / `:last` / `:seq`                       | The open round's ID / the last round's ID / round counter                |
 | `dj:round:{id}`                                             | Number, the 20 groups of songs (JSON), status, start time, winners       |
 | `dj:round:{id}:votes` / `:voters` / `:reached` / `:tickets` | `group:song` → picks, `device:group` → song, tie-break order, pick order |
-| `dj:round:{id}:networks`                                    | `network:group` → picks from that network; deleted when the round ends    |
+| `dj:round:{id}:networks`                                    | `network:group` → picks from that network; deleted when the round ends   |
 | `dj:played`                                                 | Songs that already won                                                   |
 | `dj:pending`                                                | Winners waiting to be added to Spotify                                   |
 | `dj:history`                                                | The last 20 winners (round, title, artist)                               |
@@ -137,12 +137,12 @@ Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development 
 
 ## API
 
-| Route                                            | Does                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/dj/round`                              | State: status, round with groups, counts and start time, the last 10 winners, the playlist link                                                                                                                                                                                        |
-| `POST /api/dj/vote` `{roundId, group, songId}`   | 200 with the new state. 409 if this device already picked in this group (includes `myVote`), 410 when the round has ended, 403 from another site, 415 if not JSON, 413 if over 512 bytes, 429 if rate limited or the network's cap for the group is reached (`reason: "network-limit"`)                                                                                                 |
-| `GET`/`POST /api/dj/admin` | Owner page. Signed out: a sign-in form for `DJ_ADMIN_TOKEN`. Signed in: the connected Spotify account and playlist owners, each group's picks (leader in bold), with **Turu başlat** or **Turu şimdi bitir** (ends now: every group's winner goes to Spotify), **Son eklenenleri sıfırla** (empties `dj:history`, so the page's "Son eklenenler" box is blank until the next round ends; the playlist, the Spotify queue and `dj:played` are untouched), and **Çıkış yap**. Buttons POST, disable themselves after one click, and ending or emptying asks for confirmation. |
-| `GET /api/dj/spotify/login`, `/callback` | Connects the owner's Spotify account; `login` needs the owner's sign-in cookie |
+| Route                                          | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/dj/round`                            | State: status, round with groups, counts and start time, the last 10 winners, the playlist link                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `POST /api/dj/vote` `{roundId, group, songId}` | 200 with the new state. 409 if this device already picked in this group (includes `myVote`), 410 when the round has ended, 403 from another site, 415 if not JSON, 413 if over 512 bytes, 429 if rate limited or the network's cap for the group is reached (`reason: "network-limit"`)                                                                                                                                                                                                                                                                                     |
+| `GET`/`POST /api/dj/admin`                     | Owner page. Signed out: a sign-in form for `DJ_ADMIN_TOKEN`. Signed in: the connected Spotify account and playlist owners, each group's picks (leader in bold), with **Turu başlat** or **Turu şimdi bitir** (ends now: every group's winner goes to Spotify), **Son eklenenleri sıfırla** (empties `dj:history`, so the page's "Son eklenenler" box is blank until the next round ends; the playlist, the Spotify queue and `dj:played` are untouched), and **Çıkış yap**. Buttons POST, disable themselves after one click, and ending or emptying asks for confirmation. |
+| `GET /api/dj/spotify/login`, `/callback`       | Connects the owner's Spotify account; `login` needs the owner's sign-in cookie                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Code
 

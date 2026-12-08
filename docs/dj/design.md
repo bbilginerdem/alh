@@ -59,14 +59,14 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 
 ## The song card
 
-| Part        | Content                                                                                                                                                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Card body   | One button that lies under the whole top of the card: tapping anywhere on the cover, title, meta or "Seç" picks the song. Only ▶ and the Spotify link sit above it |
-| Cover `[▣]` | 56 px album image from Spotify, unaltered, 4 px corners; a gray music icon when there is none                                                                                                       |
-| Meta        | BPM badge (when known) · artist · duration                                                                                                                                                          |
-| `(Seç)`     | Small pill: black with an orange border; it fills orange on hover. After the pick it reads "✓ Seçtin". On phones it sits bottom right, next to the Spotify link, so the title gets the full width |
+| Part        | Content                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card body   | One button that lies under the whole top of the card: tapping anywhere on the cover, title, meta or "Seç" picks the song. Only ▶ and the Spotify link sit above it                                                                                                                                                                                                                                                                           |
+| Cover `[▣]` | 56 px album image from Spotify, unaltered, 4 px corners; a gray music icon when there is none                                                                                                                                                                                                                                                                                                                                                |
+| Meta        | BPM badge (when known) · artist · duration                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `(Seç)`     | Small pill: black with an orange border; it fills orange on hover. After the pick it reads "✓ Seçtin". On phones it sits bottom right, next to the Spotify link, so the title gets the full width                                                                                                                                                                                                                                            |
 | `[▶]`       | One tap: loads Spotify's compact player under the card and starts the song. The button shows a spinner while loading, an orange stop square while playing, and ✕ otherwise; pressing it again closes the player. Everyone hears 30 seconds: past 0:30 the page pauses it and shows "30 saniyelik önizleme bitti."; playing again starts over. If the browser won't start sound from the page: "Başlamadıysa oynatıcıdaki ▶ düğmesine dokun." |
-| Footer      | "SPOTIFY'DA DİNLE ↗" link to the track |
+| Footer      | "SPOTIFY'DA DİNLE ↗" link to the track                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 If an ad or tracker blocker stops Spotify (Privacy Badger does by default), the blocker's own "allow" box shows where the player goes, with _Tarayıcındaki bir eklenti Spotify oynatıcısını engelliyor. Spotify'a izin verirsen önizleme açılır._ Allowing Spotify opens the 30-second player. With no allow box, the card says _Önizleme açılamadı. Bir reklam ya da izleyici engelleyici Spotify'ı engelliyor olabilir._
 
@@ -93,16 +93,16 @@ Under the cards: _Seçim yaparak koşulları kabul etmiş olursun._ (links to th
 
 ## States
 
-| State                             | What the visitor sees                                                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------- |
+| State                             | What the visitor sees                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
 | Choosing                          | "Grup n / 20", "m grup kaldı", the progress bar, "4 şarkıdan birini seç." and the 4 cards |
-| Just picked                       | The picked card lit for a moment, then the next group                                  |
-| All groups done                   | The summary: "Bitti! 20 seçimin kaydedildi." and every group's pick and leader        |
-| The round ends with the page open | Toast: "Tur #12 bitti: 18 şarkı listeye eklendi." Then the no-round message           |
-| No round running                  | "Şu an açık oylama yok. Yeni tur açılınca burada görünecek."                          |
-| Not set up yet                    | "Oylama yakında açılıyor."                                                            |
-| Errors                            | Toasts: "Bu oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene." |
-| Loading                           | 4 gray placeholder cards                                                              |
+| Just picked                       | The picked card lit for a moment, then the next group                                     |
+| All groups done                   | The summary: "Bitti! 20 seçimin kaydedildi." and every group's pick and leader            |
+| The round ends with the page open | Toast: "Tur #12 bitti: 18 şarkı listeye eklendi." Then the no-round message               |
+| No round running                  | "Şu an açık oylama yok. Yeni tur açılınca burada görünecek."                              |
+| Not set up yet                    | "Oylama yakında açılıyor."                                                                |
+| Errors                            | Toasts: "Bu oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene."     |
+| Loading                           | 4 gray placeholder cards                                                                  |
 
 ## Behavior
 

@@ -18,8 +18,22 @@ test("declining hides the banner, keeps analytics off and is remembered", async 
 	expect(consentCookie?.value).toBe("declined");
 
 	await page.reload();
-	await page.waitForLoadState("networkidle");
 	await expect(banner(page)).toBeHidden();
+
+	// Not "networkidle": under `next start` the ISR /etkinlikler prefetch carries
+	// stale-while-revalidate, and Chrome's background revalidation never counts as finished.
+	// Reopening the panel instead proves the page hydrated and read the remembered choice,
+	// which is the same state that decides whether analytics loads. Retried, as a click
+	// that lands before hydration does nothing.
+	await expect(async () => {
+		await page.getByRole("button", { name: "Çerez Tercihleri" }).click();
+		await expect(banner(page)).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	await expect(page.getByRole("switch", { name: "Anonim ziyaret istatistikleri" })).toHaveAttribute(
+		"aria-checked",
+		"false",
+	);
+	await expect(page.locator('script[src*="/_vercel/insights"]')).toHaveCount(0);
 	expect(analyticsRequests).toEqual([]);
 });
 

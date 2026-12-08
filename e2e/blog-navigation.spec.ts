@@ -23,14 +23,21 @@ test("sort dropdown reorders the blog list", async ({ page }) => {
 
 	const sort = page.getByLabel("Sıralama");
 	const firstTitle = page.locator("main li a[href^='/blog/'] h2").first();
+	// While the page hydrates, the prerendered filter bar (the Suspense fallback) and the
+	// client one can both be in the page for a moment, so read every sort control at once.
+	const sortValues = () =>
+		sort.evaluateAll((selects) => selects.map((select) => (select as HTMLSelectElement).value));
 
-	await expect(sort).toHaveValue("newest");
+	await expect.poll(sortValues).toEqual(["newest"]);
 	const newestFirst = (await firstTitle.textContent()) ?? "";
 
-	await sort.selectOption("oldest");
-	await expect(firstTitle).not.toHaveText(newestFirst);
+	// A pick made before hydration is lost, so pick again until the list reorders.
+	await expect(async () => {
+		await sort.selectOption("oldest", { timeout: 1000 });
+		await expect(firstTitle).not.toHaveText(newestFirst, { timeout: 1000 });
+	}).toPass();
 	await expect(page).toHaveURL(/\/blog$/);
 
 	await page.goto("/blog?sort=oldest");
-	await expect(sort).toHaveValue("oldest");
+	await expect.poll(sortValues).toEqual(["oldest"]);
 });
