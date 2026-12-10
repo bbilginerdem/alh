@@ -17,6 +17,7 @@ export interface DanceEvent {
 	location: string;
 	description: string;
 	imageUrl?: string;
+	linkUrl?: string;
 	performer?: string;
 	offers?: DanceEventOffer;
 	url?: string;

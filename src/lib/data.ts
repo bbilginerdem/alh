@@ -324,6 +324,7 @@ export const events: DanceEvent[] = [
 		location: "Raymar Otel",
 		description: "2027 karşılayacağımız bu partiye herkesi bekleriz.",
 		imageUrl: "/images/events/yilbasi-2026.jpeg",
+		linkUrl: "https://www.instagram.com/reel/DgqAGrYMlam/",
 	},
 	{
 		id: "event-11",
@@ -333,6 +334,7 @@ export const events: DanceEvent[] = [
 		description:
 			"Siz şimdiden dolapları karıştırmaya ve kostümleri planlamaya başlayın, görüşmek üzeree!👻",
 		imageUrl: "/images/events/halloween-2026.webp",
+		linkUrl: "https://www.instagram.com/reel/DerRXa6sWbh/",
 	},
 	{
 		id: "event-10",
@@ -351,6 +353,7 @@ export const events: DanceEvent[] = [
 		description:
 			"Swing müziğin en güzel örneklerini plaklardan dinleyeceğimiz, dans edip eğleneceğimiz bir gece sizi bekliyor! 🎶💃",
 		imageUrl: "/images/events/maskeli-balo-2026.webp",
+		linkUrl: "https://www.instagram.com/p/DVrGXsJDOye/",
 	},
 	{
 		id: "event-8",
@@ -360,6 +363,7 @@ export const events: DanceEvent[] = [
 		description:
 			"Cadılar Bayramı partimize davetlisiniz!🎃👻 1 Kasım Cumartesi günü @dukesswingband eşliğinde unutulmaz bir gece için kostümlerinizi hazırlayın🙌",
 		imageUrl: "/images/events/halloween-2025.webp",
+		linkUrl: "https://www.instagram.com/p/DPwUKtBDC4f/",
 	},
 	{
 		id: "event-7",
@@ -369,6 +373,7 @@ export const events: DanceEvent[] = [
 		description:
 			"Yazın en serin etkinliğine davetlisiniz! 💦☀️ 15 Ağustos Cuma akşamı ODTÜ Vişnelik Tesisleri'nde havuz kenarında, ay ışığı altında Lindy Hop dansıyla coşuyoruz 💫 Müzikler DJ Alligator & DJ Bilgin'den, dans pistimiz ise yıldızların altında!",
 		imageUrl: "/images/events/visnelik-2024.webp",
+		linkUrl: "https://www.instagram.com/p/DNNaHHDoyzf/",
 	},
 	{
 		id: "event-6",
@@ -378,6 +383,7 @@ export const events: DanceEvent[] = [
 		description:
 			"Yazın ışıltısını dansla kutluyoruz!✨💃 3 Ağustos Pazar akşamı, Rabarba Teras'ta yıldızların altında buluşuyoruz.",
 		imageUrl: "/images/events/rabarba-2025.webp",
+		linkUrl: "https://www.instagram.com/p/DMsBYmtIP_S/",
 	},
 	{
 		id: "event-3",
@@ -387,6 +393,7 @@ export const events: DanceEvent[] = [
 		description:
 			"Sevgili ALH ailesi, 7 Haziran Cuma günü Dj Battle ve SARI temalı partimiz ile karşınızdayız 💛🥳 🎶",
 		imageUrl: "/images/events/sari-2024.webp",
+		linkUrl: "https://www.instagram.com/p/C-GIviwIlMv/",
 	},
 	{
 		id: "event-2",
@@ -396,6 +403,7 @@ export const events: DanceEvent[] = [
 		description:
 			"Ve Halloween Party zamanı🥳🥳 @dukesswingband eşliğinde harika bir partiye davetlisiniz😍 3 Kasım Cuma günü her zaman olduğu gibi yine @rasacaferestaurant ‘ta görüşmek üzere, kostümlerinizi hazırlamayı unutmayın🙌",
 		imageUrl: "/images/events/halloween-2023.webp",
+		linkUrl: "https://www.instagram.com/p/Cy0K3jpIRMK/",
 	},
 	{
 		id: "event-1",
