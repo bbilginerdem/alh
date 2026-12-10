@@ -318,12 +318,24 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 			key={event.id}
 			className={`${
 				isPast ? "past-event-item" : "future-event-item"
-			} group relative flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/5 shadow-sm backdrop-blur-md transition-all duration-500 hover:border-orange-300/30 hover:bg-white/10 hover:shadow-2xl hover:shadow-orange-300/10 md:flex-row`}
+			} group relative flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/5 shadow-sm backdrop-blur-md transition-all duration-500 hover:border-orange-300/30 hover:bg-white/10 hover:shadow-2xl hover:shadow-orange-300/10 md:flex-row${
+				event.linkUrl ? " cursor-pointer" : ""
+			}`}
 		>
 			{isNewContent(event.date) && !event.id.startsWith("weekly-") && (
 				<div className="absolute top-4 right-4 z-10">
 					<NewBadge />
 				</div>
+			)}
+
+			{event.linkUrl && (
+				<a
+					href={event.linkUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-label={`${event.title} Instagram gönderisi`}
+					className="absolute inset-0 z-10 rounded-lg focus-visible:ring-2 focus-visible:ring-orange-400/50 focus-visible:outline-hidden"
+				/>
 			)}
 
 			{event.imageUrl && (

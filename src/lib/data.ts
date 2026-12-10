@@ -319,7 +319,7 @@ export const posts: BlogMetadata[] = [
 export const events: DanceEvent[] = [
 	{
 		id: "event-12",
-		title: "Halloween 2026",
+		title: "Yılbaşı 2026",
 		date: "2026-12-25T20:00:00",
 		location: "Raymar Otel",
 		description: "2027 karşılayacağımız bu partiye herkesi bekleriz.",
