@@ -85,11 +85,16 @@
 
 .nav-hover-btn {
 	position: relative;
-	margin-inline-start: 2.5rem;
 	font-family: var(--font-inter), sans-serif;
-	font-size: 0.9rem;
-	color: #fdba74;
+	font-size: 0.95rem;
+	font-weight: 500;
+	color: #fafafa;
 	cursor: pointer;
+	transition: color 0.2s ease;
+}
+
+.nav-hover-btn:hover {
+	color: #fdba74;
 }
 
 .nav-hover-btn::after {

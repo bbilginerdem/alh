@@ -190,7 +190,7 @@ const NavBar = () => {
 							</span>
 						</button>
 
-						<div className="hidden md:flex md:items-center md:gap-3">
+						<div className="hidden rounded-full border border-white/10 bg-zinc-950/60 px-6 py-3 backdrop-blur-md md:flex md:items-center md:gap-5">
 							{navItems.map((item: string) => {
 								const showBadge =
 									(item === "etkinlikler" && hasNewEvent) || (item === "blog" && hasNewBlog);
@@ -199,7 +199,7 @@ const NavBar = () => {
 									<Link
 										key={item}
 										href={`/${navbarDirection(item).toLowerCase()}`}
-										className="nav-hover-btn relative text-sm font-medium transition-colors hover:text-orange-300"
+										className="nav-hover-btn"
 									>
 										{item}
 										{showBadge && <NewBadgeCircle />}
