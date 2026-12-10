@@ -232,6 +232,42 @@ test("when a blocker stops Spotify, its allow box shows, and allowing opens the 
 	await expect(page.getByText("30 saniyelik önizleme bitti.")).toBeVisible();
 });
 
+test("'Müzik çalmıyor mu?' brings a missed allow box back, and says when music is ready", async ({
+	page,
+}) => {
+	await mockRound(page, openState());
+	let spotifyAllowed = false;
+	await page.route("**/embed/iframe-api/v1", (route) =>
+		spotifyAllowed
+			? route.fulfill({ body: FAKE_IFRAME_API, contentType: "application/javascript" })
+			: route.abort("blockedbyclient"),
+	);
+	await page.route("**/embed/track/**", (route) =>
+		route.fulfill({ body: "<html></html>", contentType: "text/html" }),
+	);
+	await page.addInitScript(FAKE_PRIVACY_BADGER);
+	await page.goto("/calma-listesi-olustur");
+
+	const help = page.getByRole("button", { name: "Müzik çalmıyor mu?" });
+	const box = page.getByText("Privacy Badger has replaced this Spotify Player widget");
+	await help.click();
+	await expect(box).toBeVisible();
+
+	// Closed without allowing, it can be asked for again.
+	await help.click();
+	await expect(box).toHaveCount(0);
+	await help.click();
+	await expect(box).toBeVisible();
+
+	spotifyAllowed = true;
+	await page.evaluate(() =>
+		(window as unknown as { __badger: { allow: () => void } }).__badger.allow(),
+	);
+	await expect(page.getByText(/^Müzik hazır/)).toBeVisible();
+	await expect(page.locator("#dj-music-help")).toBeHidden();
+	await expect(page.locator("iframe")).toHaveCount(0);
+});
+
 test("when Spotify stays blocked with no allow box, it says so and shows no player", async ({
 	page,
 }) => {

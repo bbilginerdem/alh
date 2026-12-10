@@ -17,7 +17,7 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 ┌──────────────────────────────────────────────────┬────────────────────────┐
 │  Şarkını Seç                                     │  Nasıl çalışır?        │
 │  Ziyaretçilerin oylarıyla büyüyen bir … deneyi.  │  1  ▶ ile şarkıları    │
-│  Oylama açık · 140 oy                            │     dinle.             │
+│  Oylama açık · 140 oy        ♪ Müzik çalmıyor mu?│     dinle.             │
 │  Grup 7 / 20                      14 grup kaldı  │  2  4 şarkıdan birini  │
 │  ██████░░░░░░░░░░░░░░                            │     seç, oyları gör.   │
 │  4 şarkıdan birini seç.            [Spotify]     │  3  En çok oy alanlar  │
@@ -69,6 +69,8 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 
 If an ad or tracker blocker stops Spotify (Privacy Badger does by default), the blocker's own "allow" box shows where the player goes, with _Tarayıcındaki bir eklenti Spotify oynatıcısını engelliyor. Spotify'a izin verirsen önizleme açılır._ Allowing Spotify opens the 30-second player. With no allow box, the card says _Önizleme açılamadı. Bir reklam ya da izleyici engelleyici Spotify'ı engelliyor olabilir._
 
+**Müzik çalmıyor mu?** (small, opposite "Oylama açık · 140 oy"; hidden for demo songs) is for visitors who missed that box: it tries Spotify again. If it loads, a toast says _Müzik hazır: ▶ ile dinleyebilirsin._ If it's blocked, the box shows again under the line, and closes once Spotify is allowed. With no box, it says how to allow Spotify in the blocker. A second press closes it.
+
 ## After a pick
 
 1. The picked card gets an orange border and a soft orange glow, and every card shows its song's votes: the number climbs from 0 over 1.5 s (slow start, slow finish) while a bar fills the card behind its content to that song's share of the group's votes. The leader's bar is orange, the others white; when the count ends the leader's pill grows slightly and glows. Votes are never shown before the pick. Nothing needs pressing. The count includes the visitor's pick and follows the server's answer.
@@ -86,7 +88,7 @@ If an ad or tracker blocker stops Spotify (Privacy Badger does by default), the 
 2. 4 şarkıdan birini seç. Her şarkının kaç oy aldığını görürsün, sonra sıradaki grup gelir.
 3. 20 grubun her birinde en çok oy alan şarkı, oylama bitince çalma listesine eklenir.
 
-Under the list, in small text: _Seçimin hemen kaydedilir ve değiştirilemez. Spotify oynatıcısı yalnızca ▶'a basınca yüklenir._
+Under the list, in small text: _Seçimin hemen kaydedilir ve değiştirilemez. Spotify oynatıcısı yalnızca sen isteyince yüklenir._
 
 On phones, one line with the steps behind (?): _Şarkılardan birini seç, oyları gör. En çok oy alanlar çalma listesine eklenir._
 

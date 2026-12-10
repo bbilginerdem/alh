@@ -23,7 +23,7 @@ function Steps() {
 				))}
 			</ol>
 			<p className="mt-3 text-xs text-zinc-400">
-				Seçimin hemen kaydedilir ve değiştirilemez. Spotify oynatıcısı yalnızca ▶'a basınca
+				Seçimin hemen kaydedilir ve değiştirilemez. Spotify oynatıcısı yalnızca sen isteyince
 				yüklenir.
 			</p>
 		</>

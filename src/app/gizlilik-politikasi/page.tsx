@@ -196,9 +196,9 @@ export default function PrivacyPolicyPage() {
 						</p>
 						<p className="mb-4">
 							Şarkı oylaması sayfasındaki 30 saniyelik şarkı önizlemeleri Spotify oynatıcısıyla
-							gösterilir. Oynatıcı ve onu yöneten Spotify betiği yalnızca ▶ düğmesine bastığınızda
-							yüklenir ve önizleme çalmaya başlar; o andan itibaren Spotify, IP adresiniz gibi
-							teknik bilgileri işleyebilir ve kendi çerezlerini kullanabilir; bu işlemler için
+							gösterilir. Oynatıcı ve onu yöneten Spotify betiği yalnızca siz ▶ ya da “Müzik
+							çalmıyor mu?” düğmesine bastığınızda yüklenir; o andan itibaren Spotify, IP adresiniz
+							gibi teknik bilgileri işleyebilir ve kendi çerezlerini kullanabilir; bu işlemler için
 							Spotify'ın gizlilik politikası geçerlidir.
 						</p>
 						<p className="text-sm text-zinc-300 italic">

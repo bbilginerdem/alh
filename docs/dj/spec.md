@@ -147,7 +147,7 @@ Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development 
 ## Code
 
 - `src/app/calma-listesi-olustur/page.tsx` has a title and `noindex` only: no SEO, and it isn't in the sitemap or the navbar. The old address `/dj` redirects to it (`next.config.ts`); the API stays under `/api/dj`, where the Spotify redirect URI is registered. The page never shows the round's number or start date; the owner page does.
-- `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `SpotifyPreview`, `RoundSummary`, `HowItWorks`, `RecentWinners`, `DjTerms` (the terms shown on the page)
+- `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `SpotifyPreview`, `MusicHelp`, `RoundSummary`, `HowItWorks`, `RecentWinners`, `DjTerms` (the terms shown on the page)
 - `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `guard` (abuse checks), `auth` (owner sign-in cookie, keyed network hash), `preview-limit` (30-second cap), `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
 - `src/data/dj-bpm.json` and `scripts/dj-bpm.mts`
 - Tests: `src/lib/dj/*.test.ts` and `e2e/dj.spec.ts`
