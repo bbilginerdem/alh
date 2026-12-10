@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
-// Secrets for /dj: comparing them, the owner's sign-in cookie, and hashing visitors' networks.
+// Secrets for /calma-listesi-olustur: comparing them, the owner's sign-in cookie, and hashing visitors' networks.
 
 export const ADMIN_COOKIE = "dj_admin";
 export const ADMIN_SESSION_SECONDS = 12 * 60 * 60;

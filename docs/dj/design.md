@@ -1,4 +1,4 @@
-# /dj: page design
+# /calma-listesi-olustur: page design
 
 The rules and backend are in [spec.md](./spec.md). This file covers what the visitor sees. The UI copy is in Turkish, like the rest of the site.
 
@@ -17,7 +17,7 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 ┌──────────────────────────────────────────────────┬────────────────────────┐
 │  Şarkını Seç                                     │  Nasıl çalışır?        │
 │  Ziyaretçilerin oylarıyla büyüyen bir … deneyi.  │  1  20 grup, her       │
-│  Tur #12 · 140 oy    Oylama açık · başl. 3 Aralık│     grupta 4 şarkıdan  │
+│  Oylama açık · 140 oy                            │     grupta 4 şarkıdan  │
 │  Grup 7 / 20                      14 grup kaldı  │     birini seç.        │
 │  ██████░░░░░░░░░░░░░░                            │  2  Tur bitince her    │
 │  4 şarkıdan birini seç.            [Spotify]     │     grubun kazananı    │
@@ -26,8 +26,8 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 │  │     188 BPM  Lucky Millinder · 3:00        │  │     liste kuruyoruz.   │
 │  │     SPOTIFY'DA DİNLE ↗                     │  │                        │
 │  └────────────────────────────────────────────┘  │  Son eklenenler        │
-│  … 3 more cards                                  │  TUR #11               │
-│                                                  │  Whoa Babe …           │
+│  … 3 more cards                                  │  Whoa Babe …           │
+│                                                  │  Savoy …               │
 │                                                  │  (Spotify'da aç ↗)     │
 └──────────────────────────────────────────────────┴────────────────────────┘
           main column, about 2/3                      aside, 1/3, sticky
@@ -38,8 +38,7 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 ```
 ┌──────────────────────────────┐
 │ Şarkını Seç                  │
-│ Tur #12 · 140 oy             │
-│ Oylama açık · başl. 3 Aralık │
+│ Oylama açık · 140 oy         │
 ├──────────────────────────────┤
 │ 20 grupta 4 şarkıdan birini  │
 │ seç. Tur bitince her grubun  │
@@ -64,7 +63,7 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 | Card body   | One button that lies under the whole top of the card: tapping anywhere on the cover, title, meta or "Seç" picks the song. Only ▶ and the Spotify link sit above it                                                                                                                                                                                                                                                                           |
 | Cover `[▣]` | 56 px album image from Spotify, unaltered, 4 px corners; a gray music icon when there is none                                                                                                                                                                                                                                                                                                                                                |
 | Meta        | BPM badge (when known) · artist · duration                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `(Seç)`     | Small pill: black with an orange border; it fills orange on hover. After the pick it reads "✓ Seçtin". On phones it sits bottom right, next to the Spotify link, so the title gets the full width                                                                                                                                                                                                                                            |
+| `(Seç)`     | Small pill: black with an orange border; it fills orange on hover. After the pick every card's pill shows that song's votes ("5 oy"; the picked one "✓ Seçtin · 5 oy"). On phones it sits bottom right, next to the Spotify link, so the title gets the full width                                                                                                                                                                                                                                            |
 | `[▶]`       | One tap: loads Spotify's compact player under the card and starts the song. The button shows a spinner while loading, an orange stop square while playing, and ✕ otherwise; pressing it again closes the player. Everyone hears 30 seconds: past 0:30 the page pauses it and shows "30 saniyelik önizleme bitti."; playing again starts over. If the browser won't start sound from the page: "Başlamadıysa oynatıcıdaki ▶ düğmesine dokun." |
 | Footer      | "SPOTIFY'DA DİNLE ↗" link to the track                                                                                                                                                                                                                                                                                                                                                                                                       |
 
@@ -72,12 +71,12 @@ If an ad or tracker blocker stops Spotify (Privacy Badger does by default), the 
 
 ## After a pick
 
-1. The picked card gets an orange border, a soft orange glow and "✓ Seçtin"; the others dim. Nothing else is shown and nothing needs pressing.
-2. After 0.18 s the group slides out to the left (0.26 s) and the next group's cards rise in one after another (60 ms apart): under half a second from tap to next group. The pick is saved in the background; if saving fails, the group comes back with "Seçimin kaydedilemedi, tekrar dene."
+1. The picked card gets an orange border and a soft orange glow, and every card shows its song's votes: the number climbs from 0 over 1.5 s (slow start, slow finish) while a bar fills the card behind its content to that song's share of the group's votes. The leader's bar is orange, the others white; when the count ends the leader's pill grows slightly and glows. Votes are never shown before the pick. Nothing needs pressing. The count includes the visitor's pick and follows the server's answer.
+2. The result stays for 1.1 s, then the group slides out to the left (0.26 s) and the next group's cards rise in one after another (60 ms apart): just under 3 s from tap to next group. The pick is saved in the background; if saving fails, the group becomes pickable again at once, with "Seçimin kaydedilemedi, tekrar dene."
 3. If the next group's top has scrolled out of view it is scrolled back, and keyboard focus moves to its first song.
 4. After the last group a summary lists every group: the visitor's pick and who leads it right now ("Senin seçimin önde ✓" or "Önde: …"), with **Arkadaşlarınla paylaş** (the phone's share sheet, or the link copied) and **Çalma listesini aç**.
 
-`prefers-reduced-motion` turns all of this movement off.
+`prefers-reduced-motion` turns all of this movement off: the votes appear at once and stay just as long.
 
 ## The explanation (exact copy)
 
@@ -96,9 +95,9 @@ Under the cards: _Seçim yaparak koşulları kabul etmiş olursun._ (links to th
 | State                             | What the visitor sees                                                                     |
 | --------------------------------- | ----------------------------------------------------------------------------------------- |
 | Choosing                          | "Grup n / 20", "m grup kaldı", the progress bar, "4 şarkıdan birini seç." and the 4 cards |
-| Just picked                       | The picked card lit for a moment, then the next group                                     |
+| Just picked                       | Every song's votes climb, then the next group                                             |
 | All groups done                   | The summary: "Bitti! 20 seçimin kaydedildi." and every group's pick and leader            |
-| The round ends with the page open | Toast: "Tur #12 bitti: 18 şarkı listeye eklendi." Then the no-round message               |
+| The round ends with the page open | Toast: "Oylama bitti: 18 şarkı listeye eklendi." Then the no-round message               |
 | No round running                  | "Şu an açık oylama yok. Yeni tur açılınca burada görünecek."                              |
 | Not set up yet                    | "Oylama yakında açılıyor."                                                                |
 | Errors                            | Toasts: "Bu oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene."     |

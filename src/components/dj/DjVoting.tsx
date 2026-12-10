@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { visitorOrder } from "@/lib/dj/order";
-import type { DjState } from "@/lib/dj/types";
+import type { DjGroupView, DjState } from "@/lib/dj/types";
 import { cn } from "@/lib/utils";
 import { DjTerms } from "./DjTerms";
 import { HowItWorks, HowItWorksCompact } from "./HowItWorks";
@@ -12,6 +12,7 @@ import { RecentWinners } from "./RecentWinners";
 import { RoundHeader } from "./RoundHeader";
 import { RoundSummary } from "./RoundSummary";
 import { SongCard } from "./SongCard";
+import { prefersReducedMotion, REVEAL_MS } from "./useReveal";
 
 // Each poll costs a few Redis commands on Upstash's free tier, so the page checks for news only
 // as often as it's useful: while choosing, other people's picks matter; on the summary screen or
@@ -21,8 +22,8 @@ const IDLE_POLL_MS = 60_000;
 const PICKS_KEY = "dj-picks";
 const SEEDS_KEY = "dj-seeds";
 const KEEP_ROUNDS = 20;
-/** After a pick the chosen card lights up for a moment, then the group slides away. */
-const CONFIRM_MS = 180;
+/** After a pick the votes climb (REVEAL_MS), stay readable a moment, then the group slides away. */
+const HOLD_MS = 1100;
 const LEAVE_MS = 260;
 
 /** round id → group index → picked song id */
@@ -48,9 +49,6 @@ function store(key: string, value: object) {
 	}
 }
 
-const prefersReducedMotion = () =>
-	typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** Counts a pick right away, before the server answers. */
 function withPick(state: DjState | null, roundId: string, group: number, songId: string) {
 	if (!state?.round || state.round.id !== roundId) return state;
@@ -64,6 +62,22 @@ function withPick(state: DjState | null, roundId: string, group: number, songId:
 				},
 	);
 	return { ...state, round: { ...state.round, groups, total: state.round.total + 1 } };
+}
+
+/** One song's votes in its group, for the bars shown after a pick. */
+function resultOf(group: DjGroupView, songId: string) {
+	const votes = group.counts[songId] ?? 0;
+	return {
+		votes,
+		share: group.total > 0 ? votes / group.total : 0,
+		leading: votes > 0 && votes === Math.max(...Object.values(group.counts)),
+	};
+}
+
+/** For screen readers: "Savoy 5 oy, Whoa Babe 2 oy". */
+function spokenResults(state: DjState | undefined, group: number) {
+	const view = state?.round?.groups[group];
+	return view?.songs.map((song) => `${song.title} ${view.counts[song.id] ?? 0} oy`).join(", ");
 }
 
 function Message({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -129,7 +143,7 @@ export function DjVoting() {
 	/** The newest picks, for answers that arrive after later picks were made. */
 	const picksRef = useRef<Picks>({});
 	const [seeds, setSeeds] = useState<Seeds>({});
-	/** The group that was just picked: it stays on screen while it slides away. */
+	/** The group that was just picked: it stays on screen to show its votes, then slides away. */
 	const [leavingGroup, setLeavingGroup] = useState<number | null>(null);
 	const [sliding, setSliding] = useState(false);
 	const [preview, setPreview] = useState<string | null>(null);
@@ -159,8 +173,7 @@ export function DjVoting() {
 			setLeavingGroup(null);
 			setSliding(false);
 			const added = next.recent.filter((winner) => winner.round === previousRound.number).length;
-			if (added > 0)
-				toast.success(`Tur #${previousRound.number} bitti: ${added} şarkı listeye eklendi.`);
+			if (added > 0) toast.success(`Oylama bitti: ${added} şarkı listeye eklendi.`);
 		}
 
 		latest.current = next;
@@ -239,7 +252,7 @@ export function DjVoting() {
 		idle.current = finished;
 	}, [finished]);
 
-	// Right after a pick: light up the chosen card, slide the group away, bring in the next one.
+	// Right after a pick: show how many votes each song has, slide the group away, bring in the next.
 	useEffect(() => {
 		if (leavingGroup === null) return;
 		const finish = () => {
@@ -248,11 +261,11 @@ export function DjVoting() {
 			setPreview(null);
 		};
 		if (prefersReducedMotion()) {
-			finish();
-			return;
+			const end = window.setTimeout(finish, REVEAL_MS + HOLD_MS);
+			return () => window.clearTimeout(end);
 		}
-		const slide = window.setTimeout(() => setSliding(true), CONFIRM_MS);
-		const end = window.setTimeout(finish, CONFIRM_MS + LEAVE_MS);
+		const slide = window.setTimeout(() => setSliding(true), REVEAL_MS + HOLD_MS);
+		const end = window.setTimeout(finish, REVEAL_MS + HOLD_MS + LEAVE_MS);
 		return () => {
 			window.clearTimeout(slide);
 			window.clearTimeout(end);
@@ -273,13 +286,17 @@ export function DjVoting() {
 		area.querySelector<HTMLButtonElement>("button[data-pick]")?.focus({ preventScroll: true });
 	}, [leavingGroup, currentGroup]);
 
-	/** Saves one pick on the server. The page has already moved on; a failure brings the group back. */
+	/** Saves one pick on the server while its votes show; a failure brings the group back. */
 	async function send(id: string, group: number, songId: string, saved: string) {
-		const undo = () =>
+		const undo = () => {
 			savePicks((current) => {
 				const { [group]: _undone, ...rest } = current[id] ?? {};
 				return { ...current, [id]: rest };
 			});
+			// Still showing this group's votes: stop, so it can be picked in again.
+			setLeavingGroup((current) => (current === group ? null : current));
+			setSliding(false);
+		};
 		const earlier = firstVote.current;
 		let settled = () => {};
 		firstVote.current ??= new Promise<void>((resolve) => {
@@ -302,7 +319,8 @@ export function DjVoting() {
 			};
 
 			if (response.ok) {
-				setAnnouncement(saved);
+				const results = spokenResults(body.state, group);
+				setAnnouncement(results ? `${saved}. ${results}` : saved);
 			} else if (response.status === 409) {
 				// This device already picked in this group (e.g. browser storage was cleared).
 				const counted = body.myVote ?? songId;
@@ -395,6 +413,7 @@ export function DjVoting() {
 								song={song}
 								selected={mine[currentGroup] === song.id}
 								disabled={leavingGroup !== null}
+								result={leavingGroup === null ? null : resultOf(group, song.id)}
 								previewOpen={preview === song.id}
 								delayMs={index * 60}
 								onPick={() => pick(currentGroup, song.id)}

@@ -1,4 +1,4 @@
-# /dj: song voting spec
+# /calma-listesi-olustur: song voting spec
 
 Status: built, 2026-12-03 (groups). The page design is in [design.md](./design.md).
 
@@ -21,7 +21,7 @@ It is a personal experiment: how a playlist turns out when the visitors of a URL
 
 1. **The owner starts and ends rounds.** Nothing opens or closes on its own. The owner starts a round on the owner page, and it stays open however long it takes, a day or two weeks, until the owner presses **Turu şimdi bitir**. Between rounds the page says there is no voting right now.
 2. **Drawing.** 80 songs are picked at random from the source playlist. The draw skips songs that already won, songs shown in the previous round, and local files and podcast episodes. It never puts two versions of the same tune in one round: titles are compared after removing "- 1991 Remastered"-style suffixes and "(07-22-41)"-style dates, and after ignoring case and punctuation.
-3. **One pick per device per group.** Picks can't be changed. The page moves on to the next group the moment a song is picked and saves the pick in the background (a pick that can't be saved brings its group back, with a message). Each pick is saved the moment it's made, so a visitor who stops after 5 groups still counts for those 5, and someone who comes back carries on where they left off.
+3. **One pick per device per group.** Picks can't be changed. After a pick the page shows every song's votes in that group for about 3 seconds, then moves on to the next group by itself; the pick is saved in the background (a pick that can't be saved brings its group back, with a message). Each pick is saved the moment it's made, so a visitor who stops after 5 groups still counts for those 5, and someone who comes back carries on where they left off.
 4. **Each visitor's own order.** Groups, and the songs inside each group, appear in a random order per visitor (seeded per round, so a reload keeps it). Otherwise the last groups would get far fewer picks and the first song of each group would be picked more often.
 5. **Ending.** When the owner ends a round, each group's leader is appended, in group order; groups without picks add nothing. No new round opens until the owner starts one.
 6. **Ties.** Inside a group, the song that reached the tied count first wins.
@@ -78,7 +78,7 @@ pnpm dj:bpm "C:/Users/<you>/OneDrive/Documents/djing/chosic"
    For the playlists, paste the share link (Share → Copy link to playlist) or just the ID; both work.
 3. Deploy, then open `https://www.ankaralindyhop.org/api/dj/admin`, sign in with `DJ_ADMIN_TOKEN`, and follow **Spotify hesabını bağla** once. The page says "Spotify bağlandı" when it's done.
 
-Until all of this is set up, `/dj` shows "Oylama yakında açılıyor." The rest of the site doesn't need these variables. They are read in `src/lib/dj/config.ts` rather than in `env.mts`, because `env.mts` fails without the contact-form keys.
+Until all of this is set up, `/calma-listesi-olustur` shows "Oylama yakında açılıyor." The rest of the site doesn't need these variables. They are read in `src/lib/dj/config.ts` rather than in `env.mts`, because `env.mts` fails without the contact-form keys.
 
 ## Timing
 
@@ -146,7 +146,7 @@ Everything runs on free plans (Upstash Redis, Vercel Hobby, Spotify Development 
 
 ## Code
 
-- `src/app/dj/page.tsx` has a title and `noindex` only: no SEO, and it isn't in the sitemap or the navbar.
+- `src/app/calma-listesi-olustur/page.tsx` has a title and `noindex` only: no SEO, and it isn't in the sitemap or the navbar. The old address `/dj` redirects to it (`next.config.ts`); the API stays under `/api/dj`, where the Spotify redirect URI is registered. The page never shows the round's number or start date; the owner page does.
 - `src/components/dj/`: `DjVoting`, `RoundHeader`, `SongCard`, `SpotifyPreview`, `RoundSummary`, `HowItWorks`, `RecentWinners`, `DjTerms` (the terms shown on the page)
 - `src/lib/dj/`: `rounds` (rules), `draw` (draw and grouping), `order` (per-visitor shuffle), `guard` (abuse checks), `auth` (owner sign-in cookie, keyed network hash), `preview-limit` (30-second cap), `store`, `spotify`, `bpm`, `pool`, `config`, `server` (wiring)
 - `src/data/dj-bpm.json` and `scripts/dj-bpm.mts`

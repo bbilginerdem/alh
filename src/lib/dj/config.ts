@@ -1,4 +1,4 @@
-// /dj settings are read straight from process.env instead of src/lib/env.mts: they are all
+// /calma-listesi-olustur settings are read straight from process.env instead of src/lib/env.mts: they are all
 // optional, and env.mts throws when the contact-form keys are missing (as they are locally).
 
 export interface SpotifyConfig {

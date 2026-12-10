@@ -6,17 +6,6 @@ interface RecentWinnersProps {
 	playlistUrl: string | null;
 }
 
-/** Consecutive winners of the same round, newest round first. */
-function byRound(recent: DjWinner[]) {
-	const rounds: { round: number; winners: DjWinner[] }[] = [];
-	for (const winner of recent) {
-		const last = rounds.at(-1);
-		if (last?.round === winner.round) last.winners.push(winner);
-		else rounds.push({ round: winner.round, winners: [winner] });
-	}
-	return rounds;
-}
-
 export function RecentWinners({ recent, playlistUrl }: RecentWinnersProps) {
 	return (
 		<section className="rounded-xl border border-white/10 bg-zinc-950/50 p-4 backdrop-blur-md">
@@ -24,23 +13,14 @@ export function RecentWinners({ recent, playlistUrl }: RecentWinnersProps) {
 			{recent.length === 0 ? (
 				<p className="text-sm text-zinc-400">Henüz şarkı eklenmedi.</p>
 			) : (
-				<div className="space-y-3 text-sm">
-					{byRound(recent).map(({ round, winners }) => (
-						<div key={round}>
-							<p className="mb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-								Tur #{round}
-							</p>
-							<ol className="space-y-1.5">
-								{winners.map((winner) => (
-									<li key={`${winner.title}|${winner.artist}`} className="min-w-0">
-										<span className="block truncate text-zinc-100">{winner.title}</span>
-										<span className="block truncate text-xs text-zinc-400">{winner.artist}</span>
-									</li>
-								))}
-							</ol>
-						</div>
+				<ol className="space-y-1.5 text-sm">
+					{recent.map((winner) => (
+						<li key={`${winner.round}|${winner.title}|${winner.artist}`} className="min-w-0">
+							<span className="block truncate text-zinc-100">{winner.title}</span>
+							<span className="block truncate text-xs text-zinc-400">{winner.artist}</span>
+						</li>
 					))}
-				</div>
+				</ol>
 			)}
 			{playlistUrl && (
 				<a

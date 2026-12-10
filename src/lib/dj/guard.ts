@@ -1,4 +1,4 @@
-// Abuse guards for /dj. Everything runs on free tiers (Upstash: 500K commands a month), so the
+// Abuse guards for /calma-listesi-olustur. Everything runs on free tiers (Upstash: 500K commands a month), so the
 // cheapest possible checks come before anything that touches Redis.
 
 /**

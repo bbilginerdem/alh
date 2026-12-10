@@ -4,7 +4,7 @@ import type { DjGroupView, DjRoundView, DjSong } from "@/lib/dj/types";
 
 /** The phone's share sheet where there is one; otherwise the link is copied. */
 async function share() {
-	const url = `${window.location.origin}/dj`;
+	const url = `${window.location.origin}/calma-listesi-olustur`;
 	try {
 		if (navigator.share) {
 			await navigator.share({

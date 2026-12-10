@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
 
 	compress: true,
 
+	redirects() {
+		return [
+			// The song voting page's old address.
+			{ source: "/dj", destination: "/calma-listesi-olustur", permanent: true },
+		];
+	},
+
 	headers() {
 		return [
 			{

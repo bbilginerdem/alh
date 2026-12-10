@@ -1,5 +1,5 @@
 // biome-ignore-all lint/suspicious/noConsole: command-line output
-// Builds src/data/dj-bpm.json, the BPM table /dj shows on song cards, from chosic CSV exports.
+// Builds src/data/dj-bpm.json, the BPM table /calma-listesi-olustur shows on song cards, from chosic CSV exports.
 //
 //   pnpm dj:bpm "C:/Users/<you>/OneDrive/Documents/djing/chosic"
 //

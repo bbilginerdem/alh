@@ -31,7 +31,7 @@ export default defineConfig({
 			RESEND_API_KEY: "re_playwright_test",
 			UPSTASH_REDIS_REST_URL: "https://playwright-test.upstash.io",
 			UPSTASH_REDIS_REST_TOKEN: "playwright-test-token",
-			// /dj with built-in songs and an in-memory store, plus a made-up owner key.
+			// /calma-listesi-olustur with built-in songs and an in-memory store, plus a made-up owner key.
 			DJ_DEMO: "1",
 			DJ_ADMIN_TOKEN: "playwright-owner-key-0123456789abcdef",
 		},

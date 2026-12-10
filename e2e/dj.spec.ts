@@ -48,14 +48,15 @@ test("shows one group of 4 with progress, the explanation and recent winners; no
 	page,
 }) => {
 	await mockRound(page, openState({ g0s2: 6, g1s1: 8 }));
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	await expect(page.getByRole("heading", { name: "Şarkını Seç" })).toBeVisible();
 	await expect(pickButtons(page)).toHaveCount(4);
 	await expect(page.getByText("/ 3", { exact: false })).toBeVisible();
 	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
-	await expect(page.getByText("Tur #12")).toBeVisible();
-	await expect(page.getByText("· 14 oy")).toBeVisible();
+	await expect(page.getByText("Oylama açık · 14 oy")).toBeVisible();
+	// Neither the round's number nor its start date is shown.
+	await expect(page.getByText(/Tur #|başlangıç|3 Aralık/)).toHaveCount(0);
 	await expect(page.getByText("188 BPM")).toHaveCount(3);
 	await expect(page.getByRole("heading", { name: "Nasıl çalışır?" })).toBeVisible();
 	await expect(page.getByText("Capitol Idea").last()).toBeVisible();
@@ -64,7 +65,7 @@ test("shows one group of 4 with progress, the explanation and recent winners; no
 
 test("credits Spotify: logo by the songs and a link back to each track", async ({ page }) => {
 	await mockRound(page, openState());
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	const logo = page.getByRole("img", { name: "Spotify" });
 	await expect(logo).toBeVisible();
@@ -111,7 +112,7 @@ test("one tap on ▶ loads Spotify's player and starts it; everyone is stopped a
 	await page.route("**/embed/track/**", (route) =>
 		route.fulfill({ body: "<html></html>", contentType: "text/html" }),
 	);
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	await expect(pickButtons(page)).toHaveCount(4);
 	await expect(page.locator("iframe")).toHaveCount(0);
@@ -200,7 +201,7 @@ test("when a blocker stops Spotify, its allow box shows, and allowing opens the 
 		route.fulfill({ body: "<html></html>", contentType: "text/html" }),
 	);
 	await page.addInitScript(FAKE_PRIVACY_BADGER);
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	await page
 		.getByRole("button", { name: /dinle$/ })
@@ -239,7 +240,7 @@ test("when Spotify stays blocked with no allow box, it says so and shows no play
 	await page.route("**/embed/track/**", (route) =>
 		route.fulfill({ body: "<html></html>", contentType: "text/html" }),
 	);
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	await page
 		.getByRole("button", { name: /dinle$/ })
@@ -259,7 +260,7 @@ test("picking walks through every group once, saving each pick, then shows a sum
 		sent.push(body);
 		await route.fulfill({ json: { ok: true, state: openState({ [body.songId]: 1 }) } });
 	});
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	// One tap per group: the next group comes in by itself, with nothing else to press.
 	for (let step = 1; step <= 3; step++) {
@@ -284,6 +285,68 @@ test("picking walks through every group once, saving each pick, then shows a sum
 	await expect(page.getByText("Bitti! 3 seçimin kaydedildi.")).toBeVisible();
 });
 
+test("after a pick every song's votes climb from 0, then the next group comes in", async ({
+	page,
+}) => {
+	// Every song in a group has the same votes, so the order the visitor sees doesn't matter.
+	const before = Object.fromEntries(GROUPS.flat().map((s) => [s.id, 20]));
+	await mockRound(page, openState(before));
+	await page.route("**/api/dj/vote", (route) => {
+		const { songId } = route.request().postDataJSON();
+		return route.fulfill({ json: { ok: true, state: openState({ ...before, [songId]: 21 }) } });
+	});
+	await page.goto("/calma-listesi-olustur");
+
+	// No votes before picking: they would sway the choice.
+	await expect(pickButtons(page)).toHaveCount(4);
+	const votes = page.locator("[data-votes]");
+	await expect(votes).toHaveCount(0);
+
+	// Records every number each counter shows.
+	await page.evaluate(() => {
+		const seen: number[][] = [];
+		(window as unknown as { __seen: number[][] }).__seen = seen;
+		const read = () => {
+			document.querySelectorAll("[data-votes]").forEach((el, index) => {
+				seen[index] ??= [];
+				seen[index].push(Number(el.textContent));
+			});
+			requestAnimationFrame(read);
+		};
+		read();
+	});
+	const group = await pickButtons(page).first().getAttribute("aria-label");
+	await pickButtons(page).first().click();
+
+	await expect(votes).toHaveText(["21", "20", "20", "20"]);
+	await expect(page.getByText("✓ Seçtin · 21 oy")).toBeVisible();
+	const widths = await page
+		.locator("[data-vote-bar]")
+		.evaluateAll((bars) => bars.map((bar) => Number.parseFloat((bar as HTMLElement).style.width)));
+	expect(Math.round(widths.reduce((sum, width) => sum + width, 0))).toBe(100);
+	expect(widths[0]).toBeGreaterThan(widths[1] ?? 100);
+
+	// The numbers went up through values in between, and never down.
+	const seen = await page.evaluate(() => (window as unknown as { __seen: number[][] }).__seen);
+	for (const values of seen) {
+		expect(values[0]).toBe(0);
+		expect(new Set(values).size).toBeGreaterThan(5);
+		expect(values).toEqual([...values].sort((a, b) => a - b));
+	}
+
+	// Nothing to press: the votes go and another group is in.
+	await expect(votes).toHaveCount(0);
+	await expect(pickButtons(page)).toHaveCount(4);
+	expect(await pickButtons(page).first().getAttribute("aria-label")).not.toBe(group);
+});
+
+test("the old /dj address leads to the page", async ({ page }) => {
+	await mockRound(page, openState());
+	await page.goto("/dj");
+	await expect(page).toHaveURL(/\/calma-listesi-olustur$/);
+	await expect(pickButtons(page)).toHaveCount(4);
+});
+
 test("a pick that can't be saved brings its group back and says so", async ({ page }) => {
 	await mockRound(page, openState());
 	let fail = true;
@@ -292,12 +355,13 @@ test("a pick that can't be saved brings its group back and says so", async ({ pa
 		const body = route.request().postDataJSON();
 		return route.fulfill({ json: { ok: true, state: openState({ [body.songId]: 1 }) } });
 	});
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	await pickButtons(page).first().click();
 	await expect(page.getByText("Seçimin kaydedilemedi, tekrar dene.")).toBeVisible();
 	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
-	await expect(page.getByText("✓ Seçtin")).toHaveCount(0);
+	await expect(page.getByText(/✓ Seçtin/)).toHaveCount(0);
+	await expect(page.locator("[data-votes]")).toHaveCount(0);
 
 	// Nothing was remembered for the failed pick, and picking again works.
 	fail = false;
@@ -315,7 +379,7 @@ test("a pick refused by the per-network cap moves on and says it wasn't counted"
 			json: { ok: false, reason: "network-limit", state: openState() },
 		}),
 	);
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	await pickButtons(page).first().click();
 	await expect(page.getByText(/bu seçimin sayılmadı/)).toBeVisible();
@@ -324,7 +388,7 @@ test("a pick refused by the per-network cap moves on and says it wasn't counted"
 
 test("states its terms on the page: experiment, fair voting, data, Spotify", async ({ page }) => {
 	await mockRound(page, openState());
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	const terms = page.locator("#dj-kosullar");
 	await expect(terms.getByRole("heading", { name: "Koşullar ve gizlilik" })).toBeVisible();
@@ -350,14 +414,14 @@ test("states its terms on the page: experiment, fair voting, data, Spotify", asy
 
 test("with no round running it says there is no voting right now", async ({ page }) => {
 	await mockRound(page, { ...openState(), status: "closed", round: null });
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 	await expect(page.getByText("Şu an açık oylama yok.")).toBeVisible();
 });
 
 test("fits a phone screen with the short explanation on top", async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 812 });
 	await mockRound(page, openState());
-	await page.goto("/dj");
+	await page.goto("/calma-listesi-olustur");
 
 	await expect(pickButtons(page)).toHaveCount(4);
 	await expect(page.getByText("20 grupta 4 şarkıdan birini seç.", { exact: false })).toBeVisible();

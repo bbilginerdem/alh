@@ -1,5 +1,5 @@
 // Spotify's player gives logged-in Premium users the whole song and everyone else a 30-second
-// preview. On /dj everyone gets the preview: the page watches the player through Spotify's
+// preview. On /calma-listesi-olustur everyone gets the preview: the page watches the player through Spotify's
 // official iFrame API and stops it at 30 seconds. Behaviour checked against the real player:
 // `seek(0)` is ignored (any other value works), a seek right before `pause()` is dropped, and
 // `playFromStart()` restarts from 0:00.

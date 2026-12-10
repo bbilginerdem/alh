@@ -1,4 +1,4 @@
-// BPM for /dj songs. Spotify no longer gives tempo to new apps, so tempos come from the DJ's
+// BPM for /calma-listesi-olustur songs. Spotify no longer gives tempo to new apps, so tempos come from the DJ's
 // chosic CSV exports (scripts/dj-bpm.mts → src/data/dj-bpm.json) and are matched by title + artist.
 // Imports use the .ts extension because the script runs this file directly with Node.
 

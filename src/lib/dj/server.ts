@@ -51,7 +51,7 @@ export function getDjStore(): DjStore | null {
 	return null;
 }
 
-/** Null when /dj isn't set up yet. */
+/** Null when /calma-listesi-olustur isn't set up yet. */
 export function getDj(): Dj | null {
 	const config = djConfig();
 	const store = getDjStore();

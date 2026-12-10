@@ -5,12 +5,23 @@ import { formatDuration } from "@/lib/dj/normalize";
 import type { DjSong } from "@/lib/dj/types";
 import { cn } from "@/lib/utils";
 import { type PreviewStatus, SpotifyPreview } from "./SpotifyPreview";
+import { useReveal } from "./useReveal";
+
+export interface SongResult {
+	votes: number;
+	/** This song's part of the group's votes, 0 to 1. */
+	share: number;
+	/** No other song in the group has more votes. */
+	leading: boolean;
+}
 
 interface SongCardProps {
 	song: DjSong;
 	/** This visitor's pick. */
 	selected: boolean;
 	disabled: boolean;
+	/** Set right after a pick in this group: the song's votes, shown climbing from 0. */
+	result: SongResult | null;
 	previewOpen: boolean;
 	/** Entrance stagger, so the cards rise in one after another. */
 	delayMs: number;
@@ -22,27 +33,48 @@ export function SongCard({
 	song,
 	selected,
 	disabled,
+	result,
 	previewOpen,
 	delayMs,
 	onPick,
 	onTogglePreview,
 }: SongCardProps) {
 	const [previewStatus, setPreviewStatus] = useState<PreviewStatus>("loading");
+	const progress = useReveal(result !== null);
 	const playing = previewOpen && previewStatus === "playing";
 
 	return (
 		<li
 			style={{ animationDelay: `${delayMs}ms` }}
 			className={cn(
-				"animate-dj-in rounded-xl border bg-zinc-950/60 p-3 shadow-lg shadow-black/40 backdrop-blur-md transition-[border-color,box-shadow,opacity,scale] duration-200 motion-reduce:animate-none motion-reduce:transition-none sm:p-4",
+				"animate-dj-in relative rounded-xl border bg-zinc-950/60 p-3 shadow-lg shadow-black/40 backdrop-blur-md transition-[border-color,box-shadow,opacity,scale] duration-200 motion-reduce:animate-none motion-reduce:transition-none sm:p-4",
 				selected
 					? "scale-[1.01] border-orange-300 shadow-[0_0_34px_-8px_rgba(253,186,116,0.6)]"
 					: "border-white/10",
 				!disabled &&
 					"hover:border-orange-300/60 hover:shadow-[0_12px_36px_-14px_rgba(253,186,116,0.55)] has-[[data-pick]:active]:scale-[0.99]",
-				disabled && !selected && "opacity-60",
+				disabled && !selected && !result && "opacity-60",
 			)}
 		>
+			{/* The result bar fills the card behind its content, so nothing shifts. */}
+			{result && (
+				<span
+					aria-hidden
+					className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]"
+				>
+					<span
+						data-vote-bar
+						className={cn(
+							"block h-full bg-linear-to-r",
+							result.leading
+								? "border-r-2 border-orange-300 from-orange-300/10 to-orange-300/40"
+								: "border-r-2 border-white/30 from-white/5 to-white/15",
+							result.votes === 0 && "border-r-0",
+						)}
+						style={{ width: `${result.share * progress * 100}%` }}
+					/>
+				</span>
+			)}
 			{/* Phone: cover, text and ▶ on one line; the Spotify link and "Seç" below. Wider: all on one line. */}
 			<div className="group relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
 				{/* The whole card body picks the song: this button lies under the rest, which lets
@@ -91,14 +123,32 @@ export function SongCard({
 				<span
 					aria-hidden
 					className={cn(
-						"pointer-events-none relative col-span-2 col-start-2 row-start-2 justify-self-end rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-200 sm:col-span-1 sm:col-start-3 sm:row-start-1",
+						"pointer-events-none relative col-span-2 col-start-2 row-start-2 justify-self-end rounded-full border px-3 py-1 text-xs font-semibold transition-[color,background-color,border-color,scale,box-shadow] duration-300 sm:col-span-1 sm:col-start-3 sm:row-start-1",
 						selected
 							? "border-orange-300 bg-orange-300 text-zinc-950"
-							: "border-orange-300/60 bg-black/70 text-orange-300 group-hover:bg-orange-300 group-hover:text-zinc-950",
-						disabled && !selected && "invisible",
+							: cn(
+									"border-orange-300/60 bg-black/70 text-orange-300",
+									!disabled && "group-hover:bg-orange-300 group-hover:text-zinc-950",
+								),
+						disabled && !selected && !result && "invisible",
+						result?.leading &&
+							progress === 1 &&
+							"scale-110 shadow-[0_0_18px_-2px_rgba(253,186,116,0.7)]",
 					)}
 				>
-					{selected ? "✓ Seçtin" : "Seç"}
+					{result ? (
+						<>
+							{selected && "✓ Seçtin · "}
+							<span data-votes className="text-sm leading-4 font-bold tabular-nums">
+								{Math.round(result.votes * progress)}
+							</span>{" "}
+							oy
+						</>
+					) : selected ? (
+						"✓ Seçtin"
+					) : (
+						"Seç"
+					)}
 				</span>
 
 				{song.spotifyId && (

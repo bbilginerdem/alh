@@ -149,11 +149,11 @@ export default function PrivacyPolicyPage() {
 								sebep: spam ve kötüye kullanımı önlemeye yönelik meşru menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
-								<strong>Şarkı oylaması:</strong> Şarkı oylaması sayfasında (/dj) oy verdiğinizde
-								oyunuz, rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi) birlikte
-								saklanır; böylece her grupta tek seçim yapılır. IP adresiniz saklanmaz; yalnızca
-								gizli bir anahtarla tek yönlü özetlenmiş (hash) hâli, 10 dakikada en fazla 60 ve
-								günde en fazla 400 seçim ile aynı ağdan bir gruba en fazla 8 seçim sınırlarını
+								<strong>Şarkı oylaması:</strong> Şarkı oylaması sayfasında (/calma-listesi-olustur)
+								oy verdiğinizde oyunuz, rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi)
+								birlikte saklanır; böylece her grupta tek seçim yapılır. IP adresiniz saklanmaz;
+								yalnızca gizli bir anahtarla tek yönlü özetlenmiş (hash) hâli, 10 dakikada en fazla
+								60 ve günde en fazla 400 seçim ile aynı ağdan bir gruba en fazla 8 seçim sınırlarını
 								uygulamak için kullanılır. Hukuki sebep: oylamanın adil işlemesine yönelik meşru
 								menfaatimiz (md. 5/2-f).
 							</li>
