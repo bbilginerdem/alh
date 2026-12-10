@@ -366,7 +366,7 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 		<div className="mx-auto max-w-4xl px-4 py-8" ref={containerRef}>
 			<h1 className="sr-only">Etkinlikler</h1>
 			<div className="mb-8 overflow-hidden">
-				<h2 className="events-header text-center text-3xl font-bold tracking-tighter text-zinc-100 uppercase sm:text-4xl">
+				<h2 className="events-header text-center text-3xl leading-tight font-bold tracking-tighter text-zinc-100 uppercase sm:text-4xl">
 					Yaklaşan Etkinlikler
 				</h2>
 			</div>
@@ -434,7 +434,7 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 			{sortedPastEvents.length > 0 && (
 				<section className="mt-16">
 					<div className="mb-8 overflow-hidden">
-						<h2 className="events-header text-center text-3xl font-bold tracking-tighter text-zinc-100 uppercase sm:text-4xl">
+						<h2 className="events-header text-center text-3xl leading-tight font-bold tracking-tighter text-zinc-100 uppercase sm:text-4xl">
 							Geçmiş Etkinlikler
 						</h2>
 					</div>

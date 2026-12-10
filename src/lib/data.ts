@@ -318,6 +318,14 @@ export const posts: BlogMetadata[] = [
 
 export const events: DanceEvent[] = [
 	{
+		id: "event-12",
+		title: "Halloween 2026",
+		date: "2026-12-25T20:00:00",
+		location: "Raymar Otel",
+		description: "2027 karşılayacağımız bu partiye herkesi bekleriz.",
+		imageUrl: "/images/events/yilbasi-2026.jpeg",
+	},
+	{
 		id: "event-11",
 		title: "Halloween 2026",
 		date: "2026-11-06T20:00:00",
@@ -357,9 +365,9 @@ export const events: DanceEvent[] = [
 		id: "event-7",
 		title: "Vişnelik Yaz Partisi",
 		date: "2025-08-15T20:00:00",
-		location: "Vişnelik",
+		location: "ODTÜ Vişnelik Tesisleri",
 		description:
-			"Yazın ışıltısını dansla kutluyoruz!✨💃 3 Ağustos Pazar akşamı, Rabarba Teras'ta yıldızların altında buluşuyoruz.",
+			"Yazın en serin etkinliğine davetlisiniz! 💦☀️ 15 Ağustos Cuma akşamı ODTÜ Vişnelik Tesisleri'nde havuz kenarında, ay ışığı altında Lindy Hop dansıyla coşuyoruz 💫 Müzikler DJ Alligator & DJ Bilgin'den, dans pistimiz ise yıldızların altında!",
 		imageUrl: "/images/events/visnelik-2024.webp",
 	},
 	{
@@ -372,25 +380,9 @@ export const events: DanceEvent[] = [
 		imageUrl: "/images/events/rabarba-2025.webp",
 	},
 	{
-		id: "event-5",
-		title: "Sarı Tema & DJ Battle",
-		date: "2025-06-07T20:00:00",
-		location: "Rasa Brasserie Cafe & Restaurant",
-		description: "Sevgili ALH dostları, yeni yıla müzik ve dans dolu bir başlangıç yakışır",
-		imageUrl: "/images/events/yilbasi-2025.webp",
-	},
-	{
-		id: "event-4",
-		title: "Havuz Partisi",
-		date: "2025-08-24T20:00:00",
-		location: "Vişnelik",
-		description: "Yazla vedalaşıp sezonu canlı müzikli parti ile açıyoruz!!! 🥳🥳",
-		imageUrl: "/images/events/visnelik-2024.webp",
-	},
-	{
 		id: "event-3",
 		title: "Sarı Tema & DJ Battle",
-		date: "2025-06-07T20:00:00",
+		date: "2024-06-07T20:00:00",
 		location: "Rasa Brasserie Cafe & Restaurant",
 		description:
 			"Sevgili ALH ailesi, 7 Haziran Cuma günü Dj Battle ve SARI temalı partimiz ile karşınızdayız 💛🥳 🎶",
@@ -398,7 +390,7 @@ export const events: DanceEvent[] = [
 	},
 	{
 		id: "event-2",
-		title: "Cadılar Bayramı 2024",
+		title: "Cadılar Bayramı 2023",
 		date: "2023-11-03T20:00:00",
 		location: "Rasa Brasserie Cafe & Restaurant",
 		description:
