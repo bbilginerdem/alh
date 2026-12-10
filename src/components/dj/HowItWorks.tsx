@@ -4,9 +4,9 @@ import { CircleQuestionMark } from "lucide-react";
 import { useState } from "react";
 
 const STEPS = [
-	"Her turda 20 grup var: her grupta 4 şarkıdan birini seç.",
-	"Tur bitince her grubun kazananı listeye eklenir.",
-	"Kazanan şarkılarla birlikte bir çalma listesi oluşturuyoruz.",
+	"▶ ile şarkıları dinle: her birinin 30 saniyelik önizlemesi var.",
+	"4 şarkıdan birini seç. Her şarkının kaç oy aldığını görürsün, sonra sıradaki grup gelir.",
+	"20 grubun her birinde en çok oy alan şarkı, oylama bitince çalma listesine eklenir.",
 ];
 
 function Steps() {
@@ -23,7 +23,7 @@ function Steps() {
 				))}
 			</ol>
 			<p className="mt-3 text-xs text-zinc-400">
-				▶ ile her şarkının 30 saniyelik önizlemesini dinle. Spotify oynatıcısı yalnızca basınca
+				Seçimin hemen kaydedilir ve değiştirilemez. Spotify oynatıcısı yalnızca ▶'a basınca
 				yüklenir.
 			</p>
 		</>
@@ -48,7 +48,7 @@ export function HowItWorksCompact() {
 		<section className="mb-5 rounded-xl border border-orange-300/20 bg-zinc-950/50 px-4 py-2 text-sm backdrop-blur-md">
 			<div className="flex items-center justify-between gap-3">
 				<p className="text-zinc-200">
-					20 grupta 4 şarkıdan birini seç. Tur bitince her grubun kazananı listeye eklenir.
+					Şarkılardan birini seç, oyları gör. En çok oy alanlar çalma listesine eklenir.
 				</p>
 				<button
 					type="button"

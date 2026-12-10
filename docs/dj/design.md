@@ -16,14 +16,14 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 ```
 ┌──────────────────────────────────────────────────┬────────────────────────┐
 │  Şarkını Seç                                     │  Nasıl çalışır?        │
-│  Ziyaretçilerin oylarıyla büyüyen bir … deneyi.  │  1  20 grup, her       │
-│  Oylama açık · 140 oy                            │     grupta 4 şarkıdan  │
-│  Grup 7 / 20                      14 grup kaldı  │     birini seç.        │
-│  ██████░░░░░░░░░░░░░░                            │  2  Tur bitince her    │
-│  4 şarkıdan birini seç.            [Spotify]     │     grubun kazananı    │
-│  ┌────────────────────────────────────────────┐  │     listeye eklenir.   │
-│  │ [▣] Savoy                     (Seç)   [▶]  │  │  3  Birlikte bir       │
-│  │     188 BPM  Lucky Millinder · 3:00        │  │     liste kuruyoruz.   │
+│  Ziyaretçilerin oylarıyla büyüyen bir … deneyi.  │  1  ▶ ile şarkıları    │
+│  Oylama açık · 140 oy                            │     dinle.             │
+│  Grup 7 / 20                      14 grup kaldı  │  2  4 şarkıdan birini  │
+│  ██████░░░░░░░░░░░░░░                            │     seç, oyları gör.   │
+│  4 şarkıdan birini seç.            [Spotify]     │  3  En çok oy alanlar  │
+│  ┌────────────────────────────────────────────┐  │     çalma listesine    │
+│  │ [▣] Savoy                     (Seç)   [▶]  │  │     eklenir.           │
+│  │     188 BPM  Lucky Millinder · 3:00        │  │                        │
 │  │     SPOTIFY'DA DİNLE ↗                     │  │                        │
 │  └────────────────────────────────────────────┘  │  Son eklenenler        │
 │  … 3 more cards                                  │  Whoa Babe …           │
@@ -40,9 +40,9 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 │ Şarkını Seç                  │
 │ Oylama açık · 140 oy         │
 ├──────────────────────────────┤
-│ 20 grupta 4 şarkıdan birini  │
-│ seç. Tur bitince her grubun  │
-│ kazananı listeye eklenir.(?) │  ← (?) opens the 3 steps
+│ Şarkılardan birini seç,      │
+│ oyları gör. En çok oy        │
+│ alanlar … eklenir.       (?) │  ← (?) opens the 3 steps
 ├──────────────────────────────┤
 │ Grup 7 / 20   14 grup kaldı  │
 │ ██████░░░░░░░░░░░░░░         │
@@ -82,11 +82,13 @@ If an ad or tracker blocker stops Spotify (Privacy Badger does by default), the 
 
 **Nasıl çalışır?**
 
-1. Her turda 20 grup var: her grupta 4 şarkıdan birini seç.
-2. Tur bitince her grubun kazananı listeye eklenir.
-3. Kazanan şarkılarla birlikte bir çalma listesi oluşturuyoruz.
+1. ▶ ile şarkıları dinle: her birinin 30 saniyelik önizlemesi var.
+2. 4 şarkıdan birini seç. Her şarkının kaç oy aldığını görürsün, sonra sıradaki grup gelir.
+3. 20 grubun her birinde en çok oy alan şarkı, oylama bitince çalma listesine eklenir.
 
-Under the list, in small text: _▶ ile her şarkının 30 saniyelik önizlemesini dinle. Spotify oynatıcısı yalnızca basınca yüklenir._
+Under the list, in small text: _Seçimin hemen kaydedilir ve değiştirilemez. Spotify oynatıcısı yalnızca ▶'a basınca yüklenir._
+
+On phones, one line with the steps behind (?): _Şarkılardan birini seç, oyları gör. En çok oy alanlar çalma listesine eklenir._
 
 Under the cards: _Seçim yaparak koşulları kabul etmiş olursun._ (links to the terms at the bottom of the page; their content is in spec.md).
 

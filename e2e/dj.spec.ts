@@ -424,12 +424,16 @@ test("fits a phone screen with the short explanation on top", async ({ page }) =
 	await page.goto("/calma-listesi-olustur");
 
 	await expect(pickButtons(page)).toHaveCount(4);
-	await expect(page.getByText("20 grupta 4 şarkıdan birini seç.", { exact: false })).toBeVisible();
+	await expect(
+		page.getByText("Şarkılardan birini seç, oyları gör.", { exact: false }),
+	).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Nasıl çalışır?" })).toBeHidden();
 
 	await page.getByRole("button", { name: "Nasıl çalışır?" }).click();
 	await expect(
-		page.locator("#dj-how-it-works").getByText("Her turda 20 grup var", { exact: false }),
+		page
+			.locator("#dj-how-it-works")
+			.getByText("Her şarkının kaç oy aldığını görürsün", { exact: false }),
 	).toBeVisible();
 
 	// Let the cards' entrance animation finish, then check long names truncate instead of
