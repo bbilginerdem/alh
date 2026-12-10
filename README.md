@@ -17,13 +17,13 @@ Ankara'nın en aktif Lindy Hop ve swing dans topluluğu olan **Ankara Lindy Hop*
 
 | Katman           | Teknoloji                                                                     | Sürüm |
 | ---------------- | ----------------------------------------------------------------------------- | ----- |
-| Framework        | [Next.js](https://nextjs.org/) (App Router + Turbopack)                       | 16.4  |
+| Framework        | [Next.js](https://nextjs.org/) (App Router + Turbopack)                       | 16.5  |
 | UI               | [React](https://react.dev/)                                                   | 19.3  |
 | Dil              | [TypeScript](https://www.typescriptlang.org/) (native/Go port)                | 7.0   |
 | Styling          | [Tailwind CSS](https://tailwindcss.com/)                                      | 4.3   |
 | Animasyon        | [GSAP](https://gsap.com/) & [@gsap/react](https://github.com/greensock/react) | 3.15  |
-| İkonlar          | [Lucide React](https://lucide.dev/)                                           | 1.74  |
-| E-posta          | [Resend](https://resend.com/) + [React Email](https://react.email/)           | 6.38  |
+| İkonlar          | [Lucide React](https://lucide.dev/)                                           | 1.89  |
+| E-posta          | [Resend](https://resend.com/) + [React Email](https://react.email/)           | 6.43  |
 | Doğrulama        | [Zod](https://zod.dev/)                                                       | 4.6   |
 | Fontlar          | Next Font (Inter & Almendra SC)                                               | —     |
 | Lint/Format      | [Biome](https://biomejs.dev/)                                                 | 2.6   |
@@ -72,29 +72,35 @@ Ankara'nın en aktif Lindy Hop ve swing dans topluluğu olan **Ankara Lindy Hop*
 
 ### Komutlar
 
-| Komut            | Açıklama                                                         |
-| ---------------- | ---------------------------------------------------------------- |
-| `pnpm dev`       | Turbopack ile geliştirme sunucusu                                |
-| `pnpm build`     | Prodüksiyon derlemesi                                            |
-| `pnpm start`     | Derlenmiş prodüksiyon sunucusu                                   |
-| `pnpm typecheck` | TypeScript tip denetimi                                          |
-| `pnpm test`      | Vitest birim testleri                                            |
-| `pnpm test:e2e`  | Playwright ile blog, form ve SEO uçtan uca testleri              |
-| `pnpm lint`      | Biome ile lint + otomatik format (`--write`)                     |
-| `pnpm lh`        | Lighthouse mobil & masaüstü raporlarını `reports/` altına üretir |
+| Komut            | Açıklama                                                            |
+| ---------------- | ------------------------------------------------------------------- |
+| `pnpm dev`       | Turbopack ile geliştirme sunucusu                                   |
+| `pnpm build`     | Prodüksiyon derlemesi                                               |
+| `pnpm start`     | Derlenmiş prodüksiyon sunucusu                                      |
+| `pnpm typecheck` | TypeScript tip denetimi                                             |
+| `pnpm test`      | Vitest birim testleri                                               |
+| `pnpm test:e2e`  | Playwright ile blog, form, şarkı oylaması ve SEO uçtan uca testleri |
+| `pnpm dj:bpm`    | Şarkı oylamasının BPM tablosunu CSV'lerden üretir                   |
+| `pnpm lint`      | Biome ile lint + otomatik format (`--write`)                        |
+| `pnpm lh`        | Lighthouse mobil & masaüstü raporlarını `reports/` altına üretir    |
 
 ## 📁 Proje Yapısı
 
 ```
 .
+├── docs/dj/                # Şarkı oylamasının kuralları (spec.md) ve tasarımı (design.md)
+├── e2e/                    # Playwright testleri
 ├── public/                 # Statik dosyalar (görseller, videolar, manifest, sw.js, llms.txt)
 ├── reports/                # Lighthouse çıktıları (gitignore'lu)
+├── scripts/                # Ortam değişkeni doğrulama ve BPM tablosu betikleri
 └── src/
     ├── app/                # Sayfa rotaları, layoutlar, sitemap.ts, robots.ts
     ├── components/         # UI ve layout bileşenleri
+    │   ├── dj/             # Şarkı oylaması sayfası
     │   └── blog/posts/     # Blog yazısı gövdeleri (yalnızca render, metadata içermez)
+    ├── data/               # dj-bpm.json (şarkı tempoları)
     ├── email/              # React Email şablonu ve "use server" gönderim aksiyonu
-    └── lib/                # Yardımcılar: site.ts (SITE_URL), schemas.ts (Zod), data.ts (blog metadata), utils.ts
+    └── lib/                # Yardımcılar: site.ts (SITE_URL), schemas.ts (Zod), data.ts (blog metadata), dj/ (şarkı oylaması), utils.ts
 ```
 
 ### Blog Yazısı Ekleme
@@ -109,7 +115,7 @@ Yeni bir blog yazısı eklemek için:
 
 ### Şarkını Seç (`/calma-listesi-olustur`)
 
-Ziyaretçiler birlikte bir Spotify çalma listesi oluşturur. Bir tur başlatıldığında kaynak listenizden 80 şarkı çekilir ve 20 dörtlü gruba ayrılır; ziyaretçi grupları tek tek görür ve her grupta bir şarkı seçer (her seçim anında kaydedilir). Turları yalnızca siz açıp kapatırsınız: `/api/dj/admin` sayfasına `DJ_ADMIN_TOKEN` ile giriş yapın (anahtar adres çubuğuna yazılmaz; forma girilir ve oturum 12 saat açık kalır). **Turu başlat** ile açılan tur, **Turu şimdi bitir**'e basana kadar (bir gün de, iki hafta da) açık kalır; bitirince her grubun kazananı grup sırasıyla hedef çalma listesine eklenir. Sayfadaki "Son eklenenler" kutusunu **Son eklenenleri sıfırla** ile boşaltabilirsiniz; çalma listesi değişmez. Kartlarda her şarkının BPM'i görünür.
+Ziyaretçiler birlikte bir Spotify çalma listesi oluşturur. Bir oylama başlatıldığında kaynak listenizden 80 şarkı çekilir ve 20 dörtlü gruba ayrılır; ziyaretçi grupları tek tek görür ve her grupta bir şarkı seçer (her seçim anında kaydedilir). Her grupta seçim yapılınca şarkıların aldığı oylar görünür. Oylamaları yalnızca siz açıp kapatırsınız: `/api/dj/admin` sayfasına `DJ_ADMIN_TOKEN` ile giriş yapın (anahtar adres çubuğuna yazılmaz; forma girilir ve oturum 12 saat açık kalır). **Oylamayı başlat** ile açılan oylama, **Oylamayı bitir**'e basana kadar (bir gün de, iki hafta da) açık kalır; bitirince her grubun kazananı grup sırasıyla hedef çalma listesine eklenir. Sayfadaki "Son eklenenler" kutusunu **Son eklenenleri sıfırla** ile boşaltabilirsiniz; çalma listesi değişmez. Kartlarda her şarkının BPM'i görünür.
 
 1. [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)'da Premium hesabınızla bir uygulama oluşturun. **Web API**'yi seçin ve şu yönlendirme adreslerini ekleyin: `https://www.ankaralindyhop.org/api/dj/spotify/callback` ve `http://127.0.0.1:3000/api/dj/spotify/callback`.
 2. `.env.example` içindeki DJ değişkenlerini (`SPOTIFY_*`, `DJ_ADMIN_TOKEN`) Vercel'e ve `.env` dosyanıza ekleyin.
@@ -157,7 +163,7 @@ Spotify olmadan yerelde denemek için: PowerShell'de `$env:DJ_DEMO="1"; pnpm dev
 - [x] **DanceEvent alanlarını zenginleştirmek**: `endDate`, `performer`, `offers` ve etkinlik URL'si varsa JSON-LD'a yazılır; Ankara saat dilimi UTC+3 olarak korunur.
 - [x] **RSS/Atom akışı**: `app/feed.xml/route.ts` üzerinden blog yazıları RSS 2.0 olarak sunulur; root metadata alternatif olarak bağlanır.
 - [ ] **Google Search Console doğrulaması**: `metadata.verification` alanına site doğrulama token'ı ve sitemap gönderimi.
-- [ ] **Hero video ağırlığı**: `public/videos/` altında 4 dosya toplam ~22 MB. `preload="none"` ve poster mevcut (iyi), ancak mobil ağda LCP'yi daha da düşürmek için sıkıştırma veya ilk kare için statik görsel düşünülebilir.
+- [ ] **Hero video ağırlığı**: `public/videos/` altında 4 dosya toplam ~14 MB. `preload="none"` ve poster mevcut (iyi), ancak mobil ağda LCP'yi daha da düşürmek için sıkıştırma veya ilk kare için statik görsel düşünülebilir.
 
 ### Tamamlandı
 

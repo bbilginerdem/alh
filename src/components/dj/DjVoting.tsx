@@ -435,7 +435,7 @@ export function DjVoting() {
 			</div>
 		) : null;
 	} else if (state.status === "closed") {
-		content = <Message title="Şu an açık oylama yok.">Yeni tur açılınca burada görünecek.</Message>;
+		content = <Message title="Şu an açık oylama yok.">Yenisi açılınca burada görünecek.</Message>;
 	} else {
 		content = <Message title="Oylama yakında açılıyor." />;
 	}

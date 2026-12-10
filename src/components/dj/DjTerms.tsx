@@ -36,7 +36,7 @@ export function DjTerms() {
 					Seçim yaptığında tarayıcına rastgele bir kimlik taşıyan zorunlu bir çerez (
 					<code>dj_voter</code>) yerleştirilir ve seçimlerin bu cihazda saklanır. IP adresin
 					yalnızca kötüye kullanımı sınırlamak için, anahtarlı ve tek yönlü bir özet (hash) olarak
-					işlenir. Oylar ve cihaz kimlikleri tur bittikten 7 gün sonra silinir. Ayrıntılar ve
+					işlenir. Oylar ve cihaz kimlikleri oylama bittikten 7 gün sonra silinir. Ayrıntılar ve
 					hakların:{" "}
 					<Link href="/gizlilik-politikasi" className={link}>
 						Gizlilik Politikası

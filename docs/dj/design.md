@@ -4,7 +4,7 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 
 ## Principles
 
-- **One group at a time.** Four songs on screen, one pick, then the next group slides in. Twenty quick decisions instead of one long list.
+- **One group at a time.** Four songs on screen, one pick, their votes, then the next group slides in. Twenty quick decisions instead of one long list.
 - **The explanation is 3 short lines** next to the songs, never a block of text.
 - **Mobile first.** Most visitors will be on their phones.
 - **The look matches the site**: the dark aurora background, an Almendra SC `h1`, `orange-300` accents. Cards are black glass (`bg-zinc-950/60` with a blur) with a thin border that turns orange on hover and on the pick.
@@ -63,7 +63,7 @@ The side margin is 16 px, with no sideways scrolling. Long names are cut off wit
 | Card body   | One button that lies under the whole top of the card: tapping anywhere on the cover, title, meta or "Seç" picks the song. Only ▶ and the Spotify link sit above it                                                                                                                                                                                                                                                                           |
 | Cover `[▣]` | 56 px album image from Spotify, unaltered, 4 px corners; a gray music icon when there is none                                                                                                                                                                                                                                                                                                                                                |
 | Meta        | BPM badge (when known) · artist · duration                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `(Seç)`     | Small pill: black with an orange border; it fills orange on hover. After the pick every card's pill shows that song's votes ("5 oy"; the picked one "✓ Seçtin · 5 oy"). On phones it sits bottom right, next to the Spotify link, so the title gets the full width                                                                                                                                                                                                                                            |
+| `(Seç)`     | Small pill: black with an orange border; it fills orange on hover. After the pick every card's pill shows that song's votes ("5 oy"; the picked one "✓ Seçtin · 5 oy"). On phones it sits bottom right, next to the Spotify link, so the title gets the full width                                                                                                                                                                           |
 | `[▶]`       | One tap: loads Spotify's compact player under the card and starts the song. The button shows a spinner while loading, an orange stop square while playing, and ✕ otherwise; pressing it again closes the player. Everyone hears 30 seconds: past 0:30 the page pauses it and shows "30 saniyelik önizleme bitti."; playing again starts over. If the browser won't start sound from the page: "Başlamadıysa oynatıcıdaki ▶ düğmesine dokun." |
 | Footer      | "SPOTIFY'DA DİNLE ↗" link to the track                                                                                                                                                                                                                                                                                                                                                                                                       |
 
@@ -96,20 +96,20 @@ Under the cards: _Seçim yaparak koşulları kabul etmiş olursun._ (links to th
 
 ## States
 
-| State                             | What the visitor sees                                                                     |
-| --------------------------------- | ----------------------------------------------------------------------------------------- |
-| Choosing                          | "Grup n / 20", "m grup kaldı", the progress bar, "4 şarkıdan birini seç." and the 4 cards |
-| Just picked                       | Every song's votes climb, then the next group                                             |
-| All groups done                   | The summary: "Bitti! 20 seçimin kaydedildi." and every group's pick and leader            |
-| The round ends with the page open | Toast: "Oylama bitti: 18 şarkı listeye eklendi." Then the no-round message               |
-| No round running                  | "Şu an açık oylama yok. Yeni tur açılınca burada görünecek."                              |
-| Not set up yet                    | "Oylama yakında açılıyor."                                                                |
-| Errors                            | Toasts: "Bu oylama bitti.", "Çok hızlı! Biraz bekle.", "Bir sorun oldu, tekrar dene."     |
-| Loading                           | 4 gray placeholder cards                                                                  |
+| State                             | What the visitor sees                                                                                                                                                                                                                                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Choosing                          | "Grup n / 20", "m grup kaldı", the progress bar, "4 şarkıdan birini seç." and the 4 cards                                                                                                                                                                |
+| Just picked                       | Every song's votes climb, then the next group                                                                                                                                                                                                            |
+| All groups done                   | The summary: "Bitti! 20 seçimin kaydedildi." and every group's pick and leader                                                                                                                                                                           |
+| The round ends with the page open | Toast: "Oylama bitti: 18 şarkı listeye eklendi." Then the no-round message                                                                                                                                                                               |
+| No round running                  | "Şu an açık oylama yok. Yenisi açılınca burada görünecek."                                                                                                                                                                                               |
+| Not set up yet                    | "Oylama yakında açılıyor."                                                                                                                                                                                                                               |
+| Errors                            | Toasts: "Bu oylama bitti.", "Çok hızlı! Biraz bekleyip tekrar seç.", "Seçimin kaydedilemedi, tekrar dene.", "Bu ağdan bu grupta çok fazla seçim yapıldı; bu seçimin sayılmadı." If the page can't load the round: "Bir sorun oldu." with **Tekrar dene** |
+| Loading                           | 4 gray placeholder cards                                                                                                                                                                                                                                 |
 
 ## Behavior
 
-- The page checks for updates every 10 seconds while its tab is visible; the group on screen isn't interrupted.
+- The page checks for updates every 20 seconds while its tab is visible (every 60 on the summary or with no round open); the group on screen isn't interrupted.
 - A pick shows at once and reverts if the server says no.
 - Picks and the visitor's order are remembered in the browser, so a reload continues where they left off.
 - A saved pick is announced to screen readers; the progress bar has `role="progressbar"`.

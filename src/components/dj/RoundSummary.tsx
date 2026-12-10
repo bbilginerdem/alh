@@ -53,7 +53,7 @@ export function RoundSummary({ round, picks, playlistUrl }: RoundSummaryProps) {
 		<section className="animate-dj-in rounded-xl border border-orange-300/30 bg-zinc-950/60 p-4 shadow-lg shadow-black/40 backdrop-blur-md motion-reduce:animate-none sm:p-5">
 			<p className="text-lg font-semibold text-orange-300">Bitti! {picked} seçimin kaydedildi.</p>
 			<p className="mt-1 text-sm text-zinc-400">
-				Sonuçlar tur bitene kadar değişebilir; tur bitince her grubun kazananı listeye eklenir.
+				Sonuçlar oylama bitene kadar değişebilir; bitince her grubun kazananı listeye eklenir.
 			</p>
 			<div className="mt-3 flex flex-wrap gap-2">
 				<button type="button" onClick={() => void share()} className={action}>

@@ -55,7 +55,7 @@ test("shows one group of 4 with progress, the explanation and recent winners; no
 	await expect(page.getByText("/ 3", { exact: false })).toBeVisible();
 	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
 	await expect(page.getByText("Oylama açık · 14 oy")).toBeVisible();
-	// Neither the round's number nor its start date is shown.
+	// The round's number and start date aren't shown.
 	await expect(page.getByText(/Tur #|başlangıç|3 Aralık/)).toHaveCount(0);
 	await expect(page.getByText("188 BPM")).toHaveCount(3);
 	await expect(page.getByRole("heading", { name: "Nasıl çalışır?" })).toBeVisible();

@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 // Owner page: /api/dj/admin. The owner signs in with DJ_ADMIN_TOKEN in a form (never in the
 // address, where it would stay in the browser's history and the server's logs) and gets a signed,
 // HttpOnly, SameSite=Strict cookie for 12 hours. Voting only runs when the owner starts a round
-// here, and it stays open (days or weeks) until the owner presses "Turu şimdi bitir".
+// here, and it stays open (days or weeks) until the owner presses "Oylamayı bitir".
 // Every action is a POST from this page itself: other sites can't trigger one.
 
 const escapeHtml = (value: string) =>
@@ -182,7 +182,7 @@ function recentSection(state: DjState) {
 			"Son eklenenleri sıfırla",
 			"“Son eklenenler” listesi boşaltılsın mı? Şarkılar Spotify çalma listesinde kalır.",
 		) +
-		`<p style="color:#555">Yalnızca sayfadaki “Son eklenenler” kutusu boşalır. Şarkılar Spotify çalma listesinde kalır ve kazanmış şarkılar yine tekrar çekilmez. Sonraki turun kazananları listede yeniden görünür.</p>`
+		`<p style="color:#555">Yalnızca sayfadaki “Son eklenenler” kutusu boşalır. Şarkılar Spotify çalma listesinde kalır ve kazanmış şarkılar yine tekrar çekilmez. Sonraki oylamanın kazananları listede yeniden görünür.</p>`
 	);
 }
 
@@ -191,9 +191,9 @@ function overview(state: DjState) {
 	const round = state.round;
 	if (!round) {
 		return (
-			"<p>Şu an açık tur yok; sayfa ziyaretçilere “açık oylama yok” diyor.</p>" +
-			button("start", "Turu başlat") +
-			`<p style="color:#555">80 yeni şarkı çekilir ve 20 dörtlü gruba ayrılır. Tur siz bitirene kadar açık kalır; bitirince her grubun kazananı listeye eklenir.</p>` +
+			"<p>Şu an açık oylama yok; sayfa ziyaretçilere de bunu söylüyor.</p>" +
+			button("start", "Oylamayı başlat") +
+			`<p style="color:#555">80 yeni şarkı çekilir ve 20 dörtlü gruba ayrılır. Oylama siz bitirene kadar açık kalır; bitirince her grubun kazananı listeye eklenir.</p>` +
 			recentSection(state)
 		);
 	}
@@ -219,14 +219,14 @@ function overview(state: DjState) {
 			})}`
 		: "";
 	return (
-		`<h2 style="font-size:1.1rem">Tur #${round.number} · ${round.groups.length} grup · ${round.total} oy${started}</h2>` +
+		`<h2 style="font-size:1.1rem">Oylama açık · ${round.groups.length} grup · ${round.total} oy${started}</h2>` +
 		`<ol style="padding-left:1.5rem;font-size:.9rem">${rows}</ol>` +
 		button(
 			"close",
-			"Turu şimdi bitir",
-			"Tur şimdi bitsin mi? En çok oy alan şarkı listeye eklenir.",
+			"Oylamayı bitir",
+			"Oylama şimdi bitsin mi? Her grupta en çok oy alan şarkı listeye eklenir.",
 		) +
-		`<p style="color:#555">Bitirince her grubun kazananı, grup sırasıyla hedef çalma listesine eklenir. Oy almayan gruplar atlanır. Yeni tur, siz başlatana kadar açılmaz.</p>` +
+		`<p style="color:#555">Bitirince her grubun kazananı, grup sırasıyla hedef çalma listesine eklenir. Oy almayan gruplar atlanır. Yeni oylama, siz başlatana kadar açılmaz.</p>` +
 		recentSection(state)
 	);
 }
@@ -299,19 +299,19 @@ export async function POST(request: NextRequest) {
 			// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
 			console.error("[dj] start failed", error);
 			return page(
-				`${HEADING}<p><b>Tur başlatılamadı.</b></p><p>${startError(error)}</p>${await spotifySection()}${signOut()}`,
+				`${HEADING}<p><b>Oylama başlatılamadı.</b></p><p>${startError(error)}</p>${await spotifySection()}${signOut()}`,
 				502,
 			);
 		}
 		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
 		console.info("[dj] start", JSON.stringify({ ...result, state: undefined }));
 		const note = result.started
-			? `Tur başladı ✓ <small>(kaynak listeden ${result.poolSize} şarkı okundu; ${result.groups} grup)</small>`
+			? `Oylama başladı ✓ <small>(kaynak listeden ${result.poolSize} şarkı okundu; ${result.groups} grup)</small>`
 			: result.reason === "no-songs"
-				? `Tur başlatılamadı: kaynak listeden ${result.poolSize} şarkı okundu, ama yeni grup kurmaya yetecek şarkı kalmadı (kazanmış ve bir önceki turda çıkmış şarkılar tekrar çekilmez).`
+				? `Oylama başlatılamadı: kaynak listeden ${result.poolSize} şarkı okundu, ama yeni grup kurmaya yetecek şarkı kalmadı (kazanmış ve bir önceki oylamada çıkmış şarkılar tekrar çekilmez).`
 				: result.reason === "already-open"
-					? "Zaten açık bir tur var."
-					: "Başka bir istek şu an tur açıyor; birkaç saniye sonra yenileyin.";
+					? "Zaten açık bir oylama var."
+					: "Başka bir istek şu an oylama açıyor; birkaç saniye sonra yenileyin.";
 		return page(`${HEADING}<p><b>${note}</b></p>${overview(result.state)}${signOut()}`);
 	}
 
@@ -329,7 +329,7 @@ export async function POST(request: NextRequest) {
 		);
 		if (result.closed === null) {
 			return page(
-				`${HEADING}<p>Açık tur yoktu; hiçbir şey değişmedi.</p>${overview(result.state)}${signOut()}`,
+				`${HEADING}<p>Açık oylama yoktu; hiçbir şey değişmedi.</p>${overview(result.state)}${signOut()}`,
 			);
 		}
 		const { winners } = result;
@@ -348,7 +348,7 @@ export async function POST(request: NextRequest) {
 			.map((song) => `<li>${escapeHtml(song.title)} · ${escapeHtml(song.artist)}</li>`)
 			.join("");
 		return page(
-			`<h1 style="font-size:1.25rem">Tur #${result.closed} bitti</h1>` +
+			`<h1 style="font-size:1.25rem">Oylama bitti</h1>` +
 				`<p>${spotifyLine}</p>` +
 				(list ? `<p>Grup kazananları:</p><ol>${list}</ol>` : "") +
 				overview(result.state) +

@@ -248,10 +248,10 @@ export default function PrivacyPolicyPage() {
 							<li>Çerez tercihiniz 1 yıl saklanır; ardından tercih yeniden sorulur.</li>
 							<li>
 								Form gönderim sınırı 10 dakikalık, oy sınırları 10 dakikalık ve 1 günlük zaman
-								pencereleriyle uygulanır. Ağ başına seçim sayaçları tur kapanınca silinir.
+								pencereleriyle uygulanır. Ağ başına seçim sayaçları oylama kapanınca silinir.
 							</li>
 							<li>
-								Şarkı oyları ve cihaz kimlikleri, tur kapandıktan 7 gün sonra silinir. Kazanan
+								Şarkı oyları ve cihaz kimlikleri, oylama kapandıktan 7 gün sonra silinir. Kazanan
 								şarkıların listesi kimseyle ilişkilendirilmeden saklanır; <code>dj_voter</code>{" "}
 								çerezi 1 yıl sonra silinir.
 							</li>

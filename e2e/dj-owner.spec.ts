@@ -21,7 +21,7 @@ test("the owner key in the address no longer signs in, and doesn't stay in the a
 	const response = await page.goto(`${ADMIN}?token=${OWNER_KEY}`);
 	expect(new URL(page.url()).search).toBe("");
 	await expect(page.getByLabel("Yönetim anahtarı")).toBeVisible();
-	await expect(page.getByRole("button", { name: /Turu/ })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /Oylamayı/ })).toHaveCount(0);
 
 	// The page lets nothing in from elsewhere and can't be framed or cached.
 	const headers = response?.headers() ?? {};
@@ -65,9 +65,9 @@ test("the owner signs in with a form, gets a locked-down cookie, and runs a roun
 	expect(forged.status()).toBe(403);
 	expect((await (await page.request.get("/api/dj/round")).json()).round).toBeNull();
 
-	await page.getByRole("button", { name: "Turu başlat" }).click();
-	await expect(page.getByText("Tur başladı ✓")).toBeVisible();
-	await expect(page.getByRole("button", { name: "Turu şimdi bitir" })).toBeVisible();
+	await page.getByRole("button", { name: "Oylamayı başlat" }).click();
+	await expect(page.getByText("Oylama başladı ✓")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Oylamayı bitir" })).toBeVisible();
 });
 
 test("the vote endpoint turns away forged, oversized and repeated picks", async ({ request }) => {
@@ -142,8 +142,8 @@ test("one network can't stuff a group by posing as new devices", async ({
 test("the owner ends the round and signs out", async ({ page }) => {
 	await signIn(page);
 	page.on("dialog", (dialog) => void dialog.accept());
-	await page.getByRole("button", { name: "Turu şimdi bitir" }).click();
-	await expect(page.getByRole("heading", { name: /Tur #\d+ bitti/ })).toBeVisible();
+	await page.getByRole("button", { name: "Oylamayı bitir" }).click();
+	await expect(page.getByRole("heading", { name: "Oylama bitti" })).toBeVisible();
 
 	// The round had picks, so its winners are listed under "Son eklenenler"; the owner empties it.
 	const before = (await (await page.request.get("/api/dj/round")).json()) as { recent: unknown[] };
