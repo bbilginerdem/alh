@@ -8,37 +8,48 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 - **The explanation is 3 short lines** next to the songs, never a block of text.
 - **Mobile first.** Most visitors will be on their phones.
 - **The look matches the site**: the dark aurora background, an Almendra SC `h1`, `orange-300` accents. Cards are black glass (`bg-zinc-950/60` with a blur) with a thin border that turns orange on hover and on the pick.
+- **A record is the page's motif** (`Vinyl`, drawn with gradients, no image): large in the header, at rest on a turntable when there is nothing to vote on, and playing in "Şarkı öner". The page is never just a line of text on a black screen.
 
 ## Layout
 
-### Desktop (≥ 1024 px): the group on the left, the explanation on the right
+### Desktop (≥ 1024 px): the header across the top, the group on the left, the rest on the right
 
 ```
-┌──────────────────────────────────────────────────┬────────────────────────┐
-│  Şarkını Seç                                     │  Nasıl çalışır?        │
-│  Ziyaretçilerin oylarıyla büyüyen bir … deneyi.  │  1  ▶ ile şarkıları    │
-│  Oylama açık · 140 oy        ♪ Müzik çalmıyor mu?│     dinle.             │
-│  Grup 7 / 20                      14 grup kaldı  │  2  4 şarkıdan birini  │
-│  ██████░░░░░░░░░░░░░░                            │     seç, oyları gör.   │
-│  4 şarkıdan birini seç.            [Spotify]     │  3  En çok oy alanlar  │
-│  ┌────────────────────────────────────────────┐  │     çalma listesine    │
-│  │ [▣] Savoy                     (Seç)   [▶]  │  │     eklenir.           │
-│  │     188 BPM  Lucky Millinder · 3:00        │  │                        │
-│  │     SPOTIFY'DA DİNLE ↗                     │  │                        │
-│  └────────────────────────────────────────────┘  │  Son eklenenler        │
-│  … 3 more cards                                  │  Whoa Babe …           │
-│                                                  │  Savoy …               │
-│                                                  │  (Spotify'da aç ↗)     │
-└──────────────────────────────────────────────────┴────────────────────────┘
-          main column, about 2/3                      aside, 1/3, sticky
+┌───────────────────────────────────────────────────────────────────────────┐
+│  ANKARA LINDY HOP · DENEY                                    ╭────────╮   │
+│  Şarkını Seç                                                 │ record │╲  │
+│  Ziyaretçilerin oylarıyla büyüyen bir çalma listesi deneyi.  │  ALH   │ ╲ │
+│  (● Oylama açık · 140 oy)   ♪ Müzik çalmıyor mu?             ╰────────╯   │
+├──────────────────────────────────────────────────┬────────────────────────┤
+│  Grup 7 / 20                      14 grup kaldı  │  Nasıl çalışır?        │
+│  ██████░░░░░░░░░░░░░░                            │  1  ▶ ile şarkıları …  │
+│  4 şarkıdan birini seç.            [Spotify]     │  2  4 şarkıdan birini… │
+│  ┌────────────────────────────────────────────┐  │  3  En çok oy alanlar… │
+│  │ [▣] Savoy                     (Seç)   [▶]  │  ├────────────────────────┤
+│  │     188 BPM  Lucky Millinder · 3:00        │  │  Son eklenenler        │
+│  │     SPOTIFY'DA DİNLE ↗                     │  │  1 Whoa Babe …         │
+│  └────────────────────────────────────────────┘  │  (Spotify'da aç ↗)     │
+│  … 3 more cards                                  ├────────────────────────┤
+│                                                  │  Şarkı öner            │
+│                                                  │  [sleeve ◐      ╲]     │
+│                                                  │  Şarkı adı  [_______]  │
+│                                                  │  Sanatçı    [_______]  │
+│                                                  │  (      Öner       )   │
+├──────────────────────────────────────────────────┴────────────────────────┤
+│  Koşullar ve gizlilik: six small cards, three to a row                    │
+└───────────────────────────────────────────────────────────────────────────┘
+          main column, about 2/3                      aside, 1/3
 ```
+
+The header's record turns slowly, with the tonearm on it, while voting is open; with no round it is still and the arm is parked.
 
 ### Mobile (< 1024 px): one column
 
 ```
 ┌──────────────────────────────┐
+│ ANKARA LINDY HOP · DENEY  ◔  │  ← a corner of the record
 │ Şarkını Seç                  │
-│ Oylama açık · 140 oy         │
+│ (● Oylama açık · 140 oy)     │
 ├──────────────────────────────┤
 │ Şarkılardan birini seç,      │
 │ oyları gör. En çok oy        │
@@ -51,6 +62,10 @@ The rules and backend are in [spec.md](./spec.md). This file covers what the vis
 │ … 3 more cards               │
 ├──────────────────────────────┤
 │ Son eklenenler               │
+├──────────────────────────────┤
+│ Şarkı öner                   │
+├──────────────────────────────┤
+│ Koşullar ve gizlilik         │
 └──────────────────────────────┘
 ```
 
@@ -80,6 +95,23 @@ If an ad or tracker blocker stops Spotify (Privacy Badger does by default), the 
 
 `prefers-reduced-motion` turns all of this movement off: the votes appear at once and stay just as long.
 
+## Şarkı öner
+
+Under "Son eklenenler". Two fields (**Şarkı adı**, **Sanatçı ya da orkestra**) and **Öner**, below a small turntable that is decoration only (`aria-hidden`; everything it shows is also said in words).
+
+_Havuzda görmek istediğin bir şarkı mı var? Adını yaz, sonraki oylamalara eklenebilir._
+
+1. **Typing**: an orange record sleeve ("ALH PLAK") carries the title and artist as they are typed, and the record peeking out of it starts to turn.
+2. **Öner**: the record slides out, spins fast, the tonearm swings onto it, notes drift up and four level bars bounce; the button reads "Plağa basılıyor…". This lasts at least 1.2 s, however fast the server answers.
+3. **Saved**: the record goes back into the sleeve and a stamp comes down on it, **ÖNERİLDİ** (**ZATEN VAR** if this network had already suggested it). After 1.3 s the sleeve drops out of the turntable and lands in **Senin önerilerin**, the visitor's own list under the form (newest first, 8 kept on the device), where its row flashes orange. A new empty sleeve slides in.
+4. **Not saved**: the record is scratched back and forth and the reason shows in red; what was typed stays.
+
+Messages: "Önerin alındı, teşekkürler!" (with "Bu şarkıyı n kişi daha önermiş." when others asked too), "Bu şarkı zaten önerilmiş; önerin kayıtlı.", "Önerin kaydedilemedi, tekrar dene.", "Öneri kutusu şu an dolu. Daha sonra tekrar dene.", "Öneri kutusu bugünlük doldu. Yarın tekrar dene." At the visitor's own daily limit ("Bugünlük öneri hakkın doldu. Yarın yine bekleriz.") or when the box has just been closed ("Öneriler şu an kapalı.") the form is put away. Text that isn't a plain name is refused under the field before anything is sent: "Bağlantı ya da e-posta yazılamaz; yalnızca adını yaz.", "Yalnızca harf, rakam ve yaygın noktalama işaretleri kullanılabilir.", "Şarkı adı 2–80 karakter olmalı.", "Bu bir şarkı adına benzemiyor."
+
+Under the button, in small text: _Önerin sayfada yayımlanmaz; yalnızca listeyi hazırlayan görür. Bağlantı yazılamaz._
+
+When the owner has turned suggestions off (or voting isn't set up), the box isn't on the page at all. `prefers-reduced-motion` turns the movement off; the stamp and the list still appear.
+
 ## The explanation (exact copy)
 
 **Nasıl çalışır?**
@@ -102,8 +134,8 @@ Under the cards: _Seçim yaparak koşulları kabul etmiş olursun._ (links to th
 | Just picked                       | Every song's votes climb, then the next group                                                                                                                                                                                                            |
 | All groups done                   | The summary: "Bitti! 20 seçimin kaydedildi." and every group's pick and leader                                                                                                                                                                           |
 | The round ends with the page open | Toast: "Oylama bitti: 18 şarkı listeye eklendi." Then the no-round message                                                                                                                                                                               |
-| No round running                  | "Şu an açık oylama yok. Yenisi açılınca burada görünecek."                                                                                                                                                                                               |
-| Not set up yet                    | "Oylama yakında açılıyor."                                                                                                                                                                                                                               |
+| No round running                  | A turntable at rest, "Şu an açık oylama yok. Yenisi açılınca burada görünecek.", then **Bu arada bir şarkı öner** (jumps to the box, when it is open) and **Çalma listesini aç**                                                                         |
+| Not set up yet                    | The turntable and "Oylama yakında açılıyor."                                                                                                                                                                                                             |
 | Errors                            | Toasts: "Bu oylama bitti.", "Çok hızlı! Biraz bekleyip tekrar seç.", "Seçimin kaydedilemedi, tekrar dene.", "Bu ağdan bu grupta çok fazla seçim yapıldı; bu seçimin sayılmadı." If the page can't load the round: "Bir sorun oldu." with **Tekrar dene** |
 | Loading                           | 4 gray placeholder cards                                                                                                                                                                                                                                 |
 
@@ -113,3 +145,14 @@ Under the cards: _Seçim yaparak koşulları kabul etmiş olursun._ (links to th
 - A pick shows at once and reverts if the server says no.
 - Picks and the visitor's order are remembered in the browser, so a reload continues where they left off.
 - A saved pick is announced to screen readers; the progress bar has `role="progressbar"`.
+
+## The owner page (/api/dj/admin)
+
+A plain page for one person: no animation, light or dark with the device, one column of cards, buttons at least 44 px tall. Top bar: the title, **Sayfayı aç ↗** and **Çıkış yap**. What an action did shows in a bar under it (green, amber or red edge).
+
+- **Oylama**: a badge (Açık / Kapalı); while open, three figures (votes, groups with votes, start time), **Oylamayı bitir**, and every group in its own box with the leader in bold.
+- **Şarkı önerileri**: a badge (Açık / Kapalı); each suggestion with its artist and time, how many networks asked ("3 kez"), **Spotify'da ara ↗** and **Sil**; then **Önerileri sıfırla** and **Önerileri kapat / aç**.
+- **Son eklenenler**: the list the page shows, and **Son eklenenleri sıfırla**.
+- **Spotify**: the connected account and both playlists.
+
+Buttons that delete or end something are outlined in red and ask first.

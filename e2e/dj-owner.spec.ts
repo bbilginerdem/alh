@@ -70,6 +70,95 @@ test("the owner signs in with a form, gets a locked-down cookie, and runs a roun
 	await expect(page.getByRole("button", { name: "Oylamayı bitir" })).toBeVisible();
 });
 
+test("suggestions: clean song names only, within limits, and only the owner sees them", async ({
+	page,
+	request,
+}) => {
+	await signIn(page);
+	page.on("dialog", (dialog) => void dialog.accept());
+	// Left over from an earlier run against this server: emptying the box also starts the limits over.
+	if (await page.getByRole("button", { name: "Önerileri sıfırla" }).count()) {
+		await page.getByRole("button", { name: "Önerileri sıfırla" }).click();
+		await expect(page.getByText("Öneriler sıfırlandı ✓")).toBeVisible();
+	}
+
+	const json = { "Content-Type": "application/json" };
+	const suggest = (data: unknown, headers: Record<string, string> = json) =>
+		request.post("/api/dj/suggest", { data, headers });
+	const stomp = { title: "Playwright Stomp", artist: "Test Orchestra" };
+
+	// Turned away before anything is stored.
+	expect((await suggest(stomp, { ...json, Origin: "https://evil.example" })).status()).toBe(403);
+	expect((await request.post("/api/dj/suggest", { form: stomp })).status()).toBe(415);
+	expect((await suggest({ ...stomp, padding: "x".repeat(2000) })).status()).toBe(413);
+	expect((await suggest({ ...stomp, note: "one more field" })).status()).toBe(400);
+	for (const title of [
+		"https://evil.example/x",
+		"www.evil.example",
+		"<img src=x onerror=alert(1)>",
+		"Stomp 🎷🎷🎷",
+		"a",
+		"aaaaaaaaaa",
+	]) {
+		const refused = await suggest({ ...stomp, title });
+		expect(refused.status()).toBe(400);
+		expect(await refused.json()).toMatchObject({ ok: false, reason: "invalid", field: "title" });
+	}
+
+	// A real one: stored once, with no cookie; the same network repeating it changes nothing.
+	const first = await suggest(stomp);
+	expect(first.status()).toBe(200);
+	expect(await first.json()).toEqual({ ok: true, duplicate: false, count: 1 });
+	expect(first.headers()["set-cookie"]).toBeUndefined();
+	const again = await suggest({ title: " playwright  STOMP! ", artist: "test orchestra" });
+	expect(await again.json()).toEqual({ ok: true, duplicate: true, count: null });
+
+	// The owner can turn the box off: the page hides it and nothing is taken.
+	expect((await (await request.get("/api/dj/round")).json()).suggestOpen).toBe(true);
+	await page.getByRole("button", { name: "Önerileri kapat" }).click();
+	await expect(page.getByText("Öneri kutusu kapatıldı ✓")).toBeVisible();
+	expect((await (await request.get("/api/dj/round")).json()).suggestOpen).toBe(false);
+	const whileOff = await suggest({ title: "Closed Door Blues", artist: "Test Orchestra" });
+	expect(whileOff.status()).toBe(410);
+	await page.getByRole("button", { name: "Önerileri aç" }).click();
+	await expect(page.getByText("Öneri kutusu açıldı ✓")).toBeVisible();
+
+	// One network gets 10 a day (2 are used): the rest are refused.
+	const statuses: number[] = [];
+	for (const letter of "abcdefghij") {
+		statuses.push((await suggest({ title: `Tune ${letter}x`, artist: "Test Band" })).status());
+	}
+	expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 200, 200, 429, 429]);
+
+	// Visitors are never shown what others suggested.
+	expect(await (await request.get("/api/dj/round")).text()).not.toContain("Playwright Stomp");
+
+	// The owner page lists them, with a search link it builds itself and nothing clickable from visitors.
+	await page.goto(ADMIN);
+	const box = page.locator("#oneriler");
+	await expect(box.getByText("9 şarkı önerildi")).toBeVisible();
+	const row = box.getByRole("listitem").filter({ hasText: "Playwright Stomp" });
+	await expect(row).toContainText("Test Orchestra");
+	await expect(row.getByRole("link", { name: /Spotify'da ara/ })).toHaveAttribute(
+		"href",
+		"https://open.spotify.com/search/Playwright%20Stomp%20Test%20Orchestra",
+	);
+
+	await row.getByRole("button", { name: "Sil" }).click();
+	await expect(page.getByText("Öneri silindi ✓")).toBeVisible();
+	await expect(page.locator("#oneriler").getByText("Playwright Stomp")).toHaveCount(0);
+	await expect(page.locator("#oneriler").getByText("8 şarkı önerildi")).toBeVisible();
+
+	// Emptying the box deletes everything and starts the limits over.
+	await page.getByRole("button", { name: "Önerileri sıfırla" }).click();
+	await expect(page.getByText("Öneriler sıfırlandı ✓")).toBeVisible();
+	await expect(page.locator("#oneriler").getByText("Henüz öneri yok.")).toBeVisible();
+	expect((await suggest(stomp)).status()).toBe(200);
+	await page.goto(ADMIN);
+	await page.getByRole("button", { name: "Önerileri sıfırla" }).click();
+	await expect(page.getByText("Öneriler sıfırlandı ✓")).toBeVisible();
+});
+
 test("the vote endpoint turns away forged, oversized and repeated picks", async ({ request }) => {
 	const state = await (await request.get("/api/dj/round")).json();
 	const roundId: string = state.round.id;

@@ -1,5 +1,5 @@
 import bpmTable from "@/data/dj-bpm.json";
-import { MIN_ADMIN_TOKEN_LENGTH } from "./auth";
+import { MIN_ADMIN_TOKEN_LENGTH, networkKey } from "./auth";
 import { type BpmRow, createBpmLookup } from "./bpm";
 import { djConfig } from "./config";
 import { createSharedCache } from "./guard";
@@ -7,6 +7,7 @@ import { packPool, unpackPool } from "./pool";
 import { createDj, type Dj, type RoundCache } from "./rounds";
 import { createSpotify, type SpotifyStatus } from "./spotify";
 import { createMemoryStore, createUpstashStore, type DjStore } from "./store";
+import { createSuggestions, type Suggestions } from "./suggestions";
 import type { DjSong, DjState } from "./types";
 
 /** Cached copy of the source playlist, so a new round doesn't re-read Spotify every time. */
@@ -92,13 +93,91 @@ export async function getSpotifyStatus(): Promise<SpotifyStatus | null> {
 }
 
 /**
+ * "Şarkı öner". Null until voting is set up and the owner key works: without the owner page
+ * nobody could read the suggestions, and the key is what keeps the network hashes one-way.
+ */
+export function getSuggestions(): Suggestions | null {
+	const store = getDjStore();
+	if (!store || !getDj() || !ownerKey().key) return null;
+	return createSuggestions({ store });
+}
+
+/**
+ * Whether the suggestion box is open, remembered for a minute per server instance: it only
+ * changes when the owner flips it, and visitors' polls shouldn't each pay a Redis read for it.
+ */
+export const suggestionsOpen = createSharedCache(async () => {
+	try {
+		return (await getSuggestions()?.isOpen()) ?? false;
+	} catch (error) {
+		// biome-ignore lint/suspicious/noConsole: server-side log
+		console.error("[dj] suggestions", error);
+		return false;
+	}
+}, 60_000);
+
+/**
  * The public round state, shared by every visitor and kept in memory for 5 seconds. Requests
  * that dodge Vercel's CDN cache with made-up query strings then cost no Redis commands.
  */
-export const sharedState = createSharedCache(async () => {
+export const sharedState = createSharedCache(async (): Promise<DjState> => {
 	const dj = getDj();
-	return dj ? dj.getState() : notReadyState();
+	const [state, suggestOpen] = await Promise.all([
+		dj ? dj.getState() : notReadyState(),
+		suggestionsOpen.get(),
+	]);
+	return { ...state, suggestOpen };
 }, 5_000);
+
+/**
+ * The visitor's network as a keyed hash (the address itself is never stored). Vercel sets these
+ * headers itself and overwrites anything a client sends, so they can't be faked to dodge limits.
+ */
+export function requestNetwork(headers: Headers): string {
+	const ip =
+		headers.get("x-real-ip")?.trim() ||
+		headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+		"unknown";
+	return networkKey(ip, djConfig().adminToken);
+}
+
+/**
+ * Senders this server instance already knows are over a suggestion limit today. They are turned
+ * away from memory, so hammering the endpoint costs no Redis commands at all.
+ */
+const overLimit = { networks: new Map<string, number>(), everyoneUntil: 0 };
+const MAX_REMEMBERED_NETWORKS = 5_000;
+
+const nextUtcMidnight = (now: number) => {
+	const day = new Date(now);
+	return Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + 1);
+};
+
+export const suggestLimits = {
+	/** The limit this sender is known to be over, if any. */
+	check(network: string, now = Date.now()): "rate-limited" | "daily-limit" | null {
+		if (overLimit.everyoneUntil > now) return "daily-limit";
+		const until = overLimit.networks.get(network);
+		if (until === undefined) return null;
+		if (until > now) return "rate-limited";
+		overLimit.networks.delete(network);
+		return null;
+	},
+	/** Both limits are per UTC day, so they are remembered until midnight. */
+	remember(reason: "rate-limited" | "daily-limit", network: string, now = Date.now()) {
+		if (reason === "daily-limit") {
+			overLimit.everyoneUntil = nextUtcMidnight(now);
+			return;
+		}
+		if (overLimit.networks.size >= MAX_REMEMBERED_NETWORKS) overLimit.networks.clear();
+		overLimit.networks.set(network, nextUtcMidnight(now));
+	},
+	/** The owner emptied the box: everyone's limits start over. */
+	reset() {
+		overLimit.networks.clear();
+		overLimit.everyoneUntil = 0;
+	},
+};
 
 export function notReadyState(): DjState {
 	return {

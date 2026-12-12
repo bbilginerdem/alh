@@ -431,6 +431,7 @@ test("states its terms on the page: experiment, fair voting, data, Spotify", asy
 	await expect(terms).toContainText("Ödül, çekiliş ya da herhangi bir kazanç yoktur");
 	await expect(terms).toContainText("Otomatik araçlarla ya da tekrar tekrar oy vererek");
 	await expect(terms).toContainText("dj_voter");
+	await expect(terms).toContainText("Öneriler sayfada yayımlanmaz");
 	await expect(terms).toContainText("Spotify tarafından desteklenmemekte ve onaylanmamaktadır");
 	await expect(
 		terms.getByRole("link", { name: "Gizlilik Politikası", exact: true }),
@@ -452,6 +453,129 @@ test("with no round running it says there is no voting right now", async ({ page
 	await mockRound(page, { ...openState(), status: "closed", round: null });
 	await page.goto("/calma-listesi-olustur");
 	await expect(page.getByText("Şu an açık oylama yok.")).toBeVisible();
+	await expect(page.getByRole("link", { name: "Çalma listesini aç" })).toHaveAttribute(
+		"href",
+		"https://open.spotify.com/playlist/test",
+	);
+	// The suggestion box only shows when the server says it is open.
+	await expect(page.locator("#dj-oner")).toHaveCount(0);
+	await expect(page.getByRole("link", { name: "Bu arada bir şarkı öner" })).toHaveCount(0);
+});
+
+const closedWithSuggestions = () => ({
+	...openState(),
+	status: "closed",
+	round: null,
+	suggestOpen: true,
+});
+
+test("suggesting a song plays the record, stamps the sleeve and files it in the visitor's own list", async ({
+	page,
+}) => {
+	await mockRound(page, closedWithSuggestions());
+	const sent: unknown[] = [];
+	await page.route("**/api/dj/suggest", async (route) => {
+		sent.push(route.request().postDataJSON());
+		await route.fulfill({ json: { ok: true, duplicate: false, count: 3 } });
+	});
+	await page.goto("/calma-listesi-olustur");
+
+	// With nothing to vote on, the page points at the box.
+	await expect(page.getByRole("link", { name: "Bu arada bir şarkı öner" })).toHaveAttribute(
+		"href",
+		"#dj-oner",
+	);
+	const box = page.locator("#dj-oner");
+	await expect(box.getByRole("heading", { name: "Şarkı öner" })).toBeVisible();
+	const stage = box.locator("[data-phase]");
+	await expect(stage).toHaveAttribute("data-phase", "idle");
+
+	// Checked in the browser first: a link never leaves it.
+	await box.getByLabel("Şarkı adı").fill("https://evil.example/x");
+	await box.getByLabel("Sanatçı ya da orkestra").fill("Count Basie");
+	await box.getByRole("button", { name: "Öner" }).click();
+	await expect(box.getByRole("alert")).toHaveText(/Bağlantı ya da e-posta yazılamaz/);
+	expect(sent).toHaveLength(0);
+
+	// What is typed shows on the record sleeve.
+	await box.getByLabel("Şarkı adı").fill("  Shiny   Stockings ");
+	await expect(stage).toContainText("Shiny Stockings");
+	await box.getByRole("button", { name: "Öner" }).click();
+	await expect(stage).toHaveAttribute("data-phase", "pressing");
+	await expect(
+		box.getByText("Önerin alındı, teşekkürler! Bu şarkıyı 2 kişi daha önermiş."),
+	).toBeVisible();
+	await expect(stage.getByText("ÖNERİLDİ")).toBeVisible();
+	// Cleaned text, and nothing but the two names.
+	expect(sent).toEqual([{ title: "Shiny Stockings", artist: "Count Basie" }]);
+
+	// The sleeve drops into the visitor's own list and the form is empty again.
+	await expect(box.getByRole("listitem")).toContainText(["Shiny Stockings"]);
+	await expect(stage).toHaveAttribute("data-phase", "idle");
+	await expect(box.getByLabel("Şarkı adı")).toHaveValue("");
+	await expect(box.getByLabel("Sanatçı ya da orkestra")).toHaveValue("");
+
+	// It is remembered on this device.
+	await page.reload();
+	await expect(page.locator("#dj-oner").getByRole("listitem")).toContainText(["Count Basie"]);
+});
+
+test("a suggestion that isn't saved says why; at the day's limit the form is put away", async ({
+	page,
+}) => {
+	await mockRound(page, closedWithSuggestions());
+	let answer: { status: number; json: unknown } = {
+		status: 503,
+		json: { ok: false, reason: "error" },
+	};
+	await page.route("**/api/dj/suggest", (route) => route.fulfill(answer));
+	await page.goto("/calma-listesi-olustur");
+
+	const box = page.locator("#dj-oner");
+	await box.getByLabel("Şarkı adı").fill("Splanky");
+	await box.getByLabel("Sanatçı ya da orkestra").fill("Count Basie");
+	await box.getByRole("button", { name: "Öner" }).click();
+	await expect(box.getByText("Önerin kaydedilemedi, tekrar dene.")).toBeVisible();
+	// Nothing was lost or listed: it can be sent again.
+	await expect(box.getByLabel("Şarkı adı")).toHaveValue("Splanky");
+	await expect(box.getByRole("listitem")).toHaveCount(0);
+
+	// The server's own check wins over the browser's.
+	answer = {
+		status: 400,
+		json: { ok: false, reason: "invalid", field: "artist", problem: "characters" },
+	};
+	await box.getByRole("button", { name: "Öner" }).click();
+	await expect(box.getByRole("alert")).toHaveText(/Yalnızca harf, rakam/);
+
+	answer = { status: 429, json: { ok: false, reason: "rate-limited" } };
+	await box.getByRole("button", { name: "Öner" }).click();
+	await expect(box.getByText("Bugünlük öneri hakkın doldu. Yarın yine bekleriz.")).toBeVisible();
+	await expect(box.getByRole("button", { name: "Öner" })).toHaveCount(0);
+});
+
+test("the suggestion box fits a phone screen, after the songs and the recent winners", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await mockRound(page, { ...openState(), suggestOpen: true });
+	await page.goto("/calma-listesi-olustur");
+
+	const box = page.locator("#dj-oner");
+	await expect(box).toBeVisible();
+	const [songs, recent, suggest] = await Promise.all([
+		pickButtons(page).first().boundingBox(),
+		page.getByRole("heading", { name: "Son eklenenler" }).boundingBox(),
+		box.boundingBox(),
+	]);
+	expect(recent?.y).toBeGreaterThan(songs?.y ?? Number.POSITIVE_INFINITY);
+	expect(suggest?.y).toBeGreaterThan(recent?.y ?? Number.POSITIVE_INFINITY);
+	expect(suggest?.x).toBeGreaterThanOrEqual(15);
+	expect((suggest?.x ?? 0) + (suggest?.width ?? 0)).toBeLessThanOrEqual(375 - 15);
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("fits a phone screen with the short explanation on top", async ({ page }) => {

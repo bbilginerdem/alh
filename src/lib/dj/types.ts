@@ -43,4 +43,9 @@ export interface DjState {
 	recent: DjWinner[];
 	playlistUrl: string | null;
 	serverTime: string;
+	/**
+	 * Whether "Şarkı öner" takes suggestions. Only on polls (GET /api/dj/round); answers to a
+	 * pick leave it out.
+	 */
+	suggestOpen?: boolean;
 }

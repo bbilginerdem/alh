@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 	},
 };
 
-const LAST_UPDATED = "2 Aralık 2026";
+const LAST_UPDATED = "12 Aralık 2026";
 const CONTACT_EMAIL = "ankaralindyhop2018@gmail.com";
 
 const linkClass = "text-orange-300 underline transition-colors hover:text-orange-200";
@@ -70,6 +70,12 @@ const storedItems = [
 		purpose: "Grupların size gösterilme sırasını hatırlamak için. Kişisel veri içermez.",
 	},
 	{
+		name: "dj-suggestions",
+		kind: "Tarayıcı depolaması",
+		purpose:
+			"Şarkı oylaması sayfasında önerdiğiniz son şarkıları bu cihazda size göstermek için. Yalnızca öneri gönderdiğinizde oluşur.",
+	},
+	{
 		name: "pwa-install-dismissed",
 		kind: "Tarayıcı depolaması",
 		purpose: "“Uygulamayı yükle” önerisini kapattıysanız tekrar göstermemek için.",
@@ -86,7 +92,7 @@ const processors = [
 	{ name: "Resend", role: "İletişim formu mesajlarının e-posta olarak iletilmesi" },
 	{
 		name: "Upstash",
-		role: "İletişim formu ve şarkı oylamasında gönderim sınırı; şarkı oylarının saklanması",
+		role: "İletişim formu ve şarkı oylamasında gönderim sınırı; şarkı oylarının ve şarkı önerilerinin saklanması",
 	},
 	{
 		name: "Spotify",
@@ -155,6 +161,16 @@ export default function PrivacyPolicyPage() {
 								yalnızca gizli bir anahtarla tek yönlü özetlenmiş (hash) hâli, 10 dakikada en fazla
 								60 ve günde en fazla 400 seçim ile aynı ağdan bir gruba en fazla 8 seçim sınırlarını
 								uygulamak için kullanılır. Hukuki sebep: oylamanın adil işlemesine yönelik meşru
+								menfaatimiz (md. 5/2-f).
+							</li>
+							<li>
+								<strong>Şarkı önerileri:</strong> Aynı sayfadaki “Şarkı öner” kutusuna yazdığınız
+								şarkı ve sanatçı adı saklanır. Öneriler sayfada yayımlanmaz; yalnızca çalma
+								listesini hazırlayan kişi görür. Ad, e-posta ya da hesap istenmez; kutuya kişisel
+								bilgi yazmayınız. IP adresiniz saklanmaz; yalnızca gizli bir anahtarla tek yönlü
+								özetlenmiş (hash) hâli, bir ağdan günde en fazla 10 öneri sınırını uygulamak ve aynı
+								şarkının aynı ağdan birden çok kez sayılmasını önlemek için kullanılır. Hukuki
+								sebep: listenin hazırlanmasına ve kötüye kullanımın önlenmesine yönelik meşru
 								menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
@@ -254,6 +270,11 @@ export default function PrivacyPolicyPage() {
 								Şarkı oyları ve cihaz kimlikleri, oylama kapandıktan 7 gün sonra silinir. Kazanan
 								şarkıların listesi kimseyle ilişkilendirilmeden saklanır; <code>dj_voter</code>{" "}
 								çerezi 1 yıl sonra silinir.
+							</li>
+							<li>
+								Önerilen şarkı ve sanatçı adları, listeyi hazırlayan kişi silene kadar, kimseyle
+								ilişkilendirilmeden saklanır. Öneri sınırları için tutulan ağ özetleri en geç 70 gün
+								içinde, günlük sayaçlar 2 gün içinde silinir.
 							</li>
 						</ul>
 					</Section>

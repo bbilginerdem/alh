@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDj } from "./rounds";
 import { createUpstashStore, hashFromReply } from "./store";
+import { parseSuggestion } from "./suggest-text";
+import { createSuggestions } from "./suggestions";
 import type { DjSong } from "./types";
 
 // Runs the real @upstash/redis client against a fake Upstash REST endpoint that answers the way
@@ -67,6 +69,10 @@ function fakeUpstash() {
 				hash.set(args[0] ?? "", String(next));
 				return next;
 			}
+			case "hdel":
+				return (data.get(key) as Map<string, string> | undefined)?.delete(args[0] ?? "") ? 1 : 0;
+			case "hlen":
+				return (data.get(key) as Map<string, string> | undefined)?.size ?? 0;
 			case "sadd": {
 				const set = (data.get(key) as Set<string> | undefined) ?? new Set<string>();
 				data.set(key, set);
@@ -222,5 +228,52 @@ describe("a full round over the real Upstash client", () => {
 		// The client really went over HTTP, including the replies that used to be misread.
 		const sent = new Set(upstash.commands.map(([name]) => name));
 		expect(sent.has("hgetall") && sent.has("hget")).toBe(true);
+	});
+
+	it("records, counts, lists and deletes song suggestions", async () => {
+		const store = createUpstashStore("https://fake.upstash.io", "fake-token");
+		const suggestions = createSuggestions({ store, now: () => new Date("2026-12-12T10:00:00Z") });
+		const song = (title: string) => {
+			const parsed = parseSuggestion({ title, artist: "Count Basie" });
+			if (!parsed.ok) throw new Error(title);
+			return parsed;
+		};
+
+		expect(await suggestions.isOpen()).toBe(true);
+		upstash.commands.length = 0;
+		expect(await suggestions.add(song("Shiny Stockings"), "net-1")).toEqual({
+			ok: true,
+			duplicate: false,
+			count: 1,
+		});
+		// One suggestion stays cheap, and a repeat is cheaper still.
+		expect(upstash.commands.length).toBeLessThanOrEqual(9);
+		upstash.commands.length = 0;
+		expect(await suggestions.add(song("Shiny Stockings"), "net-1")).toMatchObject({
+			duplicate: true,
+		});
+		expect(upstash.commands.length).toBeLessThanOrEqual(4);
+		expect(await suggestions.add(song("Shiny Stockings"), "net-2")).toMatchObject({ count: 2 });
+		await suggestions.add(song("Splanky"), "net-2");
+
+		expect(await suggestions.list()).toEqual([
+			expect.objectContaining({ title: "Shiny Stockings", artist: "Count Basie", count: 2 }),
+			expect.objectContaining({ title: "Splanky", count: 1 }),
+		]);
+
+		expect(await suggestions.remove(song("Splanky").key)).toBe(true);
+		expect(await suggestions.remove(song("Splanky").key)).toBe(false);
+		await suggestions.setOpen(false);
+		expect(await suggestions.isOpen()).toBe(false);
+		expect(await suggestions.add(song("Corner Pocket"), "net-3")).toEqual({
+			ok: false,
+			reason: "closed",
+		});
+		await suggestions.setOpen(true);
+		expect(await suggestions.clear()).toBe(1);
+		expect(await suggestions.list()).toEqual([]);
+
+		const sent = new Set(upstash.commands.map(([name]) => name));
+		expect(sent.has("hlen") && sent.has("hdel") && sent.has("hsetnx")).toBe(true);
 	});
 });

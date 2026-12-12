@@ -41,6 +41,108 @@
 			transform: translateX(-28px);
 		}
 	}
+
+	/* /calma-listesi-olustur: the record in the header and the "Şarkı öner" turntable. */
+	--animate-dj-spin: dj-spin 1.8s linear infinite;
+	--animate-dj-spin-fast: dj-spin 0.5s linear infinite;
+	--animate-dj-spin-slow: dj-spin 10s linear infinite;
+	--animate-dj-note: dj-note 1.2s ease-out infinite both;
+	--animate-dj-eq: dj-eq 0.42s ease-in-out infinite alternate;
+	--animate-dj-stamp: dj-stamp 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+	--animate-dj-file: dj-file 0.55s cubic-bezier(0.5, 0, 0.9, 0.4) both;
+	--animate-dj-sleeve-in: dj-sleeve-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+	--animate-dj-scratch: dj-scratch 0.55s ease-in-out both;
+	--animate-dj-flash: dj-flash 1.8s ease-out both;
+
+	@keyframes dj-spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	/* A note leaves the record and drifts up; --dj-drift sets how far sideways. */
+	@keyframes dj-note {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0) scale(0.6);
+		}
+		20% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(var(--dj-drift, 12px), -58px) scale(1.2) rotate(16deg);
+		}
+	}
+
+	@keyframes dj-eq {
+		from {
+			transform: scaleY(0.2);
+		}
+		to {
+			transform: scaleY(1);
+		}
+	}
+
+	/* A rubber stamp coming down on the sleeve. */
+	@keyframes dj-stamp {
+		from {
+			opacity: 0;
+			transform: rotate(-14deg) scale(2.6);
+		}
+		to {
+			opacity: 1;
+			transform: rotate(-14deg) scale(1);
+		}
+	}
+
+	/* The stamped sleeve drops out of the turntable, into the list below. */
+	@keyframes dj-file {
+		to {
+			opacity: 0;
+			transform: translateY(130%) rotate(9deg) scale(0.85);
+		}
+	}
+
+	@keyframes dj-sleeve-in {
+		from {
+			opacity: 0;
+			transform: translateX(-120%) rotate(-8deg);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	/* A suggestion that wasn't saved: the record is scratched back and forth. */
+	@keyframes dj-scratch {
+		0%,
+		100% {
+			transform: rotate(0deg);
+		}
+		20% {
+			transform: rotate(-26deg);
+		}
+		40% {
+			transform: rotate(18deg);
+		}
+		60% {
+			transform: rotate(-11deg);
+		}
+		80% {
+			transform: rotate(5deg);
+		}
+	}
+
+	@keyframes dj-flash {
+		from {
+			background-color: rgb(253 186 116 / 0.3);
+		}
+		to {
+			background-color: transparent;
+		}
+	}
 }
 
 @layer utilities {

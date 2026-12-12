@@ -1,18 +1,21 @@
 "use client";
 
+import { ExternalLink, Send } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { visitorOrder } from "@/lib/dj/order";
 import type { DjGroupView, DjState } from "@/lib/dj/types";
 import { cn } from "@/lib/utils";
+import { DjHero } from "./DjHero";
 import { DjTerms } from "./DjTerms";
 import { HowItWorks, HowItWorksCompact } from "./HowItWorks";
 import { RecentWinners } from "./RecentWinners";
-import { RoundHeader } from "./RoundHeader";
 import { RoundSummary } from "./RoundSummary";
 import { SongCard } from "./SongCard";
+import { SuggestSong } from "./SuggestSong";
 import { prefersReducedMotion, REVEAL_MS } from "./useReveal";
+import { Vinyl } from "./Vinyl";
 
 // Each poll costs a few Redis commands on Upstash's free tier, so the page checks for news only
 // as often as it's useful: while choosing, other people's picks matter; on the summary screen or
@@ -80,10 +83,41 @@ function spokenResults(state: DjState | undefined, group: number) {
 	return view?.songs.map((song) => `${song.title} ${view.counts[song.id] ?? 0} oy`).join(", ");
 }
 
-function Message({ title, children }: { title: string; children?: React.ReactNode }) {
+const messageAction =
+	"inline-flex min-h-11 items-center gap-2 rounded-full border border-orange-300/50 bg-black/50 px-4 text-sm text-orange-300 transition-colors hover:bg-orange-300 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-orange-300";
+
+/** A turntable at rest, for when there is nothing to vote on. */
+function IdleTurntable() {
 	return (
-		<div className="animate-dj-in rounded-xl border border-orange-300/20 bg-zinc-950/60 p-6 text-center backdrop-blur-md motion-reduce:animate-none">
-			<p className="text-lg font-semibold text-orange-300">{title}</p>
+		<div
+			aria-hidden
+			className="relative mx-auto mb-6 h-36 w-52 rounded-2xl border border-white/10 bg-linear-to-b from-zinc-800 to-zinc-950 shadow-xl shadow-black/50"
+		>
+			<Vinyl className="absolute top-4 left-5 size-28" label="ALH" labelClassName="text-[6px]" />
+			<span className="absolute top-4 right-7 h-20 w-1 origin-top rotate-[6deg] rounded-full bg-zinc-300">
+				<span className="absolute -top-1.5 -left-1.5 size-4 rounded-full bg-zinc-500 ring-2 ring-zinc-700" />
+				<span className="absolute -bottom-1 -left-1 h-3.5 w-3 rounded-sm bg-orange-300" />
+			</span>
+			<span className="absolute right-5 bottom-4 size-2 rounded-full bg-zinc-600" />
+			<span className="absolute right-9 bottom-4 size-2 rounded-full bg-zinc-600" />
+		</div>
+	);
+}
+
+function Message({
+	title,
+	children,
+	art = false,
+}: {
+	title: string;
+	children?: React.ReactNode;
+	/** Shows the resting turntable above the text. */
+	art?: boolean;
+}) {
+	return (
+		<div className="animate-dj-in rounded-2xl border border-orange-300/20 bg-zinc-950/60 px-6 py-8 text-center shadow-lg shadow-black/40 backdrop-blur-md motion-reduce:animate-none sm:py-10">
+			{art && <IdleTurntable />}
+			<p className="text-xl font-semibold text-orange-300">{title}</p>
 			{children && <div className="mt-2 text-zinc-300">{children}</div>}
 		</div>
 	);
@@ -148,6 +182,8 @@ export function DjVoting() {
 	const [sliding, setSliding] = useState(false);
 	const [preview, setPreview] = useState<string | null>(null);
 	const [announcement, setAnnouncement] = useState("");
+	/** Whether "Şarkı öner" is shown. Polls say; answers to a pick don't, so it is kept apart. */
+	const [suggestOpen, setSuggestOpen] = useState(false);
 	const latest = useRef<DjState | null>(null);
 	const groupArea = useRef<HTMLDivElement>(null);
 	/** A pick was just made: when the next group is in, bring it into view and focus it. */
@@ -178,6 +214,7 @@ export function DjVoting() {
 
 		latest.current = next;
 		setState(next);
+		if (next.suggestOpen !== undefined) setSuggestOpen(next.suggestOpen);
 	}, []);
 
 	const load = useCallback(async () => {
@@ -435,33 +472,57 @@ export function DjVoting() {
 			</div>
 		) : null;
 	} else if (state.status === "closed") {
-		content = <Message title="Şu an açık oylama yok.">Yenisi açılınca burada görünecek.</Message>;
+		content = (
+			<Message title="Şu an açık oylama yok." art>
+				<p>Yenisi açılınca burada görünecek.</p>
+				{(suggestOpen || state.playlistUrl) && (
+					<div className="mt-5 flex flex-wrap justify-center gap-2">
+						{suggestOpen && (
+							<a href="#dj-oner" className={messageAction}>
+								<Send className="size-4" aria-hidden /> Bu arada bir şarkı öner
+							</a>
+						)}
+						{state.playlistUrl && (
+							<a
+								href={state.playlistUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								className={messageAction}
+							>
+								Çalma listesini aç <ExternalLink className="size-4" aria-hidden />
+							</a>
+						)}
+					</div>
+				)}
+			</Message>
+		);
 	} else {
-		content = <Message title="Oylama yakında açılıyor." />;
+		content = <Message title="Oylama yakında açılıyor." art />;
 	}
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-4 py-8 text-zinc-100 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
-			<div>
-				<h1 className="mb-1 text-4xl md:text-5xl">Şarkını Seç</h1>
-				<p className="mb-4 text-sm text-zinc-400">
-					Ziyaretçilerin oylarıyla büyüyen bir çalma listesi deneyi.
-				</p>
-				{round && <RoundHeader round={round} />}
-				<div className="lg:hidden">
-					<HowItWorksCompact />
+		<div className="mx-auto w-full max-w-6xl px-4 py-8 text-zinc-100">
+			<DjHero round={round} />
+
+			<div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+				<div>
+					<div className="lg:hidden">
+						<HowItWorksCompact />
+					</div>
+					<section aria-label="Şarkılar">{content}</section>
 				</div>
-				<section aria-label="Şarkılar">{content}</section>
-				<div className="mt-8 lg:hidden">
+
+				{/* One column on phones: this comes after the songs. */}
+				<aside className="mt-8 space-y-6 lg:mt-0">
+					<div className="hidden lg:block">
+						<HowItWorks />
+					</div>
 					<RecentWinners recent={state?.recent ?? []} playlistUrl={state?.playlistUrl ?? null} />
-				</div>
-				<DjTerms />
+					{suggestOpen && <SuggestSong />}
+				</aside>
 			</div>
 
-			<aside className="hidden space-y-6 lg:sticky lg:top-24 lg:block">
-				<HowItWorks />
-				<RecentWinners recent={state?.recent ?? []} playlistUrl={state?.playlistUrl ?? null} />
-			</aside>
+			<DjTerms />
 
 			<p aria-live="polite" className="sr-only">
 				{announcement}

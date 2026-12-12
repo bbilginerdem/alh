@@ -3,10 +3,9 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { networkKey } from "@/lib/dj/auth";
 import { djConfig } from "@/lib/dj/config";
 import { isCrossSite, isJsonRequest } from "@/lib/dj/guard";
-import { getDj, notReadyState, sharedState, VOTER_COOKIE } from "@/lib/dj/server";
+import { getDj, notReadyState, requestNetwork, sharedState, VOTER_COOKIE } from "@/lib/dj/server";
 
 export const dynamic = "force-dynamic";
 
@@ -50,18 +49,6 @@ function getLimiters() {
 	return limiters;
 }
 
-/**
- * The visitor's network as a keyed hash (the address itself is never stored). Vercel sets these
- * headers itself and overwrites anything a client sends, so they can't be faked to dodge limits.
- */
-function clientKey(request: NextRequest): string {
-	const ip =
-		request.headers.get("x-real-ip")?.trim() ||
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-		"unknown";
-	return networkKey(ip, djConfig().adminToken);
-}
-
 const refuse = (reason: string, status: number) =>
 	NextResponse.json({ ok: false, reason }, { status, headers: NO_STORE });
 
@@ -93,7 +80,7 @@ export async function POST(request: NextRequest) {
 	if (!parsed.success) return refuse("invalid", 400);
 
 	try {
-		const key = clientKey(request);
+		const key = requestNetwork(request.headers);
 		const limits = getLimiters();
 		if (limits) {
 			if (!(await limits.burst.limit(key)).success || !(await limits.daily.limit(key)).success) {
