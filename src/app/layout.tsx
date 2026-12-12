@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 	openGraph: {
 		title: "Ankara Lindy Hop - Lindy Hop Dans Topluluğu",
 		description:
-			"Ankara'nın en aktif Lindy Hop ve swing dans topluluğu. Etkinlikler, partiler ve dans kültürünü keşfedin.",
+			"Ankara'nın en aktif lindy hop ve swing dans topluluğu. Etkinlikler, partiler ve dans kültürünü keşfedin.",
 		url: "/",
 		siteName: "Ankara Lindy Hop",
 		locale: "tr_TR",
