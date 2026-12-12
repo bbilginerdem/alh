@@ -1,8 +1,17 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const alt = "Ankara Lindy Hop - Lindy Hop Dans Topluluğu";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+// The site's favicon (the dancing couple), read once: it doesn't depend on the request.
+const logoData = await readFile(
+	join(process.cwd(), "public/favicon/android-chrome-192x192.png"),
+	"base64",
+);
+const logoSrc = `data:image/png;base64,${logoData}`;
 
 export default function OpenGraphImage() {
 	return new ImageResponse(
@@ -20,22 +29,8 @@ export default function OpenGraphImage() {
 			}}
 		>
 			<div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-				<div
-					style={{
-						width: "72px",
-						height: "72px",
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						borderRadius: "36px",
-						backgroundColor: "#fdba74",
-						color: "#09090b",
-						fontSize: "28px",
-						fontWeight: 700,
-					}}
-				>
-					ALH
-				</div>
+				{/* biome-ignore lint/performance/noImgElement: next/og renders plain <img> only */}
+				<img src={logoSrc} width={72} height={72} alt="" />
 				<div style={{ color: "#fdba74", fontSize: "28px", letterSpacing: "4px" }}>
 					ANKARA LINDY HOP
 				</div>
