@@ -13,6 +13,13 @@ const logoData = await readFile(
 );
 const logoSrc = `data:image/png;base64,${logoData}`;
 
+// next/og's own font (Geist) with its kerning removed. The renderer sizes each word letter by
+// letter without kerning but draws it kerned, so heavily kerned words ("Ankara'daki", "Partiler")
+// came out narrower than their boxes and left a wide gap before the next word. Made from
+// next/dist/compiled/@vercel/og/Geist-Regular.ttf with fontTools, dropping only the "kern"
+// feature (OFL 1.1, no reserved name).
+const geist = await readFile(join(process.cwd(), "assets/og/Geist-Regular-NoKern.ttf"));
+
 export default function OpenGraphImage() {
 	return new ImageResponse(
 		<div
@@ -57,5 +64,6 @@ export default function OpenGraphImage() {
 				<div>Lindy Hop · Swing Dansı</div>
 			</div>
 		</div>,
+		{ ...size, fonts: [{ name: "Geist", data: geist, weight: 400, style: "normal" }] },
 	);
 }
