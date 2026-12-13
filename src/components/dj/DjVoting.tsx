@@ -26,7 +26,7 @@ const PICKS_KEY = "dj-picks";
 const SEEDS_KEY = "dj-seeds";
 const KEEP_ROUNDS = 20;
 /** After a pick the votes climb (REVEAL_MS), stay readable a moment, then the group slides away. */
-const HOLD_MS = 1100;
+const HOLD_MS = 2600;
 const LEAVE_MS = 260;
 
 /** round id → group index → picked song id */
