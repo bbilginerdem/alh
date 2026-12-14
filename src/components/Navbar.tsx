@@ -167,7 +167,7 @@ const NavBar = () => {
 				<nav className="relative z-50 flex size-full items-center justify-between px-8 lg:px-10 xl:px-16">
 					<Link className="flex items-center" href="/">
 						<Image
-							src="/images/logo.png"
+							src="/images/logo.svg"
 							alt="Ankara Lindy Hop Logo"
 							width={50}
 							height={50}

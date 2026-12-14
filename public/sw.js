@@ -1,4 +1,4 @@
-const CACHE_VERSION = "alh-v4";
+const CACHE_VERSION = "alh-v5";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
 	"/favicon/favicon-16x16.png",
 	"/favicon/favicon.ico",
 	"/images/logo.png",
+	"/images/logo.svg",
 	"/manifest.json",
 ];
 
