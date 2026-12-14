@@ -6,13 +6,23 @@ import toast from "react-hot-toast";
 import { cn } from "@/lib/utils";
 import { askForSpotify, loadIframeApi } from "./spotify-embed";
 
+type Status = "idle" | "checking" | "blocked" | "failed";
+
+/** What the panel says while Spotify can't play; nothing in the other states. */
+const HELP: Partial<Record<Status, string>> = {
+	blocked:
+		"Tarayıcındaki bir eklenti Spotify'ı engelliyor. Aşağıdaki kutudan izin verirsen müzik çalar.",
+	failed:
+		"Spotify açılamadı. Reklam engelleyicinin simgesine dokunup bu sayfada Spotify'a izin ver, sonra sayfayı yenile.",
+};
+
 /**
  * "Müzik çalmıyor mu?": for visitors who missed their blocker's "allow Spotify" box. It tries
  * Spotify again and, while it's blocked, shows that box once more. (A permission refused in the
  * browser's own settings can't be asked for again from a page.)
  */
-export function MusicHelp({ spotifyId }: { spotifyId: string }) {
-	const [status, setStatus] = useState<"idle" | "checking" | "blocked" | "failed">("idle");
+export function MusicHelp({ spotifyId }: Readonly<{ spotifyId: string }>) {
+	const [status, setStatus] = useState<Status>("idle");
 	const host = useRef<HTMLDivElement>(null);
 	const open = status !== "idle";
 	const blocked = status === "blocked";
@@ -66,11 +76,7 @@ export function MusicHelp({ spotifyId }: { spotifyId: string }) {
 				)}
 			>
 				<p aria-live="polite" className="text-xs text-zinc-300">
-					{blocked
-						? "Tarayıcındaki bir eklenti Spotify'ı engelliyor. Aşağıdaki kutudan izin verirsen müzik çalar."
-						: status === "failed"
-							? "Spotify açılamadı. Reklam engelleyicinin simgesine dokunup bu sayfada Spotify'a izin ver, sonra sayfayı yenile."
-							: null}
+					{HELP[status] ?? null}
 				</p>
 				<div ref={host} className={cn("overflow-hidden rounded-xl", blocked && "mt-2 min-h-20")} />
 			</div>

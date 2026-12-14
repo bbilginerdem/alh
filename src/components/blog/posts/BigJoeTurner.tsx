@@ -32,7 +32,7 @@ export default function BigJoeTurner() {
 							Turner, Kansas gecelerinde barmenlik yaparken, güçlü sesiyle, barın arkasından
 							söylediği şarkılarla müşterileri kendine hayran bırakmış ve Boogie-Woogie’nin ünlü
 							piyanisti <span className="font-semibold text-orange-300">Pete Johnson</span>
-							'la Kansas barlarında tanışmıştır. O kadar güçlü bir sesti ki, o dönemlerde
+							{"'la"} Kansas barlarında tanışmıştır. O kadar güçlü bir sesti ki, o dönemlerde
 							mikrofonlar bile Turner'ın sesine yetişemiyor, sesiyle orkestranın önüne geçiyor ve bu
 							yüzden Blues Shouter olarak anılıyordu.
 						</p>
@@ -45,8 +45,8 @@ export default function BigJoeTurner() {
 					Carnegie Hall (1938)
 				</h2>
 				<p className="mb-4 text-base md:text-lg">
-					Turner'ın hayatının ve kariyerinin dönüm noktası olan ünlü yapımcı
-					<span className="font-semibold text-orange-300"> John Hammond</span> tarafından
+					Turner'ın hayatının ve kariyerinin dönüm noktası olan ünlü yapımcı{" "}
+					<span className="font-semibold text-orange-300">John Hammond</span> tarafından
 					keşfedilmesiyle gerçekleşti. Hammond, Johnson ve Turner'ı New York'taki{" "}
 					<span className="font-semibold text-orange-300">From Spirituals to Swing</span> konserine
 					davet etti ve bu konser sayesinde Boogie-Woogie akımının Amerika'da patlamasını sağladı.

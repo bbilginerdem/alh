@@ -4,8 +4,8 @@ import { ExternalLink, Send } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { visitorOrder } from "@/lib/dj/order";
-import type { DjGroupView, DjState } from "@/lib/dj/types";
+import { type VisitorOrder, visitorOrder } from "@/lib/dj/order";
+import type { DjGroupView, DjRoundView, DjState } from "@/lib/dj/types";
 import { cn } from "@/lib/utils";
 import { DjHero } from "./DjHero";
 import { DjTerms } from "./DjTerms";
@@ -54,7 +54,7 @@ function store(key: string, value: object) {
 
 /** Counts a pick right away, before the server answers. */
 function withPick(state: DjState | null, roundId: string, group: number, songId: string) {
-	if (!state?.round || state.round.id !== roundId) return state;
+	if (state?.round?.id !== roundId) return state;
 	const groups = state.round.groups.map((current, index) =>
 		index !== group
 			? current
@@ -108,12 +108,12 @@ function Message({
 	title,
 	children,
 	art = false,
-}: {
+}: Readonly<{
 	title: string;
 	children?: React.ReactNode;
 	/** Shows the resting turntable above the text. */
 	art?: boolean;
-}) {
+}>) {
 	return (
 		<div className="animate-dj-in rounded-2xl border border-orange-300/20 bg-zinc-950/60 px-6 py-8 text-center shadow-lg shadow-black/40 backdrop-blur-md motion-reduce:animate-none sm:py-10">
 			{art && <IdleTurntable />}
@@ -140,11 +140,11 @@ function GroupProgress({
 	position,
 	done,
 	total,
-}: {
+}: Readonly<{
 	position: number;
 	done: number;
 	total: number;
-}) {
+}>) {
 	return (
 		<div className="mb-4">
 			<div className="mb-1.5 flex justify-between text-xs text-zinc-400">
@@ -166,6 +166,143 @@ function GroupProgress({
 					style={{ width: `${(done / Math.max(total, 1)) * 100}%` }}
 				/>
 			</div>
+		</div>
+	);
+}
+
+function LoadFailed({ onRetry }: Readonly<{ onRetry: () => void }>) {
+	return (
+		<Message title="Bir sorun oldu.">
+			<button
+				type="button"
+				onClick={onRetry}
+				className="min-h-11 cursor-pointer rounded-md border border-orange-300/40 px-4 text-orange-300 hover:bg-orange-300/10"
+			>
+				Tekrar dene
+			</button>
+		</Message>
+	);
+}
+
+function ClosedMessage({
+	suggestOpen,
+	playlistUrl,
+}: Readonly<{ suggestOpen: boolean; playlistUrl: string | null }>) {
+	return (
+		<Message title="Şu an açık oylama yok." art>
+			<p>Yenisi açılınca burada görünecek.</p>
+			{(suggestOpen || playlistUrl) && (
+				<div className="mt-5 flex flex-wrap justify-center gap-2">
+					{suggestOpen && (
+						<a href="#dj-oner" className={messageAction}>
+							<Send className="size-4" aria-hidden /> Bu arada bir şarkı öner
+						</a>
+					)}
+					{playlistUrl && (
+						<a
+							href={playlistUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							className={messageAction}
+						>
+							Çalma listesini aç <ExternalLink className="size-4" aria-hidden />
+						</a>
+					)}
+				</div>
+			)}
+		</Message>
+	);
+}
+
+interface GroupPickerProps {
+	round: DjRoundView;
+	order: VisitorOrder;
+	/** The group on screen (by index). */
+	currentGroup: number;
+	/** How many groups this visitor has picked in. */
+	done: number;
+	/** This visitor's pick in the group on screen, if any. */
+	picked: string | undefined;
+	leavingGroup: number | null;
+	sliding: boolean;
+	/** The song whose preview is open. */
+	preview: string | null;
+	areaRef: React.RefObject<HTMLDivElement | null>;
+	onPick: (songId: string) => void;
+	onTogglePreview: (songId: string) => void;
+}
+
+/** One group of songs to choose from, with the progress through the round above it. */
+function GroupPicker({
+	round,
+	order,
+	currentGroup,
+	done,
+	picked,
+	leavingGroup,
+	sliding,
+	preview,
+	areaRef,
+	onPick,
+	onTogglePreview,
+}: Readonly<GroupPickerProps>) {
+	const group = round.groups[currentGroup];
+	if (!group) return null;
+	const positions = order.songs[currentGroup] ?? [];
+	return (
+		<div ref={areaRef} className="scroll-mt-24">
+			<GroupProgress
+				position={order.groups.indexOf(currentGroup) + 1}
+				done={done}
+				total={round.groups.length}
+			/>
+			<div className="mb-3 flex items-center justify-between gap-4">
+				<p className="text-sm text-zinc-400">{group.songs.length} şarkıdan birini seç.</p>
+				{/* Spotify's guidelines: its metadata comes with the full white logo, at least 70 px wide. */}
+				<Image
+					src="/images/spotify-logo-white.svg"
+					alt="Spotify"
+					width={84}
+					height={23}
+					unoptimized
+					className="h-[23px] w-[84px] shrink-0"
+				/>
+			</div>
+			<ul
+				key={`${round.id}:${currentGroup}`}
+				className={cn(
+					"grid grid-cols-1 gap-3",
+					sliding && "animate-dj-out motion-reduce:animate-none",
+				)}
+			>
+				{positions.map((position, index) => {
+					const song = group.songs[position];
+					if (!song) return null;
+					return (
+						<SongCard
+							key={song.id}
+							song={song}
+							selected={picked === song.id}
+							disabled={leavingGroup !== null}
+							result={leavingGroup === null ? null : resultOf(group, song.id)}
+							previewOpen={preview === song.id}
+							delayMs={index * 60}
+							onPick={() => onPick(song.id)}
+							onTogglePreview={() => onTogglePreview(song.id)}
+						/>
+					);
+				})}
+			</ul>
+			<p className="mt-3 text-xs text-zinc-500">
+				Seçim yaparak{" "}
+				<a
+					href="#dj-kosullar"
+					className="underline underline-offset-2 hover:text-orange-300 focus-visible:outline-2 focus-visible:outline-orange-300"
+				>
+					koşulları
+				</a>{" "}
+				kabul etmiş olursun.
+			</p>
 		</div>
 	);
 }
@@ -393,111 +530,34 @@ export function DjVoting() {
 		void send(id, group, songId, `Seçimin kaydedildi. ${done + 1} / ${round.groups.length}`);
 	}
 
-	let content: React.ReactNode;
-	if (!state) {
-		content = failed ? (
-			<Message title="Bir sorun oldu.">
-				<button
-					type="button"
-					onClick={() => void load()}
-					className="min-h-11 cursor-pointer rounded-md border border-orange-300/40 px-4 text-orange-300 hover:bg-orange-300/10"
-				>
-					Tekrar dene
-				</button>
-			</Message>
-		) : (
-			<Skeleton />
-		);
-	} else if (round && !order) {
-		content = <Skeleton />;
-	} else if (round && order && currentGroup === null) {
-		content = <RoundSummary round={round} picks={mine} playlistUrl={state.playlistUrl} />;
-	} else if (round && order && currentGroup !== null) {
-		const group = round.groups[currentGroup];
-		const positions = order.songs[currentGroup] ?? [];
-		content = group ? (
-			<div ref={groupArea} className="scroll-mt-24">
-				<GroupProgress
-					position={order.groups.indexOf(currentGroup) + 1}
+	/** What the songs area shows: loading, the group to pick in, the summary, or a message. */
+	function renderContent(): React.ReactNode {
+		if (!state) return failed ? <LoadFailed onRetry={() => void load()} /> : <Skeleton />;
+		if (round) {
+			if (!order) return <Skeleton />;
+			if (currentGroup === null) {
+				return <RoundSummary round={round} picks={mine} playlistUrl={state.playlistUrl} />;
+			}
+			return (
+				<GroupPicker
+					round={round}
+					order={order}
+					currentGroup={currentGroup}
 					done={done}
-					total={round.groups.length}
+					picked={mine[currentGroup]}
+					leavingGroup={leavingGroup}
+					sliding={sliding}
+					preview={preview}
+					areaRef={groupArea}
+					onPick={(songId) => pick(currentGroup, songId)}
+					onTogglePreview={(songId) => setPreview((open) => (open === songId ? null : songId))}
 				/>
-				<div className="mb-3 flex items-center justify-between gap-4">
-					<p className="text-sm text-zinc-400">{group.songs.length} şarkıdan birini seç.</p>
-					{/* Spotify's guidelines: its metadata comes with the full white logo, at least 70 px wide. */}
-					<Image
-						src="/images/spotify-logo-white.svg"
-						alt="Spotify"
-						width={84}
-						height={23}
-						unoptimized
-						className="h-[23px] w-[84px] shrink-0"
-					/>
-				</div>
-				<ul
-					key={`${round.id}:${currentGroup}`}
-					className={cn(
-						"grid grid-cols-1 gap-3",
-						sliding && "animate-dj-out motion-reduce:animate-none",
-					)}
-				>
-					{positions.map((position, index) => {
-						const song = group.songs[position];
-						if (!song) return null;
-						return (
-							<SongCard
-								key={song.id}
-								song={song}
-								selected={mine[currentGroup] === song.id}
-								disabled={leavingGroup !== null}
-								result={leavingGroup === null ? null : resultOf(group, song.id)}
-								previewOpen={preview === song.id}
-								delayMs={index * 60}
-								onPick={() => pick(currentGroup, song.id)}
-								onTogglePreview={() => setPreview((open) => (open === song.id ? null : song.id))}
-							/>
-						);
-					})}
-				</ul>
-				<p className="mt-3 text-xs text-zinc-500">
-					Seçim yaparak{" "}
-					<a
-						href="#dj-kosullar"
-						className="underline underline-offset-2 hover:text-orange-300 focus-visible:outline-2 focus-visible:outline-orange-300"
-					>
-						koşulları
-					</a>{" "}
-					kabul etmiş olursun.
-				</p>
-			</div>
-		) : null;
-	} else if (state.status === "closed") {
-		content = (
-			<Message title="Şu an açık oylama yok." art>
-				<p>Yenisi açılınca burada görünecek.</p>
-				{(suggestOpen || state.playlistUrl) && (
-					<div className="mt-5 flex flex-wrap justify-center gap-2">
-						{suggestOpen && (
-							<a href="#dj-oner" className={messageAction}>
-								<Send className="size-4" aria-hidden /> Bu arada bir şarkı öner
-							</a>
-						)}
-						{state.playlistUrl && (
-							<a
-								href={state.playlistUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-								className={messageAction}
-							>
-								Çalma listesini aç <ExternalLink className="size-4" aria-hidden />
-							</a>
-						)}
-					</div>
-				)}
-			</Message>
-		);
-	} else {
-		content = <Message title="Oylama yakında açılıyor." art />;
+			);
+		}
+		if (state.status === "closed") {
+			return <ClosedMessage suggestOpen={suggestOpen} playlistUrl={state.playlistUrl} />;
+		}
+		return <Message title="Oylama yakında açılıyor." art />;
 	}
 
 	return (
@@ -509,7 +569,7 @@ export function DjVoting() {
 					<div className="lg:hidden">
 						<HowItWorksCompact />
 					</div>
-					<section aria-label="Şarkılar">{content}</section>
+					<section aria-label="Şarkılar">{renderContent()}</section>
 				</div>
 
 				{/* One column on phones: this comes after the songs. */}

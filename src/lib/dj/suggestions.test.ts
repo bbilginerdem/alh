@@ -113,13 +113,13 @@ describe("suggestions", () => {
 	it("takes nothing while the owner has it turned off", async () => {
 		const { suggestions, store } = setup();
 		expect(await suggestions.isOpen()).toBe(true);
-		await suggestions.setOpen(false);
+		await suggestions.close();
 		expect(await suggestions.isOpen()).toBe(false);
 		expect(await suggestions.add(song("Savoy"), "net-1")).toEqual({ ok: false, reason: "closed" });
 		// Nothing was written, not even a counter.
 		expect(await store.hgetall(SUGGEST_KEYS.quota("2026-12-12"))).toEqual({});
 
-		await suggestions.setOpen(true);
+		await suggestions.open();
 		expect((await suggestions.add(song("Savoy"), "net-1")).ok).toBe(true);
 	});
 

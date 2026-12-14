@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * owner page (/api/dj/admin): the sign-in cookie is SameSite=Strict, so a link on another site
  * can't start this.
  */
-export async function GET(request: NextRequest) {
+export function GET(request: NextRequest) {
 	const config = djConfig();
 	const signedIn = isAdminSession(request.cookies.get(ADMIN_COOKIE)?.value, ownerKey().key);
 	if (!config.spotify || !signedIn) {

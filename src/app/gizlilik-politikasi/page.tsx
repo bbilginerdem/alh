@@ -28,11 +28,11 @@ function Section({
 	title,
 	children,
 	boxed = false,
-}: {
+}: Readonly<{
 	title: string;
 	children: ReactNode;
 	boxed?: boolean;
-}) {
+}>) {
 	return (
 		<section className={boxed ? "mb-8 rounded-lg bg-white/10 p-4 backdrop-blur-sm md:p-6" : "mb-8"}>
 			<h2 className="mb-4 text-2xl font-semibold text-orange-300 md:text-3xl">{title}</h2>

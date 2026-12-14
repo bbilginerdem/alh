@@ -20,11 +20,19 @@ if (inputs.length === 0) {
 	process.exit(1);
 }
 
+const COMBINED = "combined_fixed.csv";
+
+/** combined_fixed.csv is read first; the other files keep their order. */
+function combinedFirst(a: string, b: string): number {
+	if (a === COMBINED) return -1;
+	return b === COMBINED ? 1 : 0;
+}
+
 const files = inputs.flatMap((input) =>
 	statSync(input).isDirectory()
 		? readdirSync(input)
 				.filter((name) => name.toLowerCase().endsWith(".csv"))
-				.sort((a, b) => (a === "combined_fixed.csv" ? -1 : b === "combined_fixed.csv" ? 1 : 0))
+				.sort(combinedFirst)
 				.map((name) => join(input, name))
 		: [input],
 );
@@ -46,5 +54,6 @@ for (const file of files) {
 	console.log(`${file}: +${added}`);
 }
 
-writeFileSync(OUTPUT, `[\n${rows.map((row) => `\t${JSON.stringify(row)}`).join(",\n")}\n]\n`);
+const lines = rows.map((row) => `\t${JSON.stringify(row)}`);
+writeFileSync(OUTPUT, `[\n${lines.join(",\n")}\n]\n`);
 console.log(`${OUTPUT}: ${rows.length} songs (${rows.length - before} new)`);

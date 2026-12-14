@@ -263,13 +263,13 @@ describe("a full round over the real Upstash client", () => {
 
 		expect(await suggestions.remove(song("Splanky").key)).toBe(true);
 		expect(await suggestions.remove(song("Splanky").key)).toBe(false);
-		await suggestions.setOpen(false);
+		await suggestions.close();
 		expect(await suggestions.isOpen()).toBe(false);
 		expect(await suggestions.add(song("Corner Pocket"), "net-3")).toEqual({
 			ok: false,
 			reason: "closed",
 		});
-		await suggestions.setOpen(true);
+		await suggestions.open();
 		expect(await suggestions.clear()).toBe(1);
 		expect(await suggestions.list()).toEqual([]);
 

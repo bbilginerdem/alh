@@ -26,8 +26,19 @@ const ALLOWED = /^[\p{L}\p{M}\p{N} '’‘"“”.,&!?()\-–/:+#*]+$/u;
 /** "Zalgo" text: letters buried under stacked accents. */
 const STACKED_MARKS = /\p{M}{3,}/u;
 const REPEATED = /(.)\1{4,}/u;
-const LINK =
-	/:\/\/|\bwww\.|\bhttps?\b|@|[\p{L}\p{N}-]{2,}\.(?:com|net|org|io|co|ru|xyz|info|biz|me|ly|gg|tk|tr|app|dev|link|site|online|shop|top|club)\b/iu;
+/** "://", "www.", "http", "https" or "@". */
+const LINK_MARK = /:\/\/|\bwww\.|\bhttps?\b|@/iu;
+const LINK_TLDS =
+	"com|net|org|io|co|ru|xyz|info|biz|me|ly|gg|tk|tr|app|dev|link|site|online|shop|top|club";
+/**
+ * A name followed by a common top-level domain ("evil.com"). It only starts where a run of name
+ * characters starts: a match inside a run is also one from its start, and this keeps it linear.
+ */
+const DOMAIN = new RegExp(
+	String.raw`(?<![\p{L}\p{N}-])[\p{L}\p{N}-]{2,}\.(?:${LINK_TLDS})\b`,
+	"iu",
+);
+const isLink = (text: string) => LINK_MARK.test(text) || DOMAIN.test(text);
 
 /** One line of visible text: compatibility forms folded (ｗｗｗ → www), whitespace collapsed. */
 export function cleanText(value: string): string {
@@ -42,7 +53,7 @@ export function cleanText(value: string): string {
 function problemOf(text: string, min: number, max: number): SuggestionProblem | null {
 	const length = [...text].length;
 	if (length > max) return "length";
-	if (LINK.test(text)) return "link";
+	if (isLink(text)) return "link";
 	if (text && (!ALLOWED.test(text) || STACKED_MARKS.test(text))) return "characters";
 	// Punctuation alone isn't a name.
 	if (length < min || (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) < min) return "length";

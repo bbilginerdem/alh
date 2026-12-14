@@ -41,9 +41,9 @@ export default function NormaMiller() {
 						<p className="mb-4">
 							Kariyerindeki belki de en çarpıcı an, daha 15 yaşındayken, 1935 yılında{" "}
 							<span className="font-semibold">İngiltere Kralı VI. George</span>
-							’un taç giyme töreni için düzenlenen özel bir şovda dans etme fırsatı bulması oldu. Bu
-							performans, Lindy Hop’un bir kraliyet önünde sergilendiği ilk resmi anlardan biriydi
-							ve belki de bu dansın kaderini sonsuza dek değiştirdi.
+							{"’un"} taç giyme töreni için düzenlenen özel bir şovda dans etme fırsatı bulması
+							oldu. Bu performans, Lindy Hop’un bir kraliyet önünde sergilendiği ilk resmi anlardan
+							biriydi ve belki de bu dansın kaderini sonsuza dek değiştirdi.
 						</p>
 						<p className="mb-4">
 							Bu tarihi başarının ardından, Norma’nın dünyaya açılan kapısı aralandı. 1930’ların

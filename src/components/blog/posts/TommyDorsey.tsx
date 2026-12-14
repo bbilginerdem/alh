@@ -23,7 +23,7 @@ export default function TommyDorsey() {
 					<div className="md:w-1/2">
 						<p className="mb-4 text-base md:text-lg">
 							<span className="font-semibold text-orange-300">1905 yılında Pennsylvania</span>
-							'da dünyaya gelen Tommy, müzikle iç içe büyüdü. Babasının teşvikiyle önce trompet
+							{"'da"} dünyaya gelen Tommy, müzikle iç içe büyüdü. Babasının teşvikiyle önce trompet
 							öğrendi, fakat daha sonra tutkusunu trombonda buldu. Yeteneği hızla parladı ve henüz
 							15 yaşındayken ağabeyi Jimmy Dorsey ile birlikte profesyonel olarak çalmaya başladı.
 						</p>
@@ -48,7 +48,7 @@ export default function TommyDorsey() {
 					<span className="font-semibold text-orange-300">
 						1930'ların sonu ve 1940'ların başında
 					</span>
-					, swing müziğinin altın çağını yaşadı. Orkestrası,{" "}
+					{","} swing müziğinin altın çağını yaşadı. Orkestrası,{" "}
 					<span className="font-semibold">“Boogie Woogie,” “A Smooth One,”</span> ve{" "}
 					<span className="font-semibold">“I'm Getting Sentimental Over You”</span> gibi birçok hit
 					kaydetti.

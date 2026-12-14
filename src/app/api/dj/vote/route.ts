@@ -49,6 +49,28 @@ function getLimiters() {
 	return limiters;
 }
 
+/**
+ * False when this network has picked too often lately. The daily cap only counts picks the burst
+ * limit let through.
+ */
+async function withinLimits(key: string): Promise<boolean> {
+	const limits = getLimiters();
+	if (!limits) return true;
+	return (await limits.burst.limit(key)).success && (await limits.daily.limit(key)).success;
+}
+
+/** The pick in the body, or null when it isn't one. `raw` was already checked for size. */
+function parsePick(raw: string) {
+	let json: unknown = null;
+	try {
+		json = JSON.parse(raw);
+	} catch {
+		// Not JSON: refused below.
+	}
+	const parsed = bodySchema.safeParse(json);
+	return parsed.success ? parsed.data : null;
+}
+
 const refuse = (reason: string, status: number) =>
 	NextResponse.json({ ok: false, reason }, { status, headers: NO_STORE });
 
@@ -70,27 +92,16 @@ export async function POST(request: NextRequest) {
 
 	const raw = await request.text().catch(() => "");
 	if (raw.length > MAX_BODY_BYTES) return refuse("too-large", 413);
-	let json: unknown = null;
-	try {
-		json = JSON.parse(raw);
-	} catch {
-		// Not JSON: refused below.
-	}
-	const parsed = bodySchema.safeParse(json);
-	if (!parsed.success) return refuse("invalid", 400);
+	const pick = parsePick(raw);
+	if (!pick) return refuse("invalid", 400);
 
 	try {
 		const key = requestNetwork(request.headers);
-		const limits = getLimiters();
-		if (limits) {
-			if (!(await limits.burst.limit(key)).success || !(await limits.daily.limit(key)).success) {
-				return refuse("rate-limited", 429);
-			}
-		}
+		if (!(await withinLimits(key))) return refuse("rate-limited", 429);
 
 		const existing = request.cookies.get(VOTER_COOKIE)?.value;
 		const voterId = existing && UUID.test(existing) ? existing : randomUUID();
-		const { roundId, group, songId } = parsed.data;
+		const { roundId, group, songId } = pick;
 		const result = await dj.vote(voterId, roundId, group, songId, key);
 		if (result.ok) sharedState.clear();
 		const response = NextResponse.json(result, {

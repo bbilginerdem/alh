@@ -57,11 +57,11 @@ export default function EarlHines() {
 				<p className="mb-4 text-base md:text-lg">
 					1928’de kendi orkestrasını kurdu ve Chicago’nun prestijli{" "}
 					<span className="font-semibold text-orange-300">Grand Terrace Cafe</span>
-					’sinde düzenli olarak çalmaya başladı. Bu orkestra, ABD genelinde turne yaptı ve o dönemde
-					Güney’de sahne alabilen birkaç Siyah grup arasında yer aldı.
+					{"’sinde"} düzenli olarak çalmaya başladı. Bu orkestra, ABD genelinde turne yaptı ve o
+					dönemde Güney’de sahne alabilen birkaç Siyah grup arasında yer aldı.
 				</p>
 				<p className="text-base md:text-lg">
-					1930’larda ve 1940’larda Hines’in orkestrası büyük popülerlik kazandı. Bu dönemde “
+					1930’larda ve 1940’larda Hines’in orkestrası büyük popülerlik kazandı. Bu dönemde {"“"}
 					<span className="font-semibold text-orange-300">Fatha</span>” (Father) lakabını kazandı —
 					hem saygı göstermek hem de onun otoriter ama koruyucu liderliğine atıfta bulunmak için.
 				</p>
@@ -75,7 +75,7 @@ export default function EarlHines() {
 						</h2>
 						<p className="mb-4 text-base md:text-lg">
 							Hines, piyano stilinde devrim yaratan yenilikler getirdi. Sağ eliyle melodiyi öne
-							çıkarırken, sol eliyle akorları değil, tek notalarla ritmik destek sağlayan “
+							çıkarırken, sol eliyle akorları değil, tek notalarla ritmik destek sağlayan {"“"}
 							<span className="font-semibold text-orange-300">trompet tarzı</span>” (trumpet style)
 							tekniği, ona eşsiz bir ses kazandırdı.
 						</p>
@@ -109,8 +109,8 @@ export default function EarlHines() {
 			<section className="rounded-lg bg-white/10 p-6 backdrop-blur-sm">
 				<h3 className="mb-4 text-lg font-semibold text-orange-300 md:text-xl">Miras ve Etki</h3>
 				<p className="mb-4 text-base md:text-lg">
-					Earl Hines, sadece bir piyanist değil, aynı zamanda bir <em>devrimci</em> ve
-					<em> mentor</em> idi. Müziğindeki keskin ritimler, melodik cesaret ve teknik yenilikler,
+					Earl Hines, sadece bir piyanist değil, aynı zamanda bir <em>devrimci</em> ve{" "}
+					<em>mentor</em> idi. Müziğindeki keskin ritimler, melodik cesaret ve teknik yenilikler,
 					onu caz piyanosunun gelişiminde dönüm noktası yaptı.
 				</p>
 

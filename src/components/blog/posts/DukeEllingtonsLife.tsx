@@ -59,8 +59,8 @@ export default function DukeEllington() {
 				<p className="text-base md:text-lg">
 					Bu şarkılardan en önemlisi caz tarihinde de önemli bir yere sahip olan{" "}
 					<span className="font-semibold text-orange-300">"Caravan"</span>
-					dır ve Duke Ellington'ın yanında trombonist olan
-					<span className="font-semibold text-orange-300"> Juan Tizol</span> tarafından
+					{"dır"} ve Duke Ellington'ın yanında trombonist olan{" "}
+					<span className="font-semibold text-orange-300">Juan Tizol</span> tarafından
 					bestelenmiştir.
 				</p>
 			</section>

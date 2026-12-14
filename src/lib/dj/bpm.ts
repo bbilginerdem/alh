@@ -29,44 +29,61 @@ export function createBpmLookup(rows: readonly BpmRow[]) {
 		byFull.get(fullKey(title, artist)) ?? byLead.get(leadKey(title, artist)) ?? null;
 }
 
-/** Minimal RFC 4180 parser: quoted fields, escaped quotes, commas and newlines inside quotes. */
-export function parseCsv(text: string): Record<string, string>[] {
+/**
+ * The text inside quotes that open just before `from` ("" stands for one quote), and the index of
+ * the closing quote. An unclosed quote runs to the end of the text.
+ */
+function readQuoted(text: string, from: number): { value: string; end: number } {
+	let value = "";
+	let i = from;
+	while (i < text.length) {
+		const close = text.indexOf('"', i);
+		if (close === -1) return { value: value + text.slice(i), end: text.length };
+		value += text.slice(i, close);
+		if (text[close + 1] !== '"') return { value, end: close };
+		value += '"';
+		i = close + 2;
+	}
+	return { value, end: text.length };
+}
+
+/** The cells of every line, blank lines included. */
+function csvRows(text: string): string[][] {
 	const rows: string[][] = [];
 	let row: string[] = [];
 	let field = "";
-	let quoted = false;
+	const endField = () => {
+		row.push(field);
+		field = "";
+	};
+	const endRow = () => {
+		endField();
+		rows.push(row);
+		row = [];
+	};
 
 	for (let i = 0; i < text.length; i++) {
 		const char = text[i];
-		if (quoted) {
-			if (char === '"' && text[i + 1] === '"') {
-				field += '"';
-				i++;
-			} else if (char === '"') {
-				quoted = false;
-			} else {
-				field += char;
-			}
-		} else if (char === '"') {
-			quoted = true;
+		if (char === '"') {
+			const quoted = readQuoted(text, i + 1);
+			field += quoted.value;
+			i = quoted.end;
 		} else if (char === ",") {
-			row.push(field);
-			field = "";
+			endField();
 		} else if (char === "\n" || char === "\r") {
 			if (char === "\r" && text[i + 1] === "\n") i++;
-			row.push(field);
-			rows.push(row);
-			row = [];
-			field = "";
+			endRow();
 		} else {
 			field += char;
 		}
 	}
-	if (field !== "" || row.length > 0) {
-		row.push(field);
-		rows.push(row);
-	}
+	if (field !== "" || row.length > 0) endRow();
+	return rows;
+}
 
+/** Minimal RFC 4180 parser: quoted fields, escaped quotes, commas and newlines inside quotes. */
+export function parseCsv(text: string): Record<string, string>[] {
+	const rows = csvRows(text);
 	const [header, ...body] = rows.filter((cells) => cells.some((cell) => cell.trim() !== ""));
 	if (!header) return [];
 	const keys = header.map((key) => key.replace(/^﻿/, "").trim());
@@ -82,7 +99,10 @@ export function bpmRowsFromCsv(text: string, { halfTime = true } = {}): BpmRow[]
 		const title = row.Song?.trim();
 		const artist = row.Artist?.trim();
 		const listed = Number(row.BPM);
-		if (!title || !artist || !(listed > 0)) return [];
-		return [[title, artist, halfTime ? realBpm(listed) : listed] as BpmRow];
+		// `listed > 0` also skips a missing or unreadable BPM (NaN).
+		if (title && artist && listed > 0) {
+			return [[title, artist, halfTime ? realBpm(listed) : listed] as BpmRow];
+		}
+		return [];
 	});
 }

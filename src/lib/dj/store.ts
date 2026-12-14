@@ -45,15 +45,13 @@ export function createUpstashStore(url: string, token: string): DjStore {
 		get: (key) => redis.get<string>(key),
 		async set(key, value, options = {}) {
 			const { nx, ex } = options;
-			const result =
-				nx && ex
-					? await redis.set(key, value, { nx: true, ex })
-					: nx
-						? await redis.set(key, value, { nx: true })
-						: ex
-							? await redis.set(key, value, { ex })
-							: await redis.set(key, value);
-			return result !== null;
+			const send = () => {
+				if (nx && ex) return redis.set(key, value, { nx: true, ex });
+				if (nx) return redis.set(key, value, { nx: true });
+				if (ex) return redis.set(key, value, { ex });
+				return redis.set(key, value);
+			};
+			return (await send()) !== null;
 		},
 		async del(key) {
 			await redis.del(key);

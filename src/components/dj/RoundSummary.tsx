@@ -38,6 +38,13 @@ function leaderOf(group: DjGroupView): DjSong | null {
 	return leader;
 }
 
+/** The line under a pick: it leads, another song does, or nobody has voted yet. */
+function standingText(group: DjGroupView, leader: DjSong | null, leading: boolean): string {
+	if (leading) return "Senin seçimin önde ✓";
+	if (leader) return `Önde: ${leader.title} (${group.counts[leader.id] ?? 0} oy)`;
+	return "Henüz oy yok";
+}
+
 interface RoundSummaryProps {
 	round: DjRoundView;
 	/** This visitor's picks: group index → song id. */
@@ -46,7 +53,7 @@ interface RoundSummaryProps {
 }
 
 /** Shown after the last group: each pick and who leads that group right now. */
-export function RoundSummary({ round, picks, playlistUrl }: RoundSummaryProps) {
+export function RoundSummary({ round, picks, playlistUrl }: Readonly<RoundSummaryProps>) {
 	const picked = round.groups.filter((_, index) => picks[index] !== undefined).length;
 
 	return (
@@ -80,11 +87,7 @@ export function RoundSummary({ round, picks, playlistUrl }: RoundSummaryProps) {
 							<span className="min-w-0 flex-1">
 								<span className="block truncate text-zinc-100">{mine?.title ?? "—"}</span>
 								<span className="block truncate text-xs text-zinc-400">
-									{leading
-										? "Senin seçimin önde ✓"
-										: leader
-											? `Önde: ${leader.title} (${group.counts[leader.id] ?? 0} oy)`
-											: "Henüz oy yok"}
+									{standingText(group, leader, leading)}
 								</span>
 							</span>
 						</li>

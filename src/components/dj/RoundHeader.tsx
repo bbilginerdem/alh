@@ -1,7 +1,7 @@
 import type { DjRoundView } from "@/lib/dj/types";
 import { MusicHelp } from "./MusicHelp";
 
-export function RoundHeader({ round }: { round: DjRoundView }) {
+export function RoundHeader({ round }: Readonly<{ round: DjRoundView }>) {
 	// Demo songs have no Spotify id, and no music.
 	const spotifyId = round.groups
 		.flatMap((group) => group.songs)

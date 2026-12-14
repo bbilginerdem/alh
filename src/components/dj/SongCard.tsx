@@ -15,6 +15,56 @@ export interface SongResult {
 	leading: boolean;
 }
 
+/** The cover from Spotify, or a note icon where there is none. */
+function Cover({ url }: Readonly<{ url: string | null }>) {
+	if (url) {
+		return (
+			<Image
+				src={url}
+				alt=""
+				width={56}
+				height={56}
+				unoptimized
+				// Spotify's guidelines: artwork unaltered, 4 px corners at this size.
+				className="pointer-events-none relative col-start-1 row-start-1 size-14 rounded"
+			/>
+		);
+	}
+	return (
+		<span className="pointer-events-none relative col-start-1 row-start-1 flex size-14 items-center justify-center rounded bg-white/10 text-zinc-500">
+			<Music className="size-6" aria-hidden />
+		</span>
+	);
+}
+
+/** The badge's text: the votes once they show, otherwise whether this is the pick. */
+function PickLabel({
+	result,
+	selected,
+	progress,
+}: Readonly<{ result: SongResult | null; selected: boolean; progress: number }>) {
+	if (!result) return selected ? "✓ Seçtin" : "Seç";
+	return (
+		<>
+			{selected && "✓ Seçtin · "}
+			<span data-votes className="text-sm leading-4 font-bold tabular-nums">
+				{Math.round(result.votes * progress)}
+			</span>{" "}
+			oy
+		</>
+	);
+}
+
+/** ▶ while closed; then loading, ■ while it plays, or ✕ to close it. */
+function PreviewIcon({ open, status }: Readonly<{ open: boolean; status: PreviewStatus }>) {
+	if (!open) return <Play className="size-5" aria-hidden />;
+	if (status === "loading") {
+		return <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />;
+	}
+	if (status === "playing") return <Square className="size-4 fill-current" aria-hidden />;
+	return <X className="size-5" aria-hidden />;
+}
+
 interface SongCardProps {
 	song: DjSong;
 	/** This visitor's pick. */
@@ -38,7 +88,7 @@ export function SongCard({
 	delayMs,
 	onPick,
 	onTogglePreview,
-}: SongCardProps) {
+}: Readonly<SongCardProps>) {
 	const [previewStatus, setPreviewStatus] = useState<PreviewStatus>("loading");
 	const progress = useReveal(result !== null);
 	const playing = previewOpen && previewStatus === "playing";
@@ -89,21 +139,7 @@ export function SongCard({
 					className="absolute -inset-1 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:cursor-default"
 				/>
 
-				{song.coverUrl ? (
-					<Image
-						src={song.coverUrl}
-						alt=""
-						width={56}
-						height={56}
-						unoptimized
-						// Spotify's guidelines: artwork unaltered, 4 px corners at this size.
-						className="pointer-events-none relative col-start-1 row-start-1 size-14 rounded"
-					/>
-				) : (
-					<span className="pointer-events-none relative col-start-1 row-start-1 flex size-14 items-center justify-center rounded bg-white/10 text-zinc-500">
-						<Music className="size-6" aria-hidden />
-					</span>
-				)}
+				<Cover url={song.coverUrl} />
 
 				<div className="pointer-events-none relative col-start-2 row-start-1 min-w-0">
 					<p className="line-clamp-2 font-semibold text-white">{song.title}</p>
@@ -136,19 +172,7 @@ export function SongCard({
 							"scale-110 shadow-[0_0_18px_-2px_rgba(253,186,116,0.7)]",
 					)}
 				>
-					{result ? (
-						<>
-							{selected && "✓ Seçtin · "}
-							<span data-votes className="text-sm leading-4 font-bold tabular-nums">
-								{Math.round(result.votes * progress)}
-							</span>{" "}
-							oy
-						</>
-					) : selected ? (
-						"✓ Seçtin"
-					) : (
-						"Seç"
-					)}
+					<PickLabel result={result} selected={selected} progress={progress} />
 				</span>
 
 				{song.spotifyId && (
@@ -168,18 +192,7 @@ export function SongCard({
 								: "border-white/15 bg-black/50 text-orange-300 hover:border-orange-300/60 hover:bg-white/10",
 						)}
 					>
-						{!previewOpen ? (
-							<Play className="size-5" aria-hidden />
-						) : previewStatus === "loading" ? (
-							<LoaderCircle
-								className="size-5 animate-spin motion-reduce:animate-none"
-								aria-hidden
-							/>
-						) : playing ? (
-							<Square className="size-4 fill-current" aria-hidden />
-						) : (
-							<X className="size-5" aria-hidden />
-						)}
+						<PreviewIcon open={previewOpen} status={previewStatus} />
 					</button>
 				)}
 

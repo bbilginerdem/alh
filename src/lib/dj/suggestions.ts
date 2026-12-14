@@ -64,10 +64,14 @@ export function createSuggestions({ store, now = () => new Date() }: Suggestions
 			return (await store.get(SUGGEST_KEYS.off)) === null;
 		},
 
-		/** Owner tool: turns the box off (nothing is accepted) or back on. */
-		async setOpen(open: boolean): Promise<void> {
-			if (open) await store.del(SUGGEST_KEYS.off);
-			else await store.set(SUGGEST_KEYS.off, "1");
+		/** Owner tool: turns the box back on. */
+		async open(): Promise<void> {
+			await store.del(SUGGEST_KEYS.off);
+		},
+
+		/** Owner tool: turns the box off: nothing is accepted. */
+		async close(): Promise<void> {
+			await store.set(SUGGEST_KEYS.off, "1");
 		},
 
 		/**

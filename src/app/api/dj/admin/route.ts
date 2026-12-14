@@ -10,6 +10,7 @@ import {
 } from "@/lib/dj/auth";
 import { djConfig } from "@/lib/dj/config";
 import { isCrossSite } from "@/lib/dj/guard";
+import type { CloseNowResult, Dj, StartResult } from "@/lib/dj/rounds";
 import {
 	getDj,
 	getSpotifyStatus,
@@ -20,7 +21,7 @@ import {
 	suggestLimits,
 } from "@/lib/dj/server";
 import { SpotifyNotConnectedError, SpotifyPlaylistUnreadableError } from "@/lib/dj/spotify";
-import { type DjSuggestion, MAX_SUGGESTIONS } from "@/lib/dj/suggestions";
+import { type DjSuggestion, MAX_SUGGESTIONS, type Suggestions } from "@/lib/dj/suggestions";
 import type { DjState } from "@/lib/dj/types";
 
 export const dynamic = "force-dynamic";
@@ -163,9 +164,11 @@ function button(
 	const fields = Object.entries({ action, ...options.fields })
 		.map(([name, value]) => `<input type="hidden" name="${name}" value="${escapeHtml(value)}">`)
 		.join("");
+	const confirmAttr = options.confirm ? ` data-confirm="${escapeHtml(options.confirm)}"` : "";
+	const classAttr = options.look ? ` class="${options.look}"` : "";
 	return (
-		`<form method="post" data-once${options.confirm ? ` data-confirm="${escapeHtml(options.confirm)}"` : ""}>` +
-		`${fields}<button type="submit"${options.look ? ` class="${options.look}"` : ""}>${label}</button></form>`
+		`<form method="post" data-once${confirmAttr}>` +
+		`${fields}<button type="submit"${classAttr}>${label}</button></form>`
 	);
 }
 
@@ -176,8 +179,10 @@ const topBar = () =>
 	`${button("logout", "Çıkış yap", { look: "small" })}</div></div>`;
 
 type NoteKind = "ok" | "warn" | "bad";
-const note = (html: string, kind: NoteKind = "ok") =>
-	`<div class="note${kind === "ok" ? "" : ` ${kind}`}" role="status">${html}</div>`;
+function note(html: string, kind: NoteKind = "ok") {
+	const className = kind === "ok" ? "note" : `note ${kind}`;
+	return `<div class="${className}" role="status">${html}</div>`;
+}
 
 const istanbulTime = (at: number | string) =>
 	new Date(at).toLocaleString("tr-TR", {
@@ -238,9 +243,8 @@ async function spotifySection(): Promise<string> {
 		const owned = info.ownerId === account.id;
 		if (!owned) allOwned = false;
 		const count = info.total === null ? "" : ` · ${info.total} şarkı`;
-		return `<li>${label}: <b>${escapeHtml(info.name)}</b>${count} · sahibi ${escapeHtml(info.ownerName)} ${
-			owned ? "✓" : `⚠ bağlı hesaba ait değil; ${needs}`
-		}</li>`;
+		const mark = owned ? "✓" : `⚠ bağlı hesaba ait değil; ${needs}`;
+		return `<li>${label}: <b>${escapeHtml(info.name)}</b>${count} · sahibi ${escapeHtml(info.ownerName)} ${mark}</li>`;
 	};
 	const lines =
 		`<li>Bağlı hesap: <b>${escapeHtml(account.name)}</b> <small>(${escapeHtml(account.id)})</small></li>` +
@@ -296,11 +300,12 @@ function votingSection(state: DjState) {
 		})
 		.join("");
 	const voted = round.groups.filter((group) => group.total > 0).length;
+	const votedGroups = `${voted} / ${round.groups.length}`;
 	const stat = (value: string | number, label: string) =>
 		`<div class="stat"><b>${value}</b><span>${label}</span></div>`;
 	return (
 		`<section class="card"><div class="head"><h2>Oylama</h2><span class="badge on">Açık</span></div>` +
-		`<div class="stats">${stat(round.total, "oy")}${stat(`${voted} / ${round.groups.length}`, "oy alan grup")}` +
+		`<div class="stats">${stat(round.total, "oy")}${stat(votedGroups, "oy alan grup")}` +
 		`${round.openedAt ? stat(escapeHtml(istanbulTime(round.openedAt)), "başladı") : ""}</div>` +
 		`<div class="actions">${button("close", "Oylamayı bitir", {
 			look: "danger",
@@ -342,34 +347,41 @@ interface SuggestionBox {
 	list: DjSuggestion[];
 }
 
+function suggestionRow(suggestion: DjSuggestion) {
+	const query = encodeURIComponent(`${suggestion.title} ${suggestion.artist}`);
+	const search = `https://open.spotify.com/search/${query}`;
+	const when = suggestion.at ? ` · ${escapeHtml(istanbulTime(suggestion.at))}` : "";
+	return (
+		`<li><span class="what"><b>${escapeHtml(suggestion.title)}</b>` +
+		`<small>${escapeHtml(suggestion.artist)}${when}</small></span>` +
+		`<span class="count" title="Öneren ağ sayısı">${suggestion.count} kez</span>` +
+		`<a href="${escapeHtml(search)}" target="_blank" rel="noopener noreferrer">Spotify'da ara ↗</a>` +
+		button("delete-suggestion", "Sil", {
+			look: "small danger",
+			fields: { key: suggestion.key },
+			confirm: `“${suggestion.title}” önerisi silinsin mi?`,
+		}) +
+		"</li>"
+	);
+}
+
+/** The suggestions, most suggested first, or a line saying there are none. */
+function suggestionList(list: DjSuggestion[]) {
+	if (list.length === 0) return `<p class="muted">Henüz öneri yok.</p>`;
+	const full =
+		list.length >= MAX_SUGGESTIONS ? " · <b>kutu dolu</b>: yeni şarkılar kabul edilmiyor" : "";
+	const rows = list.map(suggestionRow).join("");
+	return `<p>${list.length} şarkı önerildi${full}. En çok önerilen en üstte.</p><ul class="rows">${rows}</ul>`;
+}
+
 /** Songs visitors asked for under "Şarkı öner". Only this page shows them. */
 function suggestionsSection(box: SuggestionBox | null) {
 	if (!box) return "";
 	const { open, list } = box;
-	const rows = list
-		.map((suggestion) => {
-			const search = `https://open.spotify.com/search/${encodeURIComponent(`${suggestion.title} ${suggestion.artist}`)}`;
-			return (
-				`<li><span class="what"><b>${escapeHtml(suggestion.title)}</b>` +
-				`<small>${escapeHtml(suggestion.artist)}${suggestion.at ? ` · ${escapeHtml(istanbulTime(suggestion.at))}` : ""}</small></span>` +
-				`<span class="count" title="Öneren ağ sayısı">${suggestion.count} kez</span>` +
-				`<a href="${escapeHtml(search)}" target="_blank" rel="noopener noreferrer">Spotify'da ara ↗</a>` +
-				button("delete-suggestion", "Sil", {
-					look: "small danger",
-					fields: { key: suggestion.key },
-					confirm: `“${suggestion.title}” önerisi silinsin mi?`,
-				}) +
-				"</li>"
-			);
-		})
-		.join("");
-	const full = list.length >= MAX_SUGGESTIONS;
 	return (
 		`<section class="card" id="oneriler"><div class="head"><h2>Şarkı önerileri</h2>` +
 		`<span class="badge ${open ? "on" : "off"}">${open ? "Açık" : "Kapalı"}</span></div>` +
-		(list.length === 0
-			? `<p class="muted">Henüz öneri yok.</p>`
-			: `<p>${list.length} şarkı önerildi${full ? " · <b>kutu dolu</b>: yeni şarkılar kabul edilmiyor" : ""}. En çok önerilen en üstte.</p><ul class="rows">${rows}</ul>`) +
+		suggestionList(list) +
 		`<div class="actions" style="margin-top:.75rem">` +
 		(list.length > 0
 			? button("clear-suggestions", "Önerileri sıfırla", {
@@ -424,6 +436,174 @@ export async function GET(request: NextRequest) {
 	return dashboard(await dj.getState());
 }
 
+function logAction(name: string, details: unknown) {
+	// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
+	console.info(`[dj] ${name}`, JSON.stringify(details));
+}
+
+function logIn(form: FormData | null, secure: boolean) {
+	const { key } = ownerKey();
+	const given = form?.get("token");
+	if (!key || typeof given !== "string" || !safeEqual(given.trim(), key)) {
+		return loginPage("Anahtar hatalı.", 401);
+	}
+	const response = backToPage();
+	response.cookies.set(ADMIN_COOKIE, createAdminSession(key), {
+		httpOnly: true,
+		sameSite: "strict",
+		secure,
+		path: "/api/dj",
+		maxAge: ADMIN_SESSION_SECONDS,
+	});
+	return response;
+}
+
+function logOut() {
+	const response = backToPage();
+	response.cookies.delete({ name: ADMIN_COOKIE, path: "/api/dj" });
+	return response;
+}
+
+function startMessage(result: StartResult): string {
+	if (result.started) {
+		return `Oylama başladı ✓ <small>(kaynak listeden ${result.poolSize} şarkı okundu; ${result.groups} grup)</small>`;
+	}
+	if (result.reason === "no-songs") {
+		return `Oylama başlatılamadı: kaynak listeden ${result.poolSize} şarkı okundu, ama yeni grup kurmaya yetecek şarkı kalmadı (kazanmış ve bir önceki oylamada çıkmış şarkılar tekrar çekilmez).`;
+	}
+	if (result.reason === "already-open") return "Zaten açık bir oylama var.";
+	return "Başka bir istek şu an oylama açıyor; birkaç saniye sonra yenileyin.";
+}
+
+async function startVoting(dj: Dj) {
+	let result: Awaited<ReturnType<typeof dj.startRound>>;
+	try {
+		result = await dj.startRound();
+	} catch (error) {
+		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
+		console.error("[dj] start failed", error);
+		return dashboard(
+			await dj.getState(),
+			note(`<b>Oylama başlatılamadı.</b><p>${startError(error)}</p>`, "bad"),
+			502,
+		);
+	}
+	logAction("start", { ...result, state: undefined });
+	return dashboard(
+		result.state,
+		note(`<b>${startMessage(result)}</b>`, result.started ? "ok" : "warn"),
+	);
+}
+
+type ClosedRound = Extract<CloseNowResult, { closed: number }>;
+
+/** What happened on Spotify when the round ended. */
+function closeSpotifyLine(result: ClosedRound, onSpotify: number): string {
+	if (result.winners.length === 0) return "Hiç oy yoktu; listeye şarkı eklenmedi.";
+	if (onSpotify === 0) return "Demo şarkıları: Spotify'a eklenmez.";
+	if (result.added) return `${onSpotify} şarkı Spotify çalma listesine eklendi ✓`;
+	const reason = result.spotifyError ? ` <small>(${escapeHtml(result.spotifyError)})</small>` : "";
+	return `Spotify'a eklenemedi; sırada bekliyor ve sonraki istekte yeniden denenecek.${reason}`;
+}
+
+async function closeVoting(dj: Dj) {
+	const result = await dj.closeNow();
+	logAction("close", {
+		closed: result.closed,
+		winners: result.closed === null ? null : result.winners.length,
+		added: result.closed === null ? null : result.added,
+		spotifyError: result.closed === null ? null : result.spotifyError,
+	});
+	if (result.closed === null) {
+		return dashboard(result.state, note("Açık oylama yoktu; hiçbir şey değişmedi.", "warn"));
+	}
+	const { winners } = result;
+	const onSpotify = winners.filter((song) => song.spotifyId).length;
+	const waiting = winners.length > 0 && onSpotify > 0 && !result.added;
+	const list = winners
+		.map((song) => `<li>${escapeHtml(song.title)} · ${escapeHtml(song.artist)}</li>`)
+		.join("");
+	return dashboard(
+		result.state,
+		note(
+			`<h2>Oylama bitti</h2><p>${closeSpotifyLine(result, onSpotify)}</p>` +
+				(list ? `<p>Grup kazananları:</p><ol>${list}</ol>` : ""),
+			waiting ? "warn" : "ok",
+		),
+	);
+}
+
+async function clearRecent(dj: Dj) {
+	const result = await dj.clearRecent();
+	logAction("clear-recent", { cleared: result.cleared });
+	const text =
+		result.cleared > 0
+			? `“Son eklenenler” sıfırlandı ✓ <small>(sayfadan ${result.cleared} şarkı kalktı; Spotify çalma listesi değişmedi)</small>`
+			: "“Son eklenenler” zaten boştu.";
+	return dashboard(result.state, note(`<b>${text}</b>`));
+}
+
+async function clearSuggestions(dj: Dj, suggestions: Suggestions) {
+	const cleared = await suggestions.clear();
+	suggestLimits.reset();
+	logAction("clear-suggestions", { cleared });
+	const text =
+		cleared > 0
+			? `Öneriler sıfırlandı ✓ <small>(${cleared} öneri silindi; gönderim sınırları baştan başladı)</small>`
+			: "Öneri kutusu zaten boştu; gönderim sınırları baştan başladı.";
+	return dashboard(await dj.getState(), note(`<b>${text}</b>`));
+}
+
+async function deleteSuggestion(dj: Dj, suggestions: Suggestions, form: FormData | null) {
+	const key = form?.get("key");
+	const removed = typeof key === "string" && key.length <= 200 && (await suggestions.remove(key));
+	return dashboard(
+		await dj.getState(),
+		removed
+			? note("<b>Öneri silindi ✓</b>")
+			: note("Öneri bulunamadı; zaten silinmiş olabilir.", "warn"),
+	);
+}
+
+async function switchSuggestions(dj: Dj, suggestions: Suggestions, open: boolean) {
+	if (open) await suggestions.open();
+	else await suggestions.close();
+	suggestionsOpen.clear();
+	logAction("suggestions", { open });
+	return dashboard(
+		await dj.getState(),
+		note(
+			open
+				? "<b>Öneri kutusu açıldı ✓</b>"
+				: "<b>Öneri kutusu kapatıldı ✓</b> <small>(mevcut öneriler duruyor)</small>",
+		),
+	);
+}
+
+/** The suggestion box's own buttons. Null when the action isn't one of them, or there's no box. */
+function suggestionAction(
+	action: FormDataEntryValue | null | undefined,
+	dj: Dj,
+	form: FormData | null,
+) {
+	const suggestions = getSuggestions();
+	if (!suggestions) return null;
+	if (action === "clear-suggestions") return clearSuggestions(dj, suggestions);
+	if (action === "delete-suggestion") return deleteSuggestion(dj, suggestions, form);
+	if (action === "suggestions-off" || action === "suggestions-on") {
+		return switchSuggestions(dj, suggestions, action === "suggestions-on");
+	}
+	return null;
+}
+
+/** The buttons that change voting or the suggestion box. Null for an unknown action. */
+function ownerAction(action: FormDataEntryValue | null | undefined, dj: Dj, form: FormData | null) {
+	if (action === "start") return startVoting(dj);
+	if (action === "close") return closeVoting(dj);
+	if (action === "clear-recent") return clearRecent(dj);
+	return suggestionAction(action, dj, form);
+}
+
 export async function POST(request: NextRequest) {
 	const config = djConfig();
 	if (!config.adminToken) return notFound();
@@ -435,32 +615,11 @@ export async function POST(request: NextRequest) {
 	const form = await request.formData().catch(() => null);
 	const action = form?.get("action");
 
-	if (action === "login") {
-		const { key } = ownerKey();
-		const given = form?.get("token");
-		if (!key || typeof given !== "string" || !safeEqual(given.trim(), key)) {
-			return loginPage("Anahtar hatalı.", 401);
-		}
-		const response = backToPage();
-		response.cookies.set(ADMIN_COOKIE, createAdminSession(key), {
-			httpOnly: true,
-			sameSite: "strict",
-			secure: config.production,
-			path: "/api/dj",
-			maxAge: ADMIN_SESSION_SECONDS,
-		});
-		return response;
-	}
-
+	if (action === "login") return logIn(form, config.production);
 	if (!signedIn(request)) {
 		return loginPage("Oturum kapalı ya da süresi doldu; yeniden giriş yapın.", 401);
 	}
-
-	if (action === "logout") {
-		const response = backToPage();
-		response.cookies.delete({ name: ADMIN_COOKIE, path: "/api/dj" });
-		return response;
-	}
+	if (action === "logout") return logOut();
 
 	const dj = getDj();
 	if (!dj) return notSetUp();
@@ -468,125 +627,7 @@ export async function POST(request: NextRequest) {
 	// changes what every visitor sees.
 	sharedState.clear();
 
-	if (action === "start") {
-		let result: Awaited<ReturnType<typeof dj.startRound>>;
-		try {
-			result = await dj.startRound();
-		} catch (error) {
-			// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
-			console.error("[dj] start failed", error);
-			return dashboard(
-				await dj.getState(),
-				note(`<b>Oylama başlatılamadı.</b><p>${startError(error)}</p>`, "bad"),
-				502,
-			);
-		}
-		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
-		console.info("[dj] start", JSON.stringify({ ...result, state: undefined }));
-		const text = result.started
-			? `Oylama başladı ✓ <small>(kaynak listeden ${result.poolSize} şarkı okundu; ${result.groups} grup)</small>`
-			: result.reason === "no-songs"
-				? `Oylama başlatılamadı: kaynak listeden ${result.poolSize} şarkı okundu, ama yeni grup kurmaya yetecek şarkı kalmadı (kazanmış ve bir önceki oylamada çıkmış şarkılar tekrar çekilmez).`
-				: result.reason === "already-open"
-					? "Zaten açık bir oylama var."
-					: "Başka bir istek şu an oylama açıyor; birkaç saniye sonra yenileyin.";
-		return dashboard(result.state, note(`<b>${text}</b>`, result.started ? "ok" : "warn"));
-	}
-
-	if (action === "close") {
-		const result = await dj.closeNow();
-		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
-		console.info(
-			"[dj] close",
-			JSON.stringify({
-				closed: result.closed,
-				winners: result.closed === null ? null : result.winners.length,
-				added: result.closed === null ? null : result.added,
-				spotifyError: result.closed === null ? null : result.spotifyError,
-			}),
-		);
-		if (result.closed === null) {
-			return dashboard(result.state, note("Açık oylama yoktu; hiçbir şey değişmedi.", "warn"));
-		}
-		const { winners } = result;
-		const onSpotify = winners.filter((song) => song.spotifyId).length;
-		const waiting = winners.length > 0 && onSpotify > 0 && !result.added;
-		const spotifyLine =
-			winners.length === 0
-				? "Hiç oy yoktu; listeye şarkı eklenmedi."
-				: onSpotify === 0
-					? "Demo şarkıları: Spotify'a eklenmez."
-					: result.added
-						? `${onSpotify} şarkı Spotify çalma listesine eklendi ✓`
-						: `Spotify'a eklenemedi; sırada bekliyor ve sonraki istekte yeniden denenecek.${
-								result.spotifyError ? ` <small>(${escapeHtml(result.spotifyError)})</small>` : ""
-							}`;
-		const list = winners
-			.map((song) => `<li>${escapeHtml(song.title)} · ${escapeHtml(song.artist)}</li>`)
-			.join("");
-		return dashboard(
-			result.state,
-			note(
-				`<h2>Oylama bitti</h2><p>${spotifyLine}</p>` +
-					(list ? `<p>Grup kazananları:</p><ol>${list}</ol>` : ""),
-				waiting ? "warn" : "ok",
-			),
-		);
-	}
-
-	if (action === "clear-recent") {
-		const result = await dj.clearRecent();
-		// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
-		console.info("[dj] clear-recent", JSON.stringify({ cleared: result.cleared }));
-		const text =
-			result.cleared > 0
-				? `“Son eklenenler” sıfırlandı ✓ <small>(sayfadan ${result.cleared} şarkı kalktı; Spotify çalma listesi değişmedi)</small>`
-				: "“Son eklenenler” zaten boştu.";
-		return dashboard(result.state, note(`<b>${text}</b>`));
-	}
-
-	const suggestions = getSuggestions();
-	if (suggestions) {
-		if (action === "clear-suggestions") {
-			const cleared = await suggestions.clear();
-			suggestLimits.reset();
-			// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
-			console.info("[dj] clear-suggestions", JSON.stringify({ cleared }));
-			const text =
-				cleared > 0
-					? `Öneriler sıfırlandı ✓ <small>(${cleared} öneri silindi; gönderim sınırları baştan başladı)</small>`
-					: "Öneri kutusu zaten boştu; gönderim sınırları baştan başladı.";
-			return dashboard(await dj.getState(), note(`<b>${text}</b>`));
-		}
-
-		if (action === "delete-suggestion") {
-			const key = form?.get("key");
-			const removed =
-				typeof key === "string" && key.length <= 200 && (await suggestions.remove(key));
-			return dashboard(
-				await dj.getState(),
-				removed
-					? note("<b>Öneri silindi ✓</b>")
-					: note("Öneri bulunamadı; zaten silinmiş olabilir.", "warn"),
-			);
-		}
-
-		if (action === "suggestions-off" || action === "suggestions-on") {
-			const open = action === "suggestions-on";
-			await suggestions.setOpen(open);
-			suggestionsOpen.clear();
-			// biome-ignore lint/suspicious/noConsole: owner actions are logged for troubleshooting
-			console.info("[dj] suggestions", JSON.stringify({ open }));
-			return dashboard(
-				await dj.getState(),
-				note(
-					open
-						? "<b>Öneri kutusu açıldı ✓</b>"
-						: "<b>Öneri kutusu kapatıldı ✓</b> <small>(mevcut öneriler duruyor)</small>",
-				),
-			);
-		}
-	}
-
+	const handled = ownerAction(action, dj, form);
+	if (handled) return handled;
 	return dashboard(await dj.getState(), note("Bilinmeyen işlem.", "bad"), 400);
 }

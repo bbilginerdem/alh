@@ -25,7 +25,7 @@ export interface DjConfig {
  */
 export function playlistId(value: string | null): string | null {
 	if (!value) return null;
-	return value.match(/playlist[/:]([A-Za-z0-9]+)/)?.[1] ?? value;
+	return /playlist[/:]([A-Za-z0-9]+)/.exec(value)?.[1] ?? value;
 }
 
 export function djConfig(env: NodeJS.ProcessEnv = process.env): DjConfig {

@@ -35,7 +35,7 @@ interface CookieConsentContextValue {
 
 const CookieConsentContext = createContext<CookieConsentContextValue | null>(null);
 
-export function CookieConsentProvider({ children }: { children: ReactNode }) {
+export function CookieConsentProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const [consent, setConsent] = useState<CookieConsentValue | null>(null);
 	const [ready, setReady] = useState(false);
 	const [isPanelOpen, setIsPanelOpen] = useState(false);

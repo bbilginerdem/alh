@@ -14,7 +14,9 @@ export function simplify(value: string): string {
  * "Down South Camp Meeting - 1991 Remastered" and "Down South Camp Meetin'" → "down south camp meetin".
  */
 export function tuneKey(title: string): string {
-	const base = title.replace(/\s+-\s+.*$/, "").replace(/[([{][^)\]}]*[)\]}]/g, " ");
+	// Only Spotify titles from the owner's playlist come here, a few dozen characters each. No linear
+	// rewrite keeps exactly how "." and "$" treat line breaks, or which bracket ends a group.
+	const base = title.replace(/\s+-\s+.*$/, "").replace(/[([{][^)\]}]*[)\]}]/g, " "); // NOSONAR: short, trusted input (see above)
 	const key = simplify(base).replace(/ing\b/g, "in");
 	return key || title.trim().toLowerCase();
 }

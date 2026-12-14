@@ -346,7 +346,7 @@ export function createDj(deps: DjDeps) {
 			network?: string,
 		): Promise<VoteResult> {
 			const round = await currentRound();
-			if (!round || round.id !== roundId || round.status !== "open") {
+			if (round?.id !== roundId || round.status !== "open") {
 				return { ok: false, reason: "closed", state: await readState() };
 			}
 			if (!round.groups[group]?.some((song) => song.id === songId)) {

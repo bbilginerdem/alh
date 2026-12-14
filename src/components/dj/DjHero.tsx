@@ -3,7 +3,7 @@ import { RoundHeader } from "./RoundHeader";
 import { Vinyl } from "./Vinyl";
 
 /** The top of the page: the title, what this is, and a record that turns while voting is open. */
-export function DjHero({ round }: { round: DjRoundView | null }) {
+export function DjHero({ round }: Readonly<{ round: DjRoundView | null }>) {
 	return (
 		<header className="relative mb-6 overflow-hidden rounded-2xl border border-white/10 bg-linear-to-br from-zinc-900/90 via-zinc-950/80 to-orange-950/50 px-5 py-6 shadow-xl shadow-black/40 backdrop-blur-md sm:px-8 sm:py-9">
 			<div

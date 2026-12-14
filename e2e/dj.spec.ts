@@ -598,11 +598,13 @@ test("fits a phone screen with the short explanation on top", async ({ page }) =
 
 	// Let the cards' entrance animation finish, then check long names truncate instead of
 	// widening the column (the layout clips overflow, so scrollWidth alone wouldn't catch it).
-	await page.waitForTimeout(800);
-	for (const item of await page
-		.getByRole("listitem")
-		.filter({ has: pickButtons(page) })
-		.all()) {
+	const cards = page.getByRole("listitem").filter({ has: pickButtons(page) });
+	await cards.evaluateAll(async (elements) => {
+		const running = elements.flatMap((element) => element.getAnimations());
+		// A cancelled animation isn't moving the card either.
+		await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
+	});
+	for (const item of await cards.all()) {
 		const box = await item.boundingBox();
 		expect(box?.x).toBeGreaterThanOrEqual(15);
 		expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375 - 15);

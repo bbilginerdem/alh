@@ -6,7 +6,7 @@ interface RecentWinnersProps {
 	playlistUrl: string | null;
 }
 
-export function RecentWinners({ recent, playlistUrl }: RecentWinnersProps) {
+export function RecentWinners({ recent, playlistUrl }: Readonly<RecentWinnersProps>) {
 	return (
 		<section className="rounded-xl border border-white/10 bg-zinc-950/50 p-4 backdrop-blur-md">
 			<h2 className="mb-3 flex items-center gap-2 font-semibold text-orange-300">

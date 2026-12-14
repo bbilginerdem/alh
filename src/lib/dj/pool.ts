@@ -22,6 +22,11 @@ export function packPool(songs: readonly DjSong[]): string {
 	return JSON.stringify(rows);
 }
 
+function unpackCover(cover: string): string | null {
+	if (!cover) return null;
+	return cover.startsWith("http") ? cover : `${COVER_PREFIX}${cover}`;
+}
+
 export function unpackPool(json: string): DjSong[] {
 	return (JSON.parse(json) as Row[]).map(([id, title, artist, duration, cover]) => ({
 		id,
@@ -29,7 +34,7 @@ export function unpackPool(json: string): DjSong[] {
 		artist,
 		duration,
 		bpm: null,
-		coverUrl: cover ? (cover.startsWith("http") ? cover : `${COVER_PREFIX}${cover}`) : null,
+		coverUrl: unpackCover(cover),
 		spotifyId: id,
 	}));
 }

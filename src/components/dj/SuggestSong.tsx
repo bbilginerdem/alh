@@ -52,6 +52,14 @@ function problemText(field: SuggestionField, problem: SuggestionProblem): string
 	return `Bu bir ${field === "title" ? "şarkı" : "sanatçı"} adına benzemiyor.`;
 }
 
+/** What the visitor reads once the server has kept the suggestion. */
+function thanksText(duplicate: boolean, count: number | null): string {
+	if (duplicate) return "Bu şarkı zaten önerilmiş; önerin kayıtlı.";
+	const others = (count ?? 1) - 1;
+	if (others > 0) return `Önerin alındı, teşekkürler! Bu şarkıyı ${others} kişi daha önermiş.`;
+	return "Önerin alındı, teşekkürler!";
+}
+
 const REFUSALS: Record<string, string> = {
 	"rate-limited": "Bugünlük öneri hakkın doldu. Yarın yine bekleriz.",
 	"daily-limit": "Öneri kutusu bugünlük doldu. Yarın tekrar dene.",
@@ -122,6 +130,196 @@ const NOTES = [
 
 const input =
 	"h-11 w-full rounded-lg border bg-black/50 px-3 text-base text-white placeholder:text-zinc-500 focus:border-orange-300 focus:ring-2 focus:ring-orange-300/30 focus:outline-none sm:text-sm";
+
+/** Fast while it plays, turning while a title is typed, still otherwise. */
+function recordSpin(phase: Phase, hasTitle: boolean) {
+	if (phase === "pressing") return "fast";
+	if (phase === "idle" && hasTitle) return "play";
+	return "none";
+}
+
+interface Shown {
+	title: string;
+	artist: string;
+}
+
+/** The sleeve: its cover carries what was typed. */
+function Sleeve({
+	sleeve,
+	phase,
+	shown,
+	stamp,
+}: Readonly<{ sleeve: number; phase: Phase; shown: Shown; stamp: string }>) {
+	const sleeved = phase === "stamped" || phase === "filing";
+	return (
+		<div
+			className={cn(
+				"absolute top-4 left-0 z-10 flex size-24 flex-col rounded-[3px] bg-linear-to-br from-orange-200 via-orange-300 to-orange-500 p-2 text-zinc-900 shadow-lg ring-1 shadow-black/60 ring-black/20 motion-reduce:animate-none",
+				sleeve > 0 && phase === "idle" && "animate-dj-sleeve-in",
+				phase === "filing" && "animate-dj-file",
+			)}
+		>
+			<span className="text-[7px] font-bold tracking-[0.2em] opacity-70">ALH PLAK</span>
+			<span
+				className={cn(
+					"mt-1 line-clamp-3 text-[11px] leading-[1.15] font-black break-words",
+					!shown.title && "opacity-40",
+				)}
+			>
+				{shown.title || "Şarkının adı"}
+			</span>
+			<span
+				className={cn(
+					"mt-auto truncate text-[9px] font-semibold",
+					shown.artist ? "opacity-80" : "opacity-40",
+				)}
+			>
+				{shown.artist || "Sanatçı"}
+			</span>
+			{sleeved && (
+				<span className="absolute inset-0 flex items-center justify-center">
+					<span className="animate-dj-stamp rounded-sm border-2 border-emerald-900 bg-orange-50/80 px-1.5 py-0.5 text-[11px] font-black tracking-widest text-emerald-950 motion-reduce:-rotate-[14deg] motion-reduce:animate-none">
+						{stamp}
+					</span>
+				</span>
+			)}
+		</div>
+	);
+}
+
+/** The record player above the form: it shows what happens to the suggestion. */
+function Turntable({
+	phase,
+	shown,
+	sleeve,
+	stamp,
+}: Readonly<{ phase: Phase; shown: Shown; sleeve: number; stamp: string }>) {
+	const playing = phase === "pressing";
+	const sleeved = phase === "stamped" || phase === "filing";
+	return (
+		<div
+			aria-hidden
+			data-phase={phase}
+			className="relative mb-4 h-32 overflow-hidden rounded-xl border border-white/10 bg-linear-to-b from-zinc-900 to-black"
+		>
+			<div className="absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-orange-300/15 to-transparent" />
+			<div className="relative mx-auto h-full w-60">
+				{/* The record: half out of the sleeve, out and playing, or back inside. */}
+				<div
+					className={cn(
+						"absolute top-5 left-13 transition-[translate,opacity] duration-500 ease-out motion-reduce:transition-none",
+						playing && "translate-x-18",
+						sleeved && "-translate-x-13",
+						phase === "filing" && "opacity-0 duration-0",
+					)}
+				>
+					<div
+						className={cn(phase === "scratch" && "animate-dj-scratch motion-reduce:animate-none")}
+					>
+						<Vinyl className="size-22" spin={recordSpin(phase, Boolean(shown.title))} />
+					</div>
+				</div>
+
+				{playing &&
+					NOTES.map((note) => (
+						<span
+							key={note.glyph}
+							className="animate-dj-note absolute text-lg text-orange-300 motion-reduce:hidden"
+							style={
+								{
+									left: note.left,
+									top: note.top,
+									animationDelay: note.delay,
+									"--dj-drift": note.drift,
+								} as React.CSSProperties
+							}
+						>
+							{note.glyph}
+						</span>
+					))}
+
+				{/* The tonearm swings onto the record while it plays. */}
+				<div
+					className={cn(
+						"absolute top-2 left-[226px] h-16 w-1 origin-top rounded-full bg-zinc-300 transition-[rotate] duration-500 ease-out motion-reduce:transition-none",
+						playing ? "rotate-[30deg]" : "-rotate-[8deg]",
+					)}
+				>
+					<span className="absolute -top-1.5 -left-1.5 size-4 rounded-full bg-zinc-500 ring-2 ring-zinc-700" />
+					<span className="absolute -bottom-1 -left-1 h-3.5 w-3 rounded-sm bg-orange-300" />
+				</div>
+
+				<div className="absolute right-0 bottom-2 flex h-5 items-end gap-0.5">
+					{[0, 1, 2, 3].map((bar) => (
+						<span
+							key={bar}
+							style={{ animationDelay: `${bar * 110}ms` }}
+							className={cn(
+								"h-full w-1 origin-bottom rounded-full bg-orange-300",
+								playing ? "animate-dj-eq motion-reduce:animate-none" : "scale-y-[0.2] opacity-40",
+							)}
+						/>
+					))}
+				</div>
+
+				<Sleeve key={sleeve} sleeve={sleeve} phase={phase} shown={shown} stamp={stamp} />
+			</div>
+		</div>
+	);
+}
+
+interface FieldProps {
+	id: string;
+	label: string;
+	name: SuggestionField;
+	inputRef: React.RefObject<HTMLInputElement | null>;
+	value: string;
+	onChange: (value: string) => void;
+	maxLength: number;
+	enterKeyHint: "next" | "send";
+	placeholder: string;
+	/** The error under the form is about this field. */
+	invalid: boolean;
+	errorId: string;
+}
+
+/** One labelled text box of the form. */
+function Field({
+	id,
+	label,
+	name,
+	inputRef,
+	value,
+	onChange,
+	maxLength,
+	enterKeyHint,
+	placeholder,
+	invalid,
+	errorId,
+}: Readonly<FieldProps>) {
+	return (
+		<div>
+			<label htmlFor={id} className="mb-1 block text-xs font-semibold text-zinc-300">
+				{label}
+			</label>
+			<input
+				ref={inputRef}
+				id={id}
+				name={name}
+				value={value}
+				onChange={(event) => onChange(event.target.value)}
+				maxLength={maxLength}
+				autoComplete="off"
+				spellCheck={false}
+				enterKeyHint={enterKeyHint}
+				placeholder={placeholder}
+				aria-invalid={invalid}
+				aria-describedby={invalid ? errorId : undefined}
+				className={cn(input, invalid ? "border-red-400" : "border-white/15")}
+			/>
+		</div>
+	);
+}
 
 /**
  * "Şarkı öner": a visitor asks for a song. What they type appears on a record sleeve; sending
@@ -216,16 +414,8 @@ export function SuggestSong() {
 		if (!alive.current) return;
 
 		if (outcome.ok) {
-			const others = (outcome.count ?? 1) - 1;
 			setStamp(outcome.duplicate ? "ZATEN VAR" : "ÖNERİLDİ");
-			setNotice({
-				kind: "ok",
-				text: outcome.duplicate
-					? "Bu şarkı zaten önerilmiş; önerin kayıtlı."
-					: others > 0
-						? `Önerin alındı, teşekkürler! Bu şarkıyı ${others} kişi daha önermiş.`
-						: "Önerin alındı, teşekkürler!",
-			});
+			setNotice({ kind: "ok", text: thanksText(outcome.duplicate, outcome.count) });
 			setTitle("");
 			setArtist("");
 			setPhase("stamped");
@@ -249,7 +439,6 @@ export function SuggestSong() {
 
 	const shown = cover ?? { title: cleanText(title), artist: cleanText(artist) };
 	const playing = phase === "pressing";
-	const sleeved = phase === "stamped" || phase === "filing";
 	const errorId = `${id}-error`;
 
 	return (
@@ -266,165 +455,36 @@ export function SuggestSong() {
 			</p>
 
 			{/* The turntable: decoration only; what happened is also said in words below. */}
-			<div
-				aria-hidden
-				data-phase={phase}
-				className="relative mb-4 h-32 overflow-hidden rounded-xl border border-white/10 bg-linear-to-b from-zinc-900 to-black"
-			>
-				<div className="absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-orange-300/15 to-transparent" />
-				<div className="relative mx-auto h-full w-60">
-					{/* The record: half out of the sleeve, out and playing, or back inside. */}
-					<div
-						className={cn(
-							"absolute top-5 left-13 transition-[translate,opacity] duration-500 ease-out motion-reduce:transition-none",
-							playing && "translate-x-18",
-							sleeved && "-translate-x-13",
-							phase === "filing" && "opacity-0 duration-0",
-						)}
-					>
-						<div
-							className={cn(phase === "scratch" && "animate-dj-scratch motion-reduce:animate-none")}
-						>
-							<Vinyl
-								className="size-22"
-								spin={playing ? "fast" : phase === "idle" && shown.title ? "play" : "none"}
-							/>
-						</div>
-					</div>
-
-					{playing &&
-						NOTES.map((note) => (
-							<span
-								key={note.glyph}
-								className="animate-dj-note absolute text-lg text-orange-300 motion-reduce:hidden"
-								style={
-									{
-										left: note.left,
-										top: note.top,
-										animationDelay: note.delay,
-										"--dj-drift": note.drift,
-									} as React.CSSProperties
-								}
-							>
-								{note.glyph}
-							</span>
-						))}
-
-					{/* The tonearm swings onto the record while it plays. */}
-					<div
-						className={cn(
-							"absolute top-2 left-[226px] h-16 w-1 origin-top rounded-full bg-zinc-300 transition-[rotate] duration-500 ease-out motion-reduce:transition-none",
-							playing ? "rotate-[30deg]" : "-rotate-[8deg]",
-						)}
-					>
-						<span className="absolute -top-1.5 -left-1.5 size-4 rounded-full bg-zinc-500 ring-2 ring-zinc-700" />
-						<span className="absolute -bottom-1 -left-1 h-3.5 w-3 rounded-sm bg-orange-300" />
-					</div>
-
-					<div className="absolute right-0 bottom-2 flex h-5 items-end gap-0.5">
-						{[0, 1, 2, 3].map((bar) => (
-							<span
-								key={bar}
-								style={{ animationDelay: `${bar * 110}ms` }}
-								className={cn(
-									"h-full w-1 origin-bottom rounded-full bg-orange-300",
-									playing ? "animate-dj-eq motion-reduce:animate-none" : "scale-y-[0.2] opacity-40",
-								)}
-							/>
-						))}
-					</div>
-
-					{/* The sleeve: its cover carries what was typed. */}
-					<div
-						key={sleeve}
-						className={cn(
-							"absolute top-4 left-0 z-10 flex size-24 flex-col rounded-[3px] bg-linear-to-br from-orange-200 via-orange-300 to-orange-500 p-2 text-zinc-900 shadow-lg ring-1 shadow-black/60 ring-black/20 motion-reduce:animate-none",
-							sleeve > 0 && phase === "idle" && "animate-dj-sleeve-in",
-							phase === "filing" && "animate-dj-file",
-						)}
-					>
-						<span className="text-[7px] font-bold tracking-[0.2em] opacity-70">ALH PLAK</span>
-						<span
-							className={cn(
-								"mt-1 line-clamp-3 text-[11px] leading-[1.15] font-black break-words",
-								!shown.title && "opacity-40",
-							)}
-						>
-							{shown.title || "Şarkının adı"}
-						</span>
-						<span
-							className={cn(
-								"mt-auto truncate text-[9px] font-semibold",
-								shown.artist ? "opacity-80" : "opacity-40",
-							)}
-						>
-							{shown.artist || "Sanatçı"}
-						</span>
-						{sleeved && (
-							<span className="absolute inset-0 flex items-center justify-center">
-								<span className="animate-dj-stamp rounded-sm border-2 border-emerald-900 bg-orange-50/80 px-1.5 py-0.5 text-[11px] font-black tracking-widest text-emerald-950 motion-reduce:-rotate-[14deg] motion-reduce:animate-none">
-									{stamp}
-								</span>
-							</span>
-						)}
-					</div>
-				</div>
-			</div>
+			<Turntable phase={phase} shown={shown} sleeve={sleeve} stamp={stamp} />
 
 			{stopped ? null : (
 				<form onSubmit={submit} noValidate className="space-y-3">
-					<div>
-						<label
-							htmlFor={`${id}-title`}
-							className="mb-1 block text-xs font-semibold text-zinc-300"
-						>
-							Şarkı adı
-						</label>
-						<input
-							ref={titleInput}
-							id={`${id}-title`}
-							name="title"
-							value={title}
-							onChange={(event) => setTitle(event.target.value)}
-							maxLength={SUGGEST_LIMITS.titleMax}
-							autoComplete="off"
-							spellCheck={false}
-							enterKeyHint="next"
-							placeholder="ör. Shiny Stockings"
-							aria-invalid={fieldError?.field === "title"}
-							aria-describedby={fieldError?.field === "title" ? errorId : undefined}
-							className={cn(
-								input,
-								fieldError?.field === "title" ? "border-red-400" : "border-white/15",
-							)}
-						/>
-					</div>
-					<div>
-						<label
-							htmlFor={`${id}-artist`}
-							className="mb-1 block text-xs font-semibold text-zinc-300"
-						>
-							Sanatçı ya da orkestra
-						</label>
-						<input
-							ref={artistInput}
-							id={`${id}-artist`}
-							name="artist"
-							value={artist}
-							onChange={(event) => setArtist(event.target.value)}
-							maxLength={SUGGEST_LIMITS.artistMax}
-							autoComplete="off"
-							spellCheck={false}
-							enterKeyHint="send"
-							placeholder="ör. Count Basie"
-							aria-invalid={fieldError?.field === "artist"}
-							aria-describedby={fieldError?.field === "artist" ? errorId : undefined}
-							className={cn(
-								input,
-								fieldError?.field === "artist" ? "border-red-400" : "border-white/15",
-							)}
-						/>
-					</div>
+					<Field
+						id={`${id}-title`}
+						label="Şarkı adı"
+						name="title"
+						inputRef={titleInput}
+						value={title}
+						onChange={setTitle}
+						maxLength={SUGGEST_LIMITS.titleMax}
+						enterKeyHint="next"
+						placeholder="ör. Shiny Stockings"
+						invalid={fieldError?.field === "title"}
+						errorId={errorId}
+					/>
+					<Field
+						id={`${id}-artist`}
+						label="Sanatçı ya da orkestra"
+						name="artist"
+						inputRef={artistInput}
+						value={artist}
+						onChange={setArtist}
+						maxLength={SUGGEST_LIMITS.artistMax}
+						enterKeyHint="send"
+						placeholder="ör. Count Basie"
+						invalid={fieldError?.field === "artist"}
+						errorId={errorId}
+					/>
 					{fieldError && (
 						<p id={errorId} role="alert" className="text-xs text-red-300">
 							{fieldError.text}

@@ -10,7 +10,7 @@ describe("cleanText", () => {
 
 	it("drops characters that hide or reorder text", () => {
 		// Zero-width space, right-to-left override, soft hyphen, byte-order mark.
-		expect(cleanText("Sa​voy‮­﻿")).toBe("Savoy");
+		expect(cleanText("Sa\u200Bvoy\u202E\u00AD\uFEFF")).toBe("Savoy");
 	});
 
 	it("folds look-alike forms, so they can't slip past the link check", () => {
@@ -50,10 +50,18 @@ describe("parseSuggestion", () => {
 			"ｗｗｗ．ｓｐａｍ．ｃｏｍ",
 			"me@example.org",
 			"t.me/spam buy now://",
+			"best-swing-band.club",
+			"Savoy shop.CO now",
 		]) {
 			expect(parse(title)).toMatchObject({ ok: false, field: "title", problem: "link" });
 		}
 		expect(parse("Savoy", "bit.ly/abc")).toMatchObject({ ok: false, field: "artist" });
+	});
+
+	it("doesn't take a dot inside a name for a link", () => {
+		for (const title of ["Radio.comedy", "Mr. P.C.", "x.com"]) {
+			expect(parse(title)).toMatchObject({ ok: true, title });
+		}
 	});
 
 	it("refuses markup, emoji and other characters names don't have", () => {
@@ -78,6 +86,6 @@ describe("parseSuggestion", () => {
 	});
 
 	it("returns the cleaned text, not what was sent", () => {
-		expect(parse("Sa​voy‮  Blues")).toMatchObject({ ok: true, title: "Savoy Blues" });
+		expect(parse("Sa\u200Bvoy\u202E  Blues")).toMatchObject({ ok: true, title: "Savoy Blues" });
 	});
 });

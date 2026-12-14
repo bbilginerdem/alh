@@ -19,7 +19,7 @@ interface VinylProps {
 }
 
 /** A record drawn with gradients. The grooves and label turn; the light on it stays put. */
-export function Vinyl({ className, spin = "none", label, labelClassName }: VinylProps) {
+export function Vinyl({ className, spin = "none", label, labelClassName }: Readonly<VinylProps>) {
 	return (
 		<span
 			aria-hidden

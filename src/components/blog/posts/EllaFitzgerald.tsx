@@ -43,7 +43,7 @@ export default function EllaFitzgerald() {
 							<span className="font-semibold">
 								Büyük Buhran'ın zor günlerinde Harlem'in sokaklarında yapayalnız kaldı
 							</span>
-							.
+							{"."}
 						</p>
 					</div>
 				</div>
@@ -54,7 +54,7 @@ export default function EllaFitzgerald() {
 						Harlem Opera House'daki ilk amatör yarışmasında sahne korkusu ve gerçek yolun müzik
 						olduğunu fark etti
 					</span>
-					.
+					{"."}
 				</p>
 			</section>
 
@@ -64,10 +64,10 @@ export default function EllaFitzgerald() {
 				</h2>
 				<p className="mb-4 text-base md:text-lg">
 					Gerçek dönüm noktası, <span className="font-semibold">1934</span>
-					'te efsanevi <span className="font-semibold">Apollo Tiyatrosu</span>
-					'nda geldi. Henüz on yedi yaşında, üstü başı dağınık ama ruhunda amansız bir kararlılık
-					taşıyan Ella, Amatör Gecesi için sahneye çıktı. Aslında dans etmeyi planlıyordu ama sahne
-					korkusu yüzünden şarkı söylemeye karar verdi.
+					{"'te"} efsanevi <span className="font-semibold">Apollo Tiyatrosu</span>
+					{"'nda"} geldi. Henüz on yedi yaşında, üstü başı dağınık ama ruhunda amansız bir
+					kararlılık taşıyan Ella, Amatör Gecesi için sahneye çıktı. Aslında dans etmeyi planlıyordu
+					ama sahne korkusu yüzünden şarkı söylemeye karar verdi.
 				</p>
 				<p className="text-base md:text-lg">
 					Annesinin çok sevdiği <span className="font-semibold">"The Object of My Affection"</span>{" "}
@@ -93,11 +93,11 @@ export default function EllaFitzgerald() {
 					Onların iş birliği, caz tarihinin en ikonik anlarından birini yarattı. 1938'de, tekerleme
 					havasındaki neşeli bir şarkıyı,{" "}
 					<span className="font-semibold">"A-Tisket, A-Tasket"</span>
-					'i kaydetti. Kayıt bir sensasyon yarattı.{" "}
+					{"'i"} kaydetti. Kayıt bir sensasyon yarattı.{" "}
 					<span className="font-semibold">
 						Bir milyondan fazla sattı, pop listelerinde bir numaraya yükseldi
 					</span>
-					. O neşeli melodiden kaçmak imkansızdı ve Ella'nın sesi, bu şarkıyla birlikte Amerikan
+					{"."} O neşeli melodiden kaçmak imkansızdı ve Ella'nın sesi, bu şarkıyla birlikte Amerikan
 					hafızasına kazındı.
 				</p>
 				<p className="text-base md:text-lg">
@@ -115,8 +115,8 @@ export default function EllaFitzgerald() {
 				<p className="mb-4 text-base md:text-lg">
 					Sevgili akıl hocası ve babası figürü Chick Webb'in{" "}
 					<span className="font-semibold">1939'daki trajik ölümü</span>
-					ünden sonra, orkestranın liderliği Ella'ya geçti. Grubun adı,{" "}
-					<span className="font-semibold">"Ella Fitzgerald ve Onun Ünlü Orkestrası"</span>" olarak
+					{"nden"} sonra, orkestranın liderliği Ella'ya geçti. Grubun adı,{" "}
+					<span className="font-semibold">"Ella Fitzgerald ve Onun Ünlü Orkestrası"</span> olarak
 					değiştirildi ve bu, onu o dönemdeki sayılı kadın orkestra şeflerinden biri yaptı. Grubu
 					birkaç yıl boyunca zarafetle yönettikten sonra solo kariyerine adım attı.
 				</p>
@@ -146,7 +146,7 @@ export default function EllaFitzgerald() {
 					<span className="font-semibold">
 						Gillespie'nin trompeti veya Charlie Parker'ın saksafonuyla aynı karmaşıklık, hız ve
 						yaratıcı deha ile doğaçlama sololar
-					</span>
+					</span>{" "}
 					attı. Onun 1945'te kaydettiği <span className="font-semibold">"Flying Home"</span>{" "}
 					parçası, hala bir dönüm noktası sayılan, müzisyenleri ve dinleyicileri hayrete düşüren,
 					ritmik hassasiyet ve melodik yaratıcılığın nefes kesici bir sergisi olan bir scat solosu
