@@ -166,21 +166,6 @@
 	}
 }
 
-.indicator-line {
-	height: 0.25rem;
-	width: 1px;
-	border-radius: 9999px;
-	background-color: white;
-	transition-property: all;
-	transition-duration: 200ms;
-	transition-timing-function: ease-in-out;
-}
-
-.indicator-line.active {
-	animation: indicator-line 0.5s ease infinite;
-	animation-delay: calc(var(--animation-order) * 0.1s);
-}
-
 .border-hsla {
 	border: 1px solid rgba(255, 255, 255, 0.2);
 }
@@ -215,6 +200,90 @@
 .nav-hover-btn:hover::after {
 	transform-origin: bottom left;
 	transform: scaleX(1);
+}
+
+/* The "Şarkını Seç" button in the navbar: a rainbow border that runs round the pill, a glow behind it
+   that breathes, and shimmering text. Colours deliberately not orange, so it stands apart from the menu. */
+@property --dj-angle {
+	syntax: "<angle>";
+	initial-value: 0deg;
+	inherits: false;
+}
+
+.dj-nav-btn {
+	--dj-rainbow: #f0abfc, #a78bfa, #22d3ee, #34d399, #fde047, #f0abfc;
+	position: relative;
+	isolation: isolate;
+	border-radius: 9999px;
+	padding: 2px;
+	background: conic-gradient(from var(--dj-angle), var(--dj-rainbow));
+	animation: dj-nav-border 3s linear infinite;
+	transition: transform 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.dj-nav-btn::before {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	z-index: -1;
+	border-radius: inherit;
+	background: conic-gradient(from var(--dj-angle), var(--dj-rainbow));
+	filter: blur(12px);
+	animation:
+		dj-nav-border 3s linear infinite,
+		dj-nav-glow 2.4s ease-in-out infinite;
+}
+
+.dj-nav-btn:hover {
+	transform: scale(1.06) rotate(-2deg);
+}
+
+.dj-nav-btn:hover::before {
+	opacity: 1;
+	animation-duration: 1s, 2.4s;
+}
+
+.dj-nav-text {
+	background: linear-gradient(90deg, #f5d0fe, #c4b5fd, #67e8f9, #6ee7b7, #f5d0fe) 0 0 / 200% 100%;
+	background-clip: text;
+	color: transparent;
+	animation: dj-nav-shimmer 3s linear infinite;
+}
+
+@keyframes dj-nav-border {
+	to {
+		--dj-angle: 360deg;
+	}
+}
+
+@keyframes dj-nav-glow {
+	0%,
+	100% {
+		opacity: 0.35;
+	}
+	50% {
+		opacity: 0.8;
+	}
+}
+
+@keyframes dj-nav-shimmer {
+	to {
+		background-position: -200% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dj-nav-btn,
+	.dj-nav-btn::before,
+	.dj-nav-text,
+	.animate-ping-2s {
+		animation: none;
+	}
+
+	.dj-nav-btn,
+	.nav-hover-btn::after {
+		transition: none;
+	}
 }
 
 .floating-nav {
@@ -417,23 +486,6 @@
 .image-shadow {
 	background: linear-gradient(to bottom right, #111827, #000000);
 	box-shadow: 0 25px 50px -12px rgba(30, 64, 175, 0.2);
-}
-
-@keyframes indicator-line {
-	0% {
-		height: 4px;
-		transform: translateY(-0px);
-	}
-
-	50% {
-		height: 16px;
-		transform: translateY(-4px);
-	}
-
-	100% {
-		height: 4px;
-		transform: translateY(-0px);
-	}
 }
 
 @keyframes ping-2s {

@@ -4,15 +4,21 @@ import gsap from "gsap";
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isNewContent } from "@/lib/blog-utils";
 import { events, posts } from "@/lib/data";
-import { navbarDirection } from "@/lib/utils";
+import { cn, navbarDirection } from "@/lib/utils";
+import { Vinyl } from "./dj/Vinyl";
 import { NewBadgeCircle } from "./home/NewBadgeCircle";
 
 const navItems: string[] = ["gönüllü ol", "topluluk ilkeleri", "etkinlikler", "blog", "iletişim"];
 
+const DJ_PATH = "/calma-listesi-olustur";
+const DJ_LABEL = "Şarkını Seç";
+
 const NavBar = () => {
+	const onDjPage = usePathname() === DJ_PATH;
 	const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
 	const [isNavVisible, setIsNavVisible] = useState<boolean>(true);
 	const [lastScrollY, setLastScrollY] = useState<number>(0);
@@ -165,11 +171,16 @@ const NavBar = () => {
 							alt="Ankara Lindy Hop Logo"
 							width={50}
 							height={50}
-							className="h-14 w-14 rounded-full"
+							// On the voting page the logo turns the other way from the record in its header.
+							className={cn(
+								"h-14 w-14 rounded-full",
+								onDjPage &&
+									"animate-dj-spin-slow [animation-direction:reverse] motion-reduce:animate-none",
+							)}
 							priority
 						/>
 					</Link>
-					<div className="flex h-full items-center">
+					<div className="flex h-full items-center md:gap-4">
 						<button
 							onClick={toggleMenu}
 							className="relative z-50 -m-2.5 p-2.5 md:hidden"
@@ -207,6 +218,20 @@ const NavBar = () => {
 								);
 							})}
 						</div>
+
+						{/* Its own pill next to the menu; on phones it sits in the menu with the rest. */}
+						<Link
+							href={DJ_PATH}
+							aria-current={onDjPage ? "page" : undefined}
+							className="dj-nav-btn group hidden md:inline-flex"
+						>
+							<span className="flex items-center gap-2.5 rounded-full bg-zinc-950/90 py-2.5 pr-5 pl-3 backdrop-blur-md">
+								<Vinyl className="size-7" spin="play" />
+								<span className="dj-nav-text text-[0.95rem] font-bold whitespace-nowrap">
+									{DJ_LABEL}
+								</span>
+							</span>
+						</Link>
 					</div>
 				</nav>
 
@@ -232,6 +257,15 @@ const NavBar = () => {
 								</Link>
 							);
 						})}
+						<Link
+							href={DJ_PATH}
+							aria-current={onDjPage ? "page" : undefined}
+							className="mobile-nav-item relative flex items-center gap-3 text-4xl font-bold tracking-tighter"
+							onClick={() => setIsDropdownOpen(false)}
+						>
+							<Vinyl className="size-9" spin="play" />
+							<span className="dj-nav-text">{DJ_LABEL}</span>
+						</Link>
 					</div>
 				</div>
 			</div>
