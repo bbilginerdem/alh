@@ -1,5 +1,6 @@
 import bpmTable from "@/data/dj-bpm.json";
-import { MIN_ADMIN_TOKEN_LENGTH, networkKey } from "./auth";
+import { clientIp, networkHash } from "@/lib/network-hash";
+import { MIN_ADMIN_TOKEN_LENGTH } from "./auth";
 import { type BpmRow, createBpmLookup } from "./bpm";
 import { djConfig } from "./config";
 import { createSharedCache } from "./guard";
@@ -130,15 +131,18 @@ export const sharedState = createSharedCache(async (): Promise<DjState> => {
 }, 5_000);
 
 /**
- * The visitor's network as a keyed hash (the address itself is never stored). Vercel sets these
- * headers itself and overwrites anything a client sends, so they can't be faked to dodge limits.
+ * The visitor's network as an anonymous key that changes every UTC day (see network-hash.ts);
+ * the address itself is never stored. Callers have already checked that voting is set up.
  */
-export function requestNetwork(headers: Headers): string {
-	const ip =
-		headers.get("x-real-ip")?.trim() ||
-		headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-		"unknown";
-	return networkKey(ip, djConfig().adminToken);
+export async function requestNetwork(headers: Headers): Promise<string> {
+	const store = getDjStore();
+	if (!store) throw new Error("DJ store is not configured");
+	return networkHash({
+		store,
+		secret: djConfig().adminToken,
+		purpose: "dj-network",
+		ip: clientIp(headers),
+	});
 }
 
 /**

@@ -22,8 +22,11 @@ export const SUGGEST_KEYS = {
 	counts: "dj:suggest:counts",
 	/** "1" while the owner has turned suggestions off */
 	off: "dj:suggest:off",
-	/** "networkKey|song key" → "1", per calendar month: a network counts once per song */
-	seen: (month: string) => `dj:suggest:seen:${month}`,
+	/**
+	 * "network|song key" → "1", per UTC day: a network counts once per song a day. Network keys
+	 * change every day (network-hash.ts), so a longer window couldn't recognise anyone anyway.
+	 */
+	seen: (day: string) => `dj:suggest:seen:${day}`,
 	/** networkKey → suggestions sent that day (UTC) */
 	quota: (day: string) => `dj:suggest:quota:${day}`,
 } as const;
@@ -49,15 +52,7 @@ interface SuggestionsDeps {
 }
 
 export function createSuggestions({ store, now = () => new Date() }: SuggestionsDeps) {
-	const stamps = (at: Date) => {
-		const iso = at.toISOString();
-		const previous = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() - 1, 1));
-		return {
-			day: iso.slice(0, 10),
-			month: iso.slice(0, 7),
-			previousMonth: previous.toISOString().slice(0, 7),
-		};
-	};
+	const dayOf = (at: Date) => at.toISOString().slice(0, 10);
 
 	return {
 		async isOpen(): Promise<boolean> {
@@ -75,8 +70,8 @@ export function createSuggestions({ store, now = () => new Date() }: Suggestions
 		},
 
 		/**
-		 * Records one suggestion that has already passed `parseSuggestion`. `network` is the keyed
-		 * hash of the sender's address: it is what the daily limit and "once per song" are counted by.
+		 * Records one suggestion that has already passed `parseSuggestion`. `network` is the sender's
+		 * anonymous daily network key: the daily limit and "once per song" are counted by it.
 		 */
 		async add(
 			suggestion: { title: string; artist: string; key: string },
@@ -85,7 +80,7 @@ export function createSuggestions({ store, now = () => new Date() }: Suggestions
 			if ((await store.get(SUGGEST_KEYS.off)) !== null) return { ok: false, reason: "closed" };
 
 			const at = now();
-			const { day, month } = stamps(at);
+			const day = dayOf(at);
 			const quota = SUGGEST_KEYS.quota(day);
 			const sent = await store.hincrby(quota, network, 1);
 			if (sent === 1) await store.expire(quota, 2 * DAY_SECONDS);
@@ -94,14 +89,13 @@ export function createSuggestions({ store, now = () => new Date() }: Suggestions
 				return { ok: false, reason: "daily-limit" };
 			}
 
-			const seen = SUGGEST_KEYS.seen(month);
+			const seen = SUGGEST_KEYS.seen(day);
 			const seenField = `${network}|${suggestion.key}`;
 			if (!(await store.hsetnx(seen, seenField, "1"))) {
 				return { ok: true, duplicate: true, count: null };
 			}
-			// The network hashes are only needed for a while: this month's are gone 40 days after
-			// the month's last suggestion.
-			await store.expire(seen, 40 * DAY_SECONDS);
+			// The anonymous network keys are only needed today: gone 2 days after the last suggestion.
+			await store.expire(seen, 2 * DAY_SECONDS);
 
 			const entry = JSON.stringify({
 				title: suggestion.title,
@@ -143,7 +137,7 @@ export function createSuggestions({ store, now = () => new Date() }: Suggestions
 			return suggestions.sort((a, b) => b.count - a.count || b.at - a.at);
 		},
 
-		/** Owner tool: deletes one suggestion. The same network can't put it back this month. */
+		/** Owner tool: deletes one suggestion. The same network can't put it back today. */
 		async remove(key: string): Promise<boolean> {
 			const removed = await store.hdel(SUGGEST_KEYS.items, key);
 			await store.hdel(SUGGEST_KEYS.counts, key);
@@ -152,14 +146,13 @@ export function createSuggestions({ store, now = () => new Date() }: Suggestions
 
 		/** Owner tool: empties the box and starts everyone's limits over. */
 		async clear(): Promise<number> {
-			const { day, month, previousMonth } = stamps(now());
+			const day = dayOf(now());
 			const cleared = await store.hlen(SUGGEST_KEYS.items);
 			await Promise.all(
 				[
 					SUGGEST_KEYS.items,
 					SUGGEST_KEYS.counts,
-					SUGGEST_KEYS.seen(month),
-					SUGGEST_KEYS.seen(previousMonth),
+					SUGGEST_KEYS.seen(day),
 					SUGGEST_KEYS.quota(day),
 				].map((key) => store.del(key)),
 			);

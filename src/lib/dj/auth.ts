@@ -1,6 +1,6 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
-// Secrets for /calma-listesi-olustur: comparing them, the owner's sign-in cookie, and hashing visitors' networks.
+// Secrets for /calma-listesi-olustur: comparing them and the owner's sign-in cookie.
 
 export const ADMIN_COOKIE = "dj_admin";
 export const ADMIN_SESSION_SECONDS = 12 * 60 * 60;
@@ -36,14 +36,4 @@ export function isAdminSession(
 	if (!expires || !signature || rest.length > 0 || !/^\d{1,16}$/.test(expires)) return false;
 	if (Number(expires) <= now) return false;
 	return safeEqual(signature, sign(adminToken, "dj-admin-session", expires));
-}
-
-/**
- * A visitor's network (IP address) as a keyed hash. Limits are counted per network, but the
- * address itself is never stored, and without the key the hash can't be turned back into it
- * (a plain hash could: there are only four billion IPv4 addresses to try).
- */
-export function networkKey(ip: string, secret: string | null): string {
-	const hash = secret ? createHmac("sha256", secret) : createHash("sha256");
-	return hash.update(`dj-network:${ip}`).digest("hex").slice(0, 32);
 }

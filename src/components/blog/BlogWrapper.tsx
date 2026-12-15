@@ -59,6 +59,16 @@ export function BlogWrapper({ metadata, children }: Readonly<BlogWrapperProps>) 
 			</header>
 
 			<div className="max-w-none text-zinc-100">{children}</div>
+
+			<p className="mt-12 border-t border-white/10 pt-6 text-sm text-zinc-400">
+				Yazıdaki tarihi fotoğrafların ve alıntılanan eserlerin hakları sahiplerine aittir; bu
+				sayfada ticari olmayan, bilgilendirme amacıyla yer verilmiştir. Hak sahibiyseniz ve bir
+				görselin kaldırılmasını ya da kaynağının belirtilmesini istiyorsanız{" "}
+				<Link href="/iletisim" className="text-orange-300 underline hover:text-orange-200">
+					bize yazın
+				</Link>
+				; en kısa sürede düzeltiriz.
+			</p>
 		</article>
 	);
 }

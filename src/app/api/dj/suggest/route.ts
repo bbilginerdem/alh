@@ -47,12 +47,12 @@ export async function POST(request: NextRequest) {
 	const parsed = parseSuggestion(body.data);
 	if (!parsed.ok) return refuse("invalid", 400, { field: parsed.field, problem: parsed.problem });
 
-	const network = requestNetwork(request.headers);
-	// Senders already over a limit today are answered from memory.
-	const known = suggestLimits.check(network);
-	if (known) return refuse(known, 429);
-
 	try {
+		const network = await requestNetwork(request.headers);
+		// Senders already over a limit today are answered from memory.
+		const known = suggestLimits.check(network);
+		if (known) return refuse(known, 429);
+
 		const result = await suggestions.add(parsed, network);
 		if (result.ok) return NextResponse.json(result, { headers: NO_STORE });
 		if (result.reason === "rate-limited" || result.reason === "daily-limit") {

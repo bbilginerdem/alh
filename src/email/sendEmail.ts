@@ -5,7 +5,9 @@ import { Redis } from "@upstash/redis";
 import { headers } from "next/headers";
 import React from "react";
 import { Resend } from "resend";
+import { createUpstashStore } from "@/lib/dj/store";
 import { env } from "@/lib/env.mts";
+import { clientIp, networkHash } from "@/lib/network-hash";
 import { contactFormSchema } from "@/lib/schemas";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -21,7 +23,7 @@ function getContactRatelimit() {
 			token: env.UPSTASH_REDIS_REST_TOKEN,
 		}),
 		limiter: Ratelimit.slidingWindow(3, "10 m"),
-		analytics: true,
+		// No analytics: it would keep a record of every identifier in Redis.
 		prefix: "alh:contact",
 	});
 
@@ -44,9 +46,15 @@ export const sendEmail = async (formData: FormData) => {
 
 	try {
 		const requestHeaders = await headers();
-		const forwardedFor = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
-		const identifier = forwardedFor || requestHeaders.get("x-real-ip")?.trim() || "unknown";
-		const { success } = await getContactRatelimit().limit(`contact:${identifier}`);
+		// The address itself never reaches Redis: only an anonymous key that changes every day.
+		const network = await networkHash({
+			store: createUpstashStore(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN),
+			// Any server secret Upstash doesn't hold; changing it only restarts the limits.
+			secret: env.RESEND_API_KEY,
+			purpose: "contact",
+			ip: clientIp(requestHeaders),
+		});
+		const { success } = await getContactRatelimit().limit(`contact:${network}`);
 
 		if (!success) {
 			return {

@@ -143,17 +143,27 @@ describe("suggestions", () => {
 		expect(await suggestions.add(song(tune(0)), "net-1")).toMatchObject({ ok: true, count: 1 });
 	});
 
-	it("forgets the network hashes: daily counters after 2 days, the rest 40 days after the month's last suggestion", async () => {
+	it("forgets the network keys 2 days after the day they count, but keeps the songs", async () => {
 		const { suggestions, store, setTime } = setup("2026-12-12T10:00:00Z");
 		await suggestions.add(song("Savoy"), "net-1");
-		expect(Object.keys(await store.hgetall(SUGGEST_KEYS.seen("2026-12")))).toHaveLength(1);
+		expect(Object.keys(await store.hgetall(SUGGEST_KEYS.seen("2026-12-12")))).toHaveLength(1);
 
 		setTime("2026-12-14T10:00:01Z");
 		expect(await store.hgetall(SUGGEST_KEYS.quota("2026-12-12"))).toEqual({});
-		setTime("2027-01-21T10:00:01Z");
-		expect(await store.hgetall(SUGGEST_KEYS.seen("2026-12"))).toEqual({});
+		expect(await store.hgetall(SUGGEST_KEYS.seen("2026-12-12"))).toEqual({});
 		// The song itself stays until the owner deletes it.
 		expect(await suggestions.list()).toHaveLength(1);
+	});
+
+	it("counts a network once per song a day", async () => {
+		const { suggestions, setTime } = setup("2026-12-12T10:00:00Z");
+		await suggestions.add(song("Savoy"), "net-1");
+		expect(await suggestions.add(song("Savoy"), "net-1")).toMatchObject({ duplicate: true });
+		setTime("2026-12-13T10:00:00Z");
+		expect(await suggestions.add(song("Savoy"), "net-1")).toMatchObject({
+			duplicate: false,
+			count: 2,
+		});
 	});
 
 	it("leaves out stored entries that aren't suggestions", async () => {

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 	},
 };
 
-const LAST_UPDATED = "12 Aralık 2026";
+const LAST_UPDATED = "15 Aralık 2026";
 const CONTACT_EMAIL = "ankaralindyhop2018@gmail.com";
 
 const linkClass = "text-orange-300 underline transition-colors hover:text-orange-200";
@@ -151,33 +151,41 @@ export default function PrivacyPolicyPage() {
 							</li>
 							<li>
 								<strong>Kötüye kullanımın önlenmesi:</strong> İletişim formunu gönderdiğinizde IP
-								adresiniz, 10 dakikada en fazla 3 mesaj sınırını uygulamak için kullanılır. Hukuki
-								sebep: spam ve kötüye kullanımı önlemeye yönelik meşru menfaatimiz (md. 5/2-f).
+								adresiniz saklanmaz; yalnızca her gün değişen rastgele bir anahtarla tek yönlü
+								özetlenmiş (hash) hâli, 10 dakikada en fazla 3 mesaj sınırını uygulamak için
+								kullanılır. Hukuki sebep: spam ve kötüye kullanımı önlemeye yönelik meşru
+								menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
 								<strong>Şarkı oylaması:</strong> Şarkı oylaması sayfasında (/calma-listesi-olustur)
 								oy verdiğinizde oyunuz, rastgele bir cihaz kimliğiyle (<code>dj_voter</code> çerezi)
 								birlikte saklanır; böylece her grupta tek seçim yapılır. IP adresiniz saklanmaz;
-								yalnızca gizli bir anahtarla tek yönlü özetlenmiş (hash) hâli, 10 dakikada en fazla
-								60 ve günde en fazla 400 seçim ile aynı ağdan bir gruba en fazla 8 seçim sınırlarını
-								uygulamak için kullanılır. Hukuki sebep: oylamanın adil işlemesine yönelik meşru
-								menfaatimiz (md. 5/2-f).
+								yalnızca her gün değişen rastgele bir anahtarla tek yönlü özetlenmiş (hash) hâli, 10
+								dakikada en fazla 60 ve günde en fazla 400 seçim ile aynı ağdan bir gruba günde en
+								fazla 8 seçim sınırlarını uygulamak için kullanılır. Hukuki sebep: oylamanın adil
+								işlemesine yönelik meşru menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
 								<strong>Şarkı önerileri:</strong> Aynı sayfadaki “Şarkı öner” kutusuna yazdığınız
 								şarkı ve sanatçı adı saklanır. Öneriler sayfada yayımlanmaz; yalnızca çalma
 								listesini hazırlayan kişi görür. Ad, e-posta ya da hesap istenmez; kutuya kişisel
-								bilgi yazmayınız. IP adresiniz saklanmaz; yalnızca gizli bir anahtarla tek yönlü
-								özetlenmiş (hash) hâli, bir ağdan günde en fazla 10 öneri sınırını uygulamak ve aynı
-								şarkının aynı ağdan birden çok kez sayılmasını önlemek için kullanılır. Hukuki
-								sebep: listenin hazırlanmasına ve kötüye kullanımın önlenmesine yönelik meşru
-								menfaatimiz (md. 5/2-f).
+								bilgi yazmayınız. IP adresiniz saklanmaz; yalnızca her gün değişen rastgele bir
+								anahtarla tek yönlü özetlenmiş (hash) hâli, bir ağdan günde en fazla 10 öneri
+								sınırını uygulamak ve aynı şarkının aynı ağdan aynı gün birden çok kez sayılmasını
+								önlemek için kullanılır. Hukuki sebep: listenin hazırlanmasına ve kötüye kullanımın
+								önlenmesine yönelik meşru menfaatimiz (md. 5/2-f).
 							</li>
 							<li>
 								<strong>Sunucu kayıtları:</strong> Siteyi barındıran Vercel, siteyi ziyaret
 								ettiğinizde IP adresi, tarayıcı bilgisi ve istenen sayfa gibi teknik bilgileri
 								güvenlik ve işletim amacıyla kısa süreli kaydedebilir. Hukuki sebep: sitenin güvenli
 								şekilde sunulmasına yönelik meşru menfaatimiz (md. 5/2-f).
+							</li>
+							<li>
+								<strong>Ağ özetlerinin anonimliği:</strong> Yukarıdaki özetleri üreten günlük
+								anahtar yalnızca o gün için oluşturulur ve gün sonunda kalıcı olarak silinir. Ondan
+								sonra bu özetler, biz dahil hiç kimse tarafından bir IP adresine geri bağlanamaz;
+								yani anonim hâle gelir.
 							</li>
 							<li>
 								<strong>Ziyaret istatistikleri (yalnızca onayınızla):</strong> Vercel Web Analytics;
@@ -273,9 +281,10 @@ export default function PrivacyPolicyPage() {
 							</li>
 							<li>
 								Önerilen şarkı ve sanatçı adları, listeyi hazırlayan kişi silene kadar, kimseyle
-								ilişkilendirilmeden saklanır. Öneri sınırları için tutulan ağ özetleri en geç 70 gün
-								içinde, günlük sayaçlar 2 gün içinde silinir.
+								ilişkilendirilmeden saklanır. Öneri sınırları için tutulan ağ özetleri en geç 3 gün
+								içinde silinir.
 							</li>
+							<li>Ağ özetlerini üreten günlük anahtar, o günün sonunda (UTC) silinir.</li>
 						</ul>
 					</Section>
 
@@ -317,6 +326,10 @@ export default function PrivacyPolicyPage() {
 							Gizlilikle ilgili sorularınız ve talepleriniz için bize ulaşabilirsiniz:
 						</p>
 						<div className="space-y-2 text-base md:text-lg">
+							<p>
+								<strong className="text-orange-200">Veri sorumlusu:</strong> Ankara Lindy Hop
+								Topluluğu, Ankara, Türkiye
+							</p>
 							<p>
 								<strong className="text-orange-200">E-posta:</strong>{" "}
 								<a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>

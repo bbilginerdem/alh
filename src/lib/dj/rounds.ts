@@ -8,9 +8,10 @@ const RECENT_SIZE = 10;
 /** Votes and voter ids of a closed round are deleted after this. */
 const CLOSED_ROUND_TTL_SECONDS = 7 * 24 * 60 * 60;
 /**
- * Picks one network (IP address) can make in one group of a round. A device picks once per
- * group, but clearing cookies makes a "new" device; this caps what that trick can add. It is
- * above 1 because housemates, a studio's Wi-Fi or a mobile operator share one address.
+ * Picks one network (IP address) can make in one group of a round per day: network keys are
+ * anonymous and change every UTC day (network-hash.ts). A device picks once per group, but
+ * clearing cookies makes a "new" device; this caps what that trick can add. It is above 1
+ * because housemates, a studio's Wi-Fi or a mobile operator share one address.
  */
 export const MAX_PICKS_PER_NETWORK = 8;
 
@@ -27,7 +28,7 @@ export const DJ_KEYS = {
 	reached: (id: string) => `dj:round:${id}:reached`,
 	/** "voterId:group" → songId */
 	voters: (id: string) => `dj:round:${id}:voters`,
-	/** "networkKey:group" → picks from that network; deleted when the round ends */
+	/** "network:group" → picks from that network (key changes daily); deleted when the round ends */
 	networks: (id: string) => `dj:round:${id}:networks`,
 	closing: (id: string) => `dj:round:${id}:closing`,
 	played: "dj:played",
@@ -336,7 +337,8 @@ export function createDj(deps: DjDeps) {
 
 		/**
 		 * One pick in one group. Each device picks once per group; picks are saved immediately.
-		 * `network` (a keyed hash of the IP address) caps how many picks one network adds to a group.
+		 * `network` (the anonymous daily key of the IP address) caps how many picks one network adds
+		 * to a group in a day.
 		 */
 		async vote(
 			voterId: string,

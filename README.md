@@ -188,4 +188,4 @@ Katkı vermek isterseniz lütfen bir Issue açın veya Pull Request gönderin. T
 
 ## 📄 Lisans
 
-Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.
+Kaynak kod ve siteye özgü yazılar [CC BY-NC 4.0](LICENSE) ile lisanslanmıştır. Fotoğraflar, videolar, logolar, fontlar ve üçüncü taraf içerikler bu lisansa dahil değildir; ayrıntılar [LICENSE](LICENSE) dosyasında.

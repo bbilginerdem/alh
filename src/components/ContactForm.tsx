@@ -117,6 +117,18 @@ export function ContactForm() {
 					/>
 				</div>
 
+				<p className="text-sm text-zinc-400">
+					Gönderdiğiniz e-posta adresi ve mesaj yalnızca size yanıt vermek için kullanılır.
+					Ayrıntılar için{" "}
+					<Link
+						className="text-orange-300 underline hover:text-orange-200"
+						href="/gizlilik-politikasi"
+					>
+						Gizlilik Politikası
+					</Link>
+					'na bakabilirsiniz.
+				</p>
+
 				<SubmitButton />
 			</form>
 		</div>

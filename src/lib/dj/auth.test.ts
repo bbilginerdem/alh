@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	ADMIN_SESSION_SECONDS,
-	createAdminSession,
-	isAdminSession,
-	networkKey,
-	safeEqual,
-} from "./auth";
+import { ADMIN_SESSION_SECONDS, createAdminSession, isAdminSession, safeEqual } from "./auth";
 
 const KEY = "0123456789abcdef0123456789abcdef";
 const NOW = 1_800_000_000_000;
@@ -47,19 +41,5 @@ describe("owner session", () => {
 			expect(isAdminSession(value, KEY, NOW)).toBe(false);
 		}
 		expect(isAdminSession(createAdminSession(KEY, NOW), null, NOW)).toBe(false);
-	});
-});
-
-describe("networkKey", () => {
-	it("is stable for one address and differs between addresses", () => {
-		expect(networkKey("203.0.113.7", KEY)).toBe(networkKey("203.0.113.7", KEY));
-		expect(networkKey("203.0.113.7", KEY)).not.toBe(networkKey("203.0.113.8", KEY));
-	});
-
-	it("can't be recomputed without the key, and doesn't contain the address", () => {
-		const key = networkKey("203.0.113.7", KEY);
-		expect(key).not.toBe(networkKey("203.0.113.7", "another-key"));
-		expect(key).not.toBe(networkKey("203.0.113.7", null));
-		expect(key).toMatch(/^[0-9a-f]{32}$/);
 	});
 });

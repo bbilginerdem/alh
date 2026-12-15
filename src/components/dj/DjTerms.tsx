@@ -35,9 +35,9 @@ export function DjTerms() {
 					<strong className="text-zinc-300">Verilerin:</strong> Ad, e-posta ya da hesap istenmez.
 					Seçim yaptığında tarayıcına rastgele bir kimlik taşıyan zorunlu bir çerez {"("}
 					<code>dj_voter</code>) yerleştirilir ve seçimlerin bu cihazda saklanır. IP adresin
-					yalnızca kötüye kullanımı sınırlamak için, anahtarlı ve tek yönlü bir özet (hash) olarak
-					işlenir. Oylar ve cihaz kimlikleri oylama bittikten 7 gün sonra silinir. Ayrıntılar ve
-					hakların:{" "}
+					yalnızca kötüye kullanımı sınırlamak için, her gün değişen bir anahtarla tek yönlü bir
+					özet (hash) olarak işlenir; anahtar gün sonunda silinir ve özet anonim hâle gelir. Oylar
+					ve cihaz kimlikleri oylama bittikten 7 gün sonra silinir. Ayrıntılar ve hakların:{" "}
 					<Link href="/gizlilik-politikasi" className={link}>
 						Gizlilik Politikası
 					</Link>
@@ -48,8 +48,8 @@ export function DjTerms() {
 					şarkı ve sanatçı adı kaydedilir. Öneriler sayfada yayımlanmaz; yalnızca listeyi hazırlayan
 					kişi görür ve dilediğini siler. Kişisel bilgi yazma; bağlantı ve e-posta kabul edilmez.
 					Bir ağdan günde en çok 10 öneri gönderilebilir. Önerilerin bu cihazda da saklanır {"("}
-					<code>dj-suggestions</code>); IP adresin burada da yalnızca anahtarlı özet olarak,
-					sınırları uygulamak için işlenir ve bu özetler en geç 70 gün içinde silinir.
+					<code>dj-suggestions</code>); IP adresin burada da yalnızca günlük anahtarlı özet olarak,
+					sınırları uygulamak için işlenir ve bu özetler en geç 3 gün içinde silinir.
 				</li>
 				<li>
 					<strong className="text-zinc-300">Spotify:</strong> ▶ düğmesine bastığında Spotify'ın

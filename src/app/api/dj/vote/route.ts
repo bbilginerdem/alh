@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
 	if (!pick) return refuse("invalid", 400);
 
 	try {
-		const key = requestNetwork(request.headers);
+		const key = await requestNetwork(request.headers);
 		if (!(await withinLimits(key))) return refuse("rate-limited", 429);
 
 		const existing = request.cookies.get(VOTER_COOKIE)?.value;
