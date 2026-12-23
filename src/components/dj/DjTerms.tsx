@@ -55,7 +55,7 @@ export function DjTerms() {
 					<strong className="text-zinc-300">Spotify:</strong> ▶ düğmesine bastığında Spotify'ın
 					oynatıcısı yüklenir ve 30 saniyelik önizleme çalmaya başlar; “Müzik çalmıyor mu?” düğmesi
 					de bu oynatıcıyı yüklemeyi dener. O andan itibaren Spotify, IP adresin gibi teknik
-					bilgileri işleyebilir ve kendi çerezlerini kullanabilir (
+					bilgileri işleyebilir ve kendi çerezlerini kullanabilir {"("}
 					<a
 						href="https://www.spotify.com/tr-tr/legal/privacy-policy/"
 						target="_blank"

@@ -275,8 +275,7 @@
 @media (prefers-reduced-motion: reduce) {
 	.dj-nav-btn,
 	.dj-nav-btn::before,
-	.dj-nav-text,
-	.animate-ping-2s {
+	.dj-nav-text {
 		animation: none;
 	}
 
@@ -503,6 +502,12 @@
 
 .animate-ping-2s {
 	animation: ping-2s 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.animate-ping-2s {
+		animation: none;
+	}
 }
 
 .three-body {

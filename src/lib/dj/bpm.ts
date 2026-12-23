@@ -62,19 +62,23 @@ function csvRows(text: string): string[][] {
 		row = [];
 	};
 
-	for (let i = 0; i < text.length; i++) {
+	let i = 0;
+	while (i < text.length) {
 		const char = text[i];
 		if (char === '"') {
 			const quoted = readQuoted(text, i + 1);
 			field += quoted.value;
-			i = quoted.end;
+			i = quoted.end + 1;
 		} else if (char === ",") {
 			endField();
+			i++;
 		} else if (char === "\n" || char === "\r") {
 			if (char === "\r" && text[i + 1] === "\n") i++;
 			endRow();
+			i++;
 		} else {
 			field += char;
+			i++;
 		}
 	}
 	if (field !== "" || row.length > 0) endRow();

@@ -153,19 +153,12 @@ function GroupProgress({
 				</span>
 				<span>{total - done} grup kaldı</span>
 			</div>
-			<div
-				role="progressbar"
+			<progress
 				aria-label="Gruplardaki ilerleme"
-				aria-valuemin={0}
-				aria-valuemax={total}
-				aria-valuenow={done}
-				className="h-1.5 overflow-hidden rounded-full bg-white/10"
-			>
-				<div
-					className="h-full rounded-full bg-orange-300 transition-[width] duration-500 ease-out motion-reduce:transition-none"
-					style={{ width: `${(done / Math.max(total, 1)) * 100}%` }}
-				/>
-			</div>
+				max={total}
+				value={done}
+				className="block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-white/10 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-orange-300 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-orange-300"
+			/>
 		</div>
 	);
 }

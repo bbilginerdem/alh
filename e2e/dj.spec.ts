@@ -53,7 +53,7 @@ test("shows one group of 4 with progress, the explanation and recent winners; no
 	await expect(page.getByRole("heading", { name: "Şarkını Seç" })).toBeVisible();
 	await expect(pickButtons(page)).toHaveCount(4);
 	await expect(page.getByText("/ 3", { exact: false })).toBeVisible();
-	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+	await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
 	await expect(page.getByText("Oylama açık · 14 oy")).toBeVisible();
 	// The round's number and start date aren't shown.
 	await expect(page.getByText(/Tur #|başlangıç|3 Aralık/)).toHaveCount(0);
@@ -300,7 +300,7 @@ test("picking walks through every group once, saving each pick, then shows a sum
 
 	// One tap per group: the next group comes in by itself, with nothing else to press.
 	for (let step = 1; step <= 3; step++) {
-		await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(step - 1));
+		await expect(page.getByRole("progressbar")).toHaveAttribute("value", String(step - 1));
 		await expect(page.getByText(`${4 - step} grup kaldı`)).toBeVisible();
 		await pickButtons(page).first().click();
 	}
@@ -395,14 +395,14 @@ test("a pick that can't be saved brings its group back and says so", async ({ pa
 
 	await pickButtons(page).first().click();
 	await expect(page.getByText("Seçimin kaydedilemedi, tekrar dene.")).toBeVisible();
-	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+	await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
 	await expect(page.getByText(/✓ Seçtin/)).toHaveCount(0);
 	await expect(page.locator("[data-votes]")).toHaveCount(0);
 
 	// Nothing was remembered for the failed pick, and picking again works.
 	fail = false;
 	await pickButtons(page).first().click();
-	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+	await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");
 });
 
 test("a pick refused by the per-network cap moves on and says it wasn't counted", async ({
@@ -419,7 +419,7 @@ test("a pick refused by the per-network cap moves on and says it wasn't counted"
 
 	await pickButtons(page).first().click();
 	await expect(page.getByText(/bu seçimin sayılmadı/)).toBeVisible();
-	await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+	await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");
 });
 
 test("states its terms on the page: experiment, fair voting, data, Spotify", async ({ page }) => {
