@@ -27,7 +27,10 @@ describe("generateRssFeed", () => {
 		expect(feed).toContain("<title>Rock &amp; Roll</title>");
 		expect(feed).toContain("<description>Müzik &lt; dans</description>");
 		expect(feed).toContain("<category>Rock &amp; Roll</category>");
-		expect(feed).toContain("https://www.ankaralindyhop.org/blog/rock-roll");
+		expect(feed).toContain("<link>https://www.ankaralindyhop.org/blog/rock-roll</link>");
+		expect(feed).toContain("<dc:creator>Ankara Lindy Hop</dc:creator>");
+		expect(feed).toContain('xmlns:dc="http://purl.org/dc/elements/1.1/"');
+		expect(feed).toContain('<atom:link href="https://www.ankaralindyhop.org/feed.xml" rel="self"');
 	});
 
 	it("sorts posts newest first", () => {

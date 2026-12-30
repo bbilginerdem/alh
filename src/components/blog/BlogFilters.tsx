@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import { DEFAULT_BLOG_SORT, sortPosts } from "@/lib/blog-utils";
 import type { BlogMetadata } from "@/lib/schemas";
+import { slugify } from "@/lib/utils";
 
 interface BlogFiltersProps {
 	posts: BlogMetadata[];
@@ -14,6 +15,16 @@ interface BlogFiltersProps {
 type FilterParams = Pick<URLSearchParams, "get">;
 
 const DEFAULT_PARAMS: FilterParams = new URLSearchParams();
+
+/**
+ * The option a URL value stands for. Links carry slugs (?tag=kadin-danscilar); older links
+ * carry the label itself (?tag=Kadın Dansçılar). Both slugify to the same thing.
+ */
+function optionFromUrl(options: readonly string[], value: string | null): string {
+	if (!value) return "all";
+	const wanted = slugify(value);
+	return options.find((option) => slugify(option) === wanted) ?? "all";
+}
 
 /** Reads filters from the URL. Suspends during prerender, so wrap it in Suspense. */
 export function BlogFilters(props: Readonly<BlogFiltersProps>) {
@@ -31,8 +42,19 @@ function BlogFiltersView({
 	onFilteredPosts,
 	searchParams,
 }: Readonly<BlogFiltersProps & { searchParams: FilterParams }>) {
-	const urlTag = searchParams.get("tag") || "all";
-	const urlCategory = searchParams.get("category") || "all";
+	const categories = useMemo(() => {
+		const cats = Array.from(new Set(posts.map((post) => post.category)));
+		return cats.sort((a, b) => a.localeCompare(b, "tr"));
+	}, [posts]);
+
+	const tags = useMemo(() => {
+		const allTags = posts.flatMap((post) => post.tags);
+		const uniqueTags = Array.from(new Set(allTags));
+		return uniqueTags.sort((a, b) => a.localeCompare(b, "tr"));
+	}, [posts]);
+
+	const urlTag = optionFromUrl(tags, searchParams.get("tag"));
+	const urlCategory = optionFromUrl(categories, searchParams.get("category"));
 	const urlSort = searchParams.get("sort") || DEFAULT_BLOG_SORT;
 	const urlSearch = searchParams.get("search") || "";
 
@@ -60,17 +82,6 @@ function BlogFiltersView({
 		setSortBy(urlSort);
 		setSearchTerm(urlSearch);
 	}, [urlTag, urlCategory, urlSort, urlSearch]);
-
-	const categories = useMemo(() => {
-		const cats = Array.from(new Set(posts.map((post) => post.category)));
-		return cats.sort((a, b) => a.localeCompare(b, "tr"));
-	}, [posts]);
-
-	const tags = useMemo(() => {
-		const allTags = posts.flatMap((post) => post.tags);
-		const uniqueTags = Array.from(new Set(allTags));
-		return uniqueTags.sort((a, b) => a.localeCompare(b, "tr"));
-	}, [posts]);
 
 	const filteredPosts = useMemo(() => {
 		const filtered = posts.filter((post) => {

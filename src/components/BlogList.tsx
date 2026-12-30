@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { NewBadge } from "@/components/ui/NewBadge";
 import { formatDate, isNewContent } from "@/lib/blog-utils";
 import type { BlogMetadata } from "@/lib/schemas";
+import { blogPostPath, blogTagPath } from "@/lib/site";
 
 interface BlogListProps {
 	posts: BlogMetadata[];
@@ -32,12 +33,12 @@ function BlogCard({
 	const handleTagClick = (e: React.MouseEvent, tag: string) => {
 		e.preventDefault();
 		e.stopPropagation();
-		router.push(`/blog?tag=${encodeURIComponent(tag)}`);
+		router.push(blogTagPath(tag));
 	};
 
 	return (
 		<Link
-			href={`/blog/${post.slug}`}
+			href={blogPostPath(post.slug)}
 			key={post.id}
 			className="group block rounded-lg transition-transform duration-200 focus:outline-none"
 			prefetch

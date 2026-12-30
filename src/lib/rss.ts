@@ -1,5 +1,5 @@
 import type { SerializableBlogMetadata } from "@/lib/schemas";
-import { SITE_URL } from "@/lib/site";
+import { blogPostUrl, FEED_PATH, SITE_URL } from "@/lib/site";
 
 function escapeXml(value: string): string {
 	return value
@@ -8,10 +8,6 @@ function escapeXml(value: string): string {
 		.replaceAll(">", "&gt;")
 		.replaceAll('"', "&quot;")
 		.replaceAll("'", "&apos;");
-}
-
-function postUrl(post: SerializableBlogMetadata): string {
-	return post.seo.canonicalUrl || `${SITE_URL}/blog/${post.slug}`;
 }
 
 export function generateRssFeed(posts: SerializableBlogMetadata[]): string {
@@ -24,27 +20,29 @@ export function generateRssFeed(posts: SerializableBlogMetadata[]): string {
 	);
 	const lastBuildDate = new Date(latestTimestamp).toUTCString();
 	const items = ordered
-		.map(
-			(post) => `    <item>
+		.map((post) => {
+			const url = escapeXml(blogPostUrl(post.slug));
+			return `    <item>
       <title>${escapeXml(post.title)}</title>
-      <link>${escapeXml(postUrl(post))}</link>
-      <guid isPermaLink="true">${escapeXml(postUrl(post))}</guid>
+      <link>${url}</link>
+      <guid isPermaLink="true">${url}</guid>
       <description>${escapeXml(post.excerpt)}</description>
+      <dc:creator>${escapeXml(post.author)}</dc:creator>
       <pubDate>${new Date(post.publishDate).toUTCString()}</pubDate>
 ${post.tags.map((tag) => `      <category>${escapeXml(tag)}</category>`).join("\n")}
-    </item>`,
-		)
+    </item>`;
+		})
 		.join("\n");
 
 	return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>Ankara Lindy Hop Blog</title>
     <link>${SITE_URL}/blog</link>
     <description>Swing dansı, caz müziği ve dans kültürü hakkında Ankara Lindy Hop yazıları.</description>
     <language>tr-TR</language>
     <lastBuildDate>${lastBuildDate}</lastBuildDate>
-    <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${SITE_URL}${FEED_PATH}" rel="self" type="application/rss+xml" />
 ${items}
   </channel>
 </rss>`;

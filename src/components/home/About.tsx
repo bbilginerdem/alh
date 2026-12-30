@@ -52,8 +52,8 @@ const About = () => {
 			<div className="relative h-dvh w-screen" id="clip" ref={clipRef}>
 				<div className="mask-clip-path about-image">
 					<Image
-						src="/images/about.webp"
-						alt="ALH parti sonu"
+						src="/images/ankara-lindy-hop-toplulugu.webp"
+						alt="Ankara Lindy Hop topluluğu sarı temalı parti sonunda toplu fotoğrafta"
 						fill
 						quality={85}
 						sizes="(max-width: 768px) 80vw, (max-width: 1024px) 90vw, 100vw"

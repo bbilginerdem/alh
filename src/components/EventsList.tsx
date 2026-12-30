@@ -7,7 +7,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NewBadge } from "@/components/ui/NewBadge";
 import { isNewContent } from "@/lib/blog-utils";
-import { type DanceEvent, generateWeeklyEvent } from "@/lib/events";
+import { type DanceEvent, eventTime, formatEventDate, getUpcomingEvents } from "@/lib/events";
 import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -37,19 +37,14 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 	const futureTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 	const { sortedFutureEvents, sortedPastEvents } = useMemo(() => {
-		const currentDate = new Date();
+		// Same clock (Ankara) as the page's structured data, on the server and in the browser.
+		const now = Date.now();
 		const past = events
-			.filter((event) => new Date(event.date) < currentDate)
-			.toSorted((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-		const future = events.filter((event) => new Date(event.date) >= currentDate);
-		const weekly = generateWeeklyEvent();
-		const allFuture = [...future, weekly].toSorted(
-			(a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-		);
+			.filter((event) => eventTime(event) < now)
+			.toSorted((a, b) => eventTime(b) - eventTime(a));
 
 		return {
-			sortedFutureEvents: allFuture,
+			sortedFutureEvents: getUpcomingEvents(events),
 			sortedPastEvents: past,
 		};
 	}, [events]);
@@ -304,16 +299,6 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 		};
 	}, []);
 
-	const formatEventDate = (dateString: string) => {
-		return new Date(dateString).toLocaleDateString("tr-TR", {
-			year: "numeric",
-			month: "long",
-			day: "numeric",
-			hour: "2-digit",
-			minute: "2-digit",
-		});
-	};
-
 	const renderEventItem = (event: DanceEvent, isPast: boolean, isFirst = false) => (
 		<li
 			key={event.id}
@@ -360,7 +345,7 @@ export function EventsList({ events }: Readonly<EventsListProps>) {
 					{event.title}
 				</h3>
 				<p className="mb-2 font-medium text-zinc-300">
-					<strong className="text-orange-300">Tarih:</strong> {formatEventDate(event.date)}
+					<strong className="text-orange-300">Tarih:</strong> {formatEventDate(event)}
 				</p>
 				<p className="mb-2 font-medium text-zinc-300">
 					<strong className="text-orange-300">Konum:</strong> {event.location}

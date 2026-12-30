@@ -2,6 +2,7 @@ import { CalendarFold } from "lucide-react";
 import Link from "next/link";
 import { formatDate, formatReadingTime } from "@/lib/blog-utils";
 import type { SerializableBlogMetadata } from "@/lib/schemas";
+import { blogTagPath } from "@/lib/site";
 
 interface BlogWrapperProps {
 	metadata: SerializableBlogMetadata;
@@ -12,6 +13,27 @@ export function BlogWrapper({ metadata, children }: Readonly<BlogWrapperProps>) 
 	return (
 		<article className="mx-auto max-w-4xl px-4 py-8">
 			<header className="mb-8">
+				{/* The same trail the page's BreadcrumbList structured data describes. */}
+				<nav aria-label="Sayfa yolu" className="mb-6 text-sm text-zinc-400">
+					<ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+						<li>
+							<Link href="/" className="transition-colors hover:text-orange-300">
+								Ana Sayfa
+							</Link>
+						</li>
+						<li aria-hidden="true">/</li>
+						<li>
+							<Link href="/blog" className="transition-colors hover:text-orange-300">
+								Blog
+							</Link>
+						</li>
+						<li aria-hidden="true">/</li>
+						<li aria-current="page" className="max-w-full truncate text-zinc-300">
+							{metadata.title}
+						</li>
+					</ol>
+				</nav>
+
 				<div className="mb-4">
 					<span className="inline-block rounded-full bg-orange-500/20 px-3 py-1 text-sm font-medium text-orange-300">
 						{metadata.category}
@@ -46,7 +68,7 @@ export function BlogWrapper({ metadata, children }: Readonly<BlogWrapperProps>) 
 						{metadata.tags.map((tag) => (
 							<Link
 								key={tag}
-								href={`/blog?tag=${encodeURIComponent(tag)}`}
+								href={blogTagPath(tag)}
 								className="rounded-md bg-zinc-800/50 px-2 py-1 text-xs text-zinc-300 transition-colors hover:bg-zinc-700/50 hover:text-orange-300"
 							>
 								#{tag}

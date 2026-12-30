@@ -90,11 +90,11 @@ Ankara'nın en aktif Lindy Hop ve swing dans topluluğu olan **Ankara Lindy Hop*
 .
 ├── docs/dj/                # Şarkı oylamasının kuralları (spec.md) ve tasarımı (design.md)
 ├── e2e/                    # Playwright testleri
-├── public/                 # Statik dosyalar (görseller, videolar, manifest, sw.js, llms.txt)
+├── public/                 # Statik dosyalar (görseller, videolar, manifest, sw.js)
 ├── reports/                # Lighthouse çıktıları (gitignore'lu)
 ├── scripts/                # Ortam değişkeni doğrulama ve BPM tablosu betikleri
 └── src/
-    ├── app/                # Sayfa rotaları, layoutlar, sitemap.ts, robots.ts
+    ├── app/                # Sayfa rotaları, layoutlar, sitemap.ts, robots.ts, feed.xml, llms.txt
     ├── components/         # UI ve layout bileşenleri
     │   ├── dj/             # Şarkı oylaması sayfası
     │   └── blog/posts/     # Blog yazısı gövdeleri (yalnızca render, metadata içermez)
@@ -108,8 +108,12 @@ Ankara'nın en aktif Lindy Hop ve swing dans topluluğu olan **Ankara Lindy Hop*
 Yeni bir blog yazısı eklemek için:
 
 1. `src/components/blog/posts/` altında yeni bir `.tsx` dosyası oluşturun ve yalnızca JSX gövdesini `export default` edin.
-2. `src/lib/data.ts` içerisindeki `posts` dizisine metadata bilgisini (`title`, `slug`, `seo`, `canonicalUrl`, `Content` vb.) ekleyin.
-3. Görselleri `public/images/blogs/` dizinine `.webp` formatında ekleyin.
+2. `src/lib/data.ts` içerisindeki `posts` dizisine metadata bilgisini (`title`, `slug`, `seo`, `Content` vb.) ekleyin.
+3. Görselleri `public/images/blogs/` dizinine `.webp` formatında, içeriği anlatan bir adla ekleyin (`count-basie.webp`; `12.webp` değil) ve `imageAlt` yazın.
+
+Yazının adresi yalnızca `slug`'dan türer (`/blog/<slug>`): canonical, sitemap, RSS, `llms.txt` ve JSON-LD aynı adresi kullanır, ayrıca yazılacak bir URL yoktur. `slug` küçük harf, rakam ve tireden oluşur (`ella-fitzgerald`); Türkçe karakter içermez. `pnpm test` her yazının şemaya uyduğunu, adreslerin benzersiz olduğunu ve görsellerin var olduğunu denetler.
+
+> **Yayındaki bir adresi değiştirmeyin.** Bir `slug` ya da görsel adı mutlaka değişecekse eski adresi `next.config.ts` içindeki `RENAMED_POSTS` / `RENAMED_IMAGES` listesine ekleyin; kalıcı (308) yönlendirme oradan üretilir. Aksi halde arama sonuçları ve paylaşılmış bağlantılar 404'e düşer.
 
 > Metadata'yı post bileşeninin içine yazmayın. Bu bileşenler `"use client"` olduğu için `export const metadata` Next.js tarafından yok sayılır; sayfa metadata'sı tek noktadan, `src/app/blog/[slug]/page.tsx` içindeki `generateMetadata` tarafından `data.ts`'ten üretilir. Yeni slug `generateStaticParams` üzerinden otomatik olarak statik derlenir.
 
@@ -131,7 +135,7 @@ Spotify olmadan yerelde denemek için: PowerShell'de `$env:DJ_DEMO="1"; pnpm dev
 
 - [x] **İletişim formuna rate limiting**: Upstash Ratelimit ile IP başına 10 dakikada 3 istek; Resend çağrısından önce ve fail-closed çalışır.
 - [x] **Tip güvenli ortam değişkenleri**: `@t3-oss/env-nextjs` ile `RESEND_API_KEY`, `UPSTASH_REDIS_REST_URL` ve `UPSTASH_REDIS_REST_TOKEN` sunucu tarafında doğrulanır; eksik veya geçersiz değerler sessiz çalışma yerine hata verir.
-- [x] **Test altyapısı**: Vitest ile şema, blog, yardımcı fonksiyon, etkinlik ve RSS testleri; Playwright ile blog navigasyonu, iletişim formu doğrulaması ve SEO uç noktaları. İlk çalıştırmadan önce `pnpm exec playwright install chromium` çalıştırın.
+- [x] **Test altyapısı**: Vitest ile şema, blog, içerik (`data.ts`), yönlendirme, yapısal veri, yardımcı fonksiyon, etkinlik ve RSS testleri; Playwright ile blog navigasyonu, iletişim formu doğrulaması ve SEO uç noktaları. İlk çalıştırmadan önce `pnpm exec playwright install chromium` çalıştırın.
 
 ### Öncelik 2 — Next.js 16 / React 19 yetenekleri
 
@@ -161,7 +165,7 @@ Spotify olmadan yerelde denemek için: PowerShell'de `$env:DJ_DEMO="1"; pnpm dev
 - [x] **1200×630 Open Graph görseli**: `app/opengraph-image.tsx` içinde `ImageResponse` ile derleme sırasında üretilir; kare `og-image.png` yerine 1.91:1 görsel kullanılır. Manifest ekran görüntüsü bildirimi mobil (`narrow`) olarak düzeltildi.
 - [ ] **`data.ts`'e güncel etkinlik eklemek**: Etkinlik modeli `endDate`, `performer`, `offers` ve `url` alanlarını destekler; yayına alınacak gerçek yaklaşan etkinlik tarihi, fiyat ve sanatçı bilgileri eklenecek.
 - [x] **DanceEvent alanlarını zenginleştirmek**: `endDate`, `performer`, `offers` ve etkinlik URL'si varsa JSON-LD'a yazılır; Ankara saat dilimi UTC+3 olarak korunur.
-- [x] **RSS/Atom akışı**: `app/feed.xml/route.ts` üzerinden blog yazıları RSS 2.0 olarak sunulur; root metadata alternatif olarak bağlanır.
+- [x] **RSS/Atom akışı**: `app/feed.xml/route.ts` üzerinden blog yazıları RSS 2.0 olarak sunulur; her sayfanın metadata'sı alternatif olarak bağlar. `/rss`, `/rss.xml` ve `/feed` oraya yönlendirilir.
 - [ ] **Google Search Console doğrulaması**: `metadata.verification` alanına site doğrulama token'ı ve sitemap gönderimi.
 - [ ] **Hero video ağırlığı**: `public/videos/` altında 4 dosya toplam ~14 MB. `preload="none"` ve poster mevcut (iyi), ancak mobil ağda LCP'yi daha da düşürmek için sıkıştırma veya ilk kare için statik görsel düşünülebilir.
 
@@ -179,7 +183,11 @@ Spotify olmadan yerelde denemek için: PowerShell'de `$env:DJ_DEMO="1"; pnpm dev
 - [x] **JSON-LD yapısal veride mutlak URL kullanımı** (Schema.org gereksinimi).
 - [x] **Kararlı sitemap `lastmod`**: Statik sayfalar her derlemede `new Date()` yazdığı için tüm sitemap her deploy'da değişiyordu.
 - [x] **404 sayfası başlığı**: `not-found.tsx` client component olduğu için metadata üretemiyor ve ana sayfa başlığını devralıyordu.
-- [x] **LLM/ajan keşif dosyaları**: `llms.txt`, `ai-catalog.json`, `.well-known/webmcp.json`.
+- [x] **LLM/ajan keşif dosyaları**: `llms.txt`, `ai-catalog.json`, `.well-known/webmcp.json`. `llms.txt` artık `app/llms.txt/route.ts` ile blog verisinden üretilir; yeni yazı bağlantısıyla birlikte kendiliğinden eklenir.
+- [x] **Adres düzeni**: Görseller içeriğini anlatan adlar taşır (`frankie-manning.webp`), etiket bağlantıları `?tag=kadin-danscilar` biçimindedir, eski yazı ve görsel adresleri kalıcı olarak yönlendirilir (`next.config.ts`). Menü bağlantıları etiketten türetilmez, açıkça yazılır.
+- [x] **Her sayfada `BreadcrumbList` ve RSS bağlantısı**: Sayfa düzeyindeki `alternates` kök ayarı ezdiği için RSS bağlantısı yalnızca ana sayfada kalıyordu; `pageAlternates` ikisini birlikte yazar. Yazı sayfalarında görünür bir sayfa yolu da vardır.
+- [x] **İlgili yazılar gerçekten ilgili**: Her yazının altında aynı üç yazı yerine ortak etiket ve kategoriye göre seçilenler gösterilir (`getRelatedPosts`).
+- [x] **Haftalık etkinlik saati**: Sunucu UTC'de çalıştığı için JSON-LD'daki başlangıç saati 3 saat kayıyordu; tarih artık Ankara saatine göre hesaplanır, etkinlik ücretsiz olarak işaretlenir.
 - [x] **Çerez onayı gerçekten çalışıyor (KVKK/ePrivacy)**: Vercel Analytics artık `CookieConsentProvider` (React context) arkasına alındı; `<Analytics>` bileşeni **yalnızca** onay verildiğinde mount edilir, yani "Reddet" hiçbir script/cookie/ağ isteği bırakmaz (`beforeSend` ile ikinci bir savunma katmanı). Karar tek noktadan `src/lib/consent.ts` içindeki birinci-taraf `cookie_consent` çerezine (localStorage aynası ve eski `cookieConsent` değeriyle geri uyumlu) yazılır ve `storage`/özel event ile sekmeler arası senkronize edilir. Banner artık ayrıştırılmış tercih paneli içerir (Zorunlu her zaman açık, Analitik anahtarı), `Tümünü Reddet` / `Seçilenleri Kaydet` / `Tümünü Kabul Et` aksiyonları ve Footer'daki **Çerez Tercihleri** bağlantısıyla geri çekilebilir. `prefers-reduced-motion`, `Escape` ile kapatma, `role="switch"`/`aria` erişilebilirliği ve tıklamayı geçiren (`pointer-events-none`) non-modal yerleşim sağlandı; tüm bunlar root layout client'a taşınmadan, SSG korunarak yapıldı.
 
 ## 🤝 Katkıda Bulunma

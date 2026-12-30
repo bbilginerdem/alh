@@ -23,7 +23,7 @@ export default function EllaFitzgerald() {
 								<Image
 									width={600}
 									height={400}
-									src="/images/blogs/8.webp"
+									src="/images/blogs/ella-fitzgerald.webp"
 									alt="Ella Fitzgerald sahne performansı"
 									className="h-full w-full object-cover"
 								/>

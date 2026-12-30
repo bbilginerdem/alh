@@ -22,7 +22,7 @@ export default function CountBasie() {
 								<Image
 									width={600}
 									height={400}
-									src="/images/blogs/7.webp"
+									src="/images/blogs/count-basie.webp"
 									alt="Count Basie Orkestrası Performansı"
 									className="h-full w-full object-cover"
 								/>

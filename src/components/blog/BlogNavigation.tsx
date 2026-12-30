@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { BlogMetadata } from "@/lib/schemas";
+import { blogPostPath } from "@/lib/site";
 
 interface BlogNavigationProps {
 	currentPost: BlogMetadata;
@@ -22,7 +23,7 @@ export function BlogNavigation({ currentPost, allPosts }: Readonly<BlogNavigatio
 				<div className="flex-1">
 					{previousPost ? (
 						<Link
-							href={`/blog/${previousPost.slug}`}
+							href={blogPostPath(previousPost.slug)}
 							className="group flex items-center gap-3 rounded-lg border border-zinc-700/50 p-4 transition-all duration-300 hover:border-orange-300/50 hover:bg-zinc-800/30"
 						>
 							<div className="shrink-0">
@@ -43,7 +44,7 @@ export function BlogNavigation({ currentPost, allPosts }: Readonly<BlogNavigatio
 				<div className="flex-1">
 					{nextPost ? (
 						<Link
-							href={`/blog/${nextPost.slug}`}
+							href={blogPostPath(nextPost.slug)}
 							className="group flex items-center gap-3 rounded-lg border border-zinc-700/50 p-4 text-right transition-all duration-300 hover:border-orange-300/50 hover:bg-zinc-800/30"
 						>
 							<div className="min-w-0 flex-1">

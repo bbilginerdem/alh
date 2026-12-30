@@ -3,10 +3,15 @@ import { notFound } from "next/navigation";
 import { BlogNavigation } from "@/components/blog/BlogNavigation";
 import { BlogWrapper } from "@/components/blog/BlogWrapper";
 import { RelatedPosts } from "@/components/blog/RelatedPosts";
-import { generateBlogStructuredData, generateBreadcrumbStructuredData } from "@/lib/blog-utils";
+import { JsonLd } from "@/components/JsonLd";
+import {
+	generateBlogStructuredData,
+	generateBreadcrumbStructuredData,
+	getRelatedPosts,
+} from "@/lib/blog-utils";
 import { posts } from "@/lib/data";
-import { socialMetadata } from "@/lib/metadata";
-import { absoluteUrl, SITE_URL } from "@/lib/site";
+import { pageAlternates, socialMetadata } from "@/lib/metadata";
+import { absoluteUrl, blogPostPath } from "@/lib/site";
 
 export function generateStaticParams() {
 	return posts.map((post) => ({ slug: post.slug }));
@@ -27,10 +32,11 @@ export async function generateMetadata({
 	}
 
 	const title = post.seo.title || post.title;
+	const path = blogPostPath(post.slug);
 	const { openGraph, twitter } = socialMetadata({
 		title,
 		description: post.seo.metaDescription,
-		url: post.seo.canonicalUrl || `${SITE_URL}/blog/${post.slug}`,
+		url: path,
 		type: "article",
 		images: post.image
 			? [{ url: absoluteUrl(post.image), alt: post.imageAlt || post.title }]
@@ -41,15 +47,15 @@ export async function generateMetadata({
 		title,
 		description: post.seo.metaDescription,
 		keywords: post.seo.keywords,
-		alternates: {
-			canonical: post.seo.canonicalUrl || `/blog/${post.slug}`,
-		},
+		authors: [{ name: post.author }],
+		alternates: pageAlternates(path),
 		openGraph: {
 			...openGraph,
 			type: "article",
 			publishedTime: post.publishDate,
 			modifiedTime: post.lastModified || post.publishDate,
 			authors: [post.author],
+			section: post.category,
 			tags: post.tags,
 		},
 		twitter,
@@ -76,15 +82,11 @@ export default async function BlogPost({
 
 	return (
 		<>
-			<script
-				id="blog-structured-data"
-				type="application/ld+json"
-				dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-			/>
+			<JsonLd id="blog-structured-data" data={structuredData} />
 			<BlogWrapper metadata={metadata}>
 				<Content />
 				<BlogNavigation currentPost={post} allPosts={posts} />
-				<RelatedPosts posts={posts} currentPostId={post.id} />
+				<RelatedPosts posts={getRelatedPosts(posts, post)} />
 			</BlogWrapper>
 		</>
 	);

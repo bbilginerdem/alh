@@ -24,7 +24,7 @@ export const posts: BlogMetadata[] = [
 		readingTime: 2,
 		tags: ["Lindy Hop", "Swing Dansı", "Dans Tarihi"],
 		category: "Dans Tarihi",
-		image: "/images/blogs/1.webp",
+		image: "/images/blogs/frankie-manning.webp",
 		imageAlt: "Frankie Manning Lindy Hop yaparken tarihi fotoğraf",
 		seo: {
 			metaDescription:
@@ -38,7 +38,6 @@ export const posts: BlogMetadata[] = [
 				"dans tarihi",
 				"Whitey's Lindy Hoppers",
 			],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/frankie-manning-lindy-hop",
 		},
 		lastModified: "2025-02-10T14:30:00Z",
 		Content: FrankieManning,
@@ -54,7 +53,7 @@ export const posts: BlogMetadata[] = [
 		readingTime: 3,
 		tags: ["Lindy Hop", "Kadın Dansçılar", "Harlem"],
 		category: "Dans Tarihi",
-		image: "/images/blogs/2.webp",
+		image: "/images/blogs/norma-miller.webp",
 		imageAlt: "Norma Miller dans ederken tarihi fotoğraf",
 		seo: {
 			metaDescription:
@@ -67,7 +66,6 @@ export const posts: BlogMetadata[] = [
 				"Harlem",
 				"dans tarihi",
 			],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/norma-miller-lindy-hop",
 		},
 		Content: NormaMiller,
 	},
@@ -82,7 +80,7 @@ export const posts: BlogMetadata[] = [
 		readingTime: 2,
 		tags: ["Lindy Hop", "Swing Tarihi", "Harlem", "Caz Müziği", "Dans Kültürü"],
 		category: "Dans Tarihi",
-		image: "/images/blogs/3.webp",
+		image: "/images/blogs/lindy-hop-tarihi.webp",
 		imageAlt: "Lindy Hop dansçıları tarihi fotoğraf",
 		seo: {
 			metaDescription:
@@ -95,7 +93,6 @@ export const posts: BlogMetadata[] = [
 				"dans kültürü",
 				"swing dönemi",
 			],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/lindy-hop-tarihi",
 		},
 		Content: LindyHopHistory,
 	},
@@ -110,7 +107,7 @@ export const posts: BlogMetadata[] = [
 		readingTime: 3,
 		tags: ["Duke Ellington", "Caz Müziği", "Orkestra", "Besteci"],
 		category: "Müzik",
-		image: "/images/blogs/4.webp",
+		image: "/images/blogs/duke-ellington.webp",
 		imageAlt: "Duke Ellington piyano başında",
 		seo: {
 			metaDescription:
@@ -123,7 +120,6 @@ export const posts: BlogMetadata[] = [
 				"besteci",
 				"piyano",
 			],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/duke-ellington",
 		},
 		Content: DukeEllington,
 	},
@@ -138,13 +134,12 @@ export const posts: BlogMetadata[] = [
 		readingTime: 1,
 		tags: ["Earl Hines", "Piyano", "Caz Müziği", "Swing", "Müzik Tekniği"],
 		category: "Müzik",
-		image: "/images/blogs/5.webp",
+		image: "/images/blogs/earl-hines.webp",
 		imageAlt: "Earl Hines piyano çalarken",
 		seo: {
 			metaDescription:
 				"Earl Hines'ın piyano tekniğindeki yenilikler ve caz müziğine etkisi. Swing döneminin önemli piyanistlerinden biri.",
 			keywords: ["Earl Hines", "caz piyanisti", "swing müziği", "piyano tekniği", "müzik yeniliği"],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/earl-hines",
 		},
 		Content: EarlHines,
 	},
@@ -159,13 +154,12 @@ export const posts: BlogMetadata[] = [
 		readingTime: 2,
 		tags: ["Trombon", "Swing Orkestra", "Big Band", "Dans Müziği"],
 		category: "Müzik",
-		image: "/images/blogs/6.webp",
+		image: "/images/blogs/tommy-dorsey.webp",
 		imageAlt: "Tommy Dorsey trombon çalarken",
 		seo: {
 			metaDescription:
 				"Tommy Dorsey'nin swing dönemindeki rolü ve trombon ustalığı. Big band müziğinin dans kültürüne etkisi.",
 			keywords: ["trombon", "swing orkestra", "big band", "dans müziği", "swing dönemi"],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/tommy-dorsey",
 		},
 		Content: TommyDorsey,
 	},
@@ -180,13 +174,12 @@ export const posts: BlogMetadata[] = [
 		readingTime: 3,
 		tags: ["Swing Orkestrası", "Big Band", "Caz Efsanesi", "Caz Orkestrası"],
 		category: "Müzik",
-		image: "/images/blogs/7.webp",
+		image: "/images/blogs/count-basie.webp",
 		imageAlt: "Count Basie Orkestrası Performansı",
 		seo: {
 			metaDescription:
 				"Count Basie'nin müzik kariyeri, orkestrasının özgün tarzı ve swing döneminin gelişimindeki rolü. Swing dansı için unutulmaz melodiler.",
 			keywords: ["swing müzik", "Big Band", "caz efsanesi", "swing dansı", "lindy hop müzik"],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/count-basie",
 		},
 		Content: CountBasie,
 	},
@@ -201,7 +194,7 @@ export const posts: BlogMetadata[] = [
 		readingTime: 4,
 		tags: ["Caz Efsanesi", "Scat Şarkı Söyleme", "Harlem", "Solist"],
 		category: "Müzik",
-		image: "/images/blogs/8.webp",
+		image: "/images/blogs/ella-fitzgerald.webp",
 		imageAlt: "Ella Fitzgerald sahne performansı",
 		seo: {
 			metaDescription:
@@ -216,7 +209,6 @@ export const posts: BlogMetadata[] = [
 				"bebop",
 				"jazz tarihi",
 			],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/ella-fitzgerald",
 		},
 		Content: EllaFitzgerald,
 	},
@@ -231,7 +223,7 @@ export const posts: BlogMetadata[] = [
 		readingTime: 5,
 		tags: ["Kansas City Blues", "Boogie-Woogie", "Rock'n Roll", "Jump Blues"],
 		category: "Müzik",
-		image: "/images/blogs/9.webp",
+		image: "/images/blogs/big-joe-turner.webp",
 		imageAlt: "Big Joe Turner sahne performansı sırasında şarkı söylerken",
 		seo: {
 			title: "Big Joe Turner: Kansas City Blues'unun Gür Sesi",
@@ -247,7 +239,6 @@ export const posts: BlogMetadata[] = [
 				"rock'n roll tarihi",
 				"blues şarkıcısı",
 			],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/big-joe-turner",
 		},
 		Content: BigJoeTurner,
 	},
@@ -263,7 +254,7 @@ export const posts: BlogMetadata[] = [
 		readingTime: 8,
 		tags: ["Jazz Standard", "Swing Dönemi", "Big Band", "Caz Efsanesi", "Besteci"],
 		category: "Müzik",
-		image: "/images/blogs/10.webp",
+		image: "/images/blogs/duke-ellington-never-no-lament.webp",
 		imageAlt: "Duke Ellington - Never No Lament: The Blanton/Webster Band albüm kapağı",
 		seo: {
 			title: "Duke Ellington ve Blanton/Webster Dönemi: Swing'in Zirvesi",
@@ -281,7 +272,6 @@ export const posts: BlogMetadata[] = [
 				"Caz Tarihi",
 				"Lindy Hop Müzik",
 			],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/duke-ellington-never-no-lament",
 		},
 		Content: DukeEllingtonBlantonWebster,
 	},
@@ -296,7 +286,7 @@ export const posts: BlogMetadata[] = [
 		readingTime: 5,
 		tags: ["Rat Pack", "Swing", "Jazz", "Irkçılıkla Mücadele"],
 		category: "Müzik",
-		image: "/images/blogs/11-4.webp",
+		image: "/images/blogs/sammy-davis-jr.webp",
 		imageAlt: "Sammy Davis Jr. sahnede şarkı söyleyip dans ederken",
 		seo: {
 			metaDescription:
@@ -310,7 +300,6 @@ export const posts: BlogMetadata[] = [
 				"Lindy Hop",
 				"Müzik Tarihi",
 			],
-			canonicalUrl: "https://www.ankaralindyhop.org/blog/sammy-davis-jr",
 		},
 		Content: SammyDavisJr,
 	},

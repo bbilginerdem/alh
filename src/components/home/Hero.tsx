@@ -94,7 +94,7 @@ const Hero = () => {
 						ref={videoRef}
 						src={currentVideoIndex !== null ? getVideoSrc(currentVideoIndex) : undefined}
 						onError={handleVideoError}
-						poster="/images/features-1.webp"
+						poster="/images/ankara-lindy-hop-sosyal-dans.webp"
 						autoPlay
 						loop
 						muted

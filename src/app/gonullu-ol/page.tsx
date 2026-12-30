@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
 import { VolunteerButton } from "@/components/VolunteerButton";
-import { socialMetadata } from "@/lib/metadata";
+import { pageAlternates, socialMetadata } from "@/lib/metadata";
+import { pageStructuredData } from "@/lib/structured-data";
+
+const description =
+	"Ankara Lindy Hop topluluğuna gönüllü olarak katkıda bulunun. DJ'lik, grafik tasarım, etkinlik organizasyonu ve daha fazlası için ekibimize katılın.";
 
 export const metadata: Metadata = {
 	title: "Gönüllü Ol",
-	description:
-		"Ankara Lindy Hop topluluğuna gönüllü olarak katkıda bulunun. DJ'lik, grafik tasarım, etkinlik organizasyonu ve daha fazlası için ekibimize katılın.",
+	description,
 	...socialMetadata({
 		title: "Gönüllü Ol | Ankara Lindy Hop",
 		description: "Yeteneklerinle topluluğumuza katkı sağla. Gönüllü ekibimize katıl!",
 		url: "/gonullu-ol",
 	}),
-	alternates: {
-		canonical: "/gonullu-ol",
-	},
+	alternates: pageAlternates("/gonullu-ol"),
 };
 
 export default function VolunteerPage() {
@@ -58,6 +60,10 @@ export default function VolunteerPage() {
 
 	return (
 		<CustomBlackLayout>
+			<JsonLd
+				id="volunteer-structured-data"
+				data={pageStructuredData({ path: "/gonullu-ol", name: "Gönüllü Ol", description })}
+			/>
 			<article className="mx-auto max-w-4xl px-4 py-8 text-zinc-100">
 				<header className="mb-12 text-center">
 					<h1 className="mb-4 text-3xl font-bold md:text-4xl lg:text-5xl">Ekibimiz</h1>

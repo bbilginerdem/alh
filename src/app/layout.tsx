@@ -5,12 +5,15 @@ import AnalyticsGate from "@/components/AnalyticsGate";
 import CookieConsent from "@/components/CookieConsent";
 import { CookieConsentProvider } from "@/components/CookieConsentProvider";
 import Footer from "@/components/Footer";
+import { JsonLd } from "@/components/JsonLd";
 import Navbar from "@/components/Navbar";
 import PageTransition from "@/components/PageTransition";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import PWARegistration from "@/components/PWARegistration";
 import { CONSENT_PENDING_SCRIPT } from "@/lib/consent";
-import { absoluteUrl, SITE_URL } from "@/lib/site";
+import { pageAlternates } from "@/lib/metadata";
+import { SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { siteStructuredData } from "@/lib/structured-data";
 import "./globals.css";
 
 const inter = Inter({
@@ -27,12 +30,14 @@ const almendraSC = Almendra_SC({
 });
 
 export const metadata: Metadata = {
+	metadataBase: new URL(SITE_URL),
 	title: {
-		default: "Ankara Lindy Hop - Lindy Hop Dans Topluluğu",
-		template: "%s | Ankara Lindy Hop",
+		default: SITE_TITLE,
+		template: `%s | ${SITE_NAME}`,
 	},
 	description:
 		"Ankara Lindy Hop, Ankara'nın en aktif Lindy Hop ve swing dans topluluğu. Etkinlikler, partiler, eğitimler ve dans kültürünü takip edin.",
+	applicationName: SITE_NAME,
 	keywords: [
 		"Ankara Lindy Hop",
 		"Lindy Hop Ankara",
@@ -47,15 +52,23 @@ export const metadata: Metadata = {
 		"vintage dans Ankara",
 	],
 	authors: [{ name: "Ankara Lindy Hop Topluluğu" }],
-	creator: "Ankara Lindy Hop",
-	publisher: "Ankara Lindy Hop",
+	creator: SITE_NAME,
+	publisher: SITE_NAME,
 	formatDetection: { email: false, address: false, telephone: false },
+	// Lets search results show the full snippet and a large image preview instead of a thumbnail.
+	robots: {
+		index: true,
+		follow: true,
+		"max-image-preview": "large",
+		"max-snippet": -1,
+		"max-video-preview": -1,
+	},
 	openGraph: {
-		title: "Ankara Lindy Hop - Lindy Hop Dans Topluluğu",
+		title: SITE_TITLE,
 		description:
 			"Ankara'nın en aktif lindy hop ve swing dans topluluğu. Etkinlikler, partiler ve dans kültürünü keşfedin.",
 		url: "/",
-		siteName: "Ankara Lindy Hop",
+		siteName: SITE_NAME,
 		locale: "tr_TR",
 		type: "website",
 	},
@@ -84,45 +97,7 @@ export const metadata: Metadata = {
 		],
 	},
 	manifest: "/manifest.json",
-	metadataBase: new URL(SITE_URL),
-	alternates: {
-		canonical: "/",
-		types: {
-			"application/rss+xml": "/feed.xml",
-		},
-	},
-};
-
-const siteSchema = {
-	"@context": "https://schema.org",
-	"@graph": [
-		{
-			"@type": "Organization",
-			"@id": `${SITE_URL}/#organization`,
-			name: "Ankara Lindy Hop",
-			url: SITE_URL,
-			logo: absoluteUrl("/images/logo.png"),
-			sameAs: [
-				"https://www.instagram.com/ankaralindyhop",
-				"https://www.facebook.com/ankaralindyhop",
-			],
-			contactPoint: {
-				"@type": "ContactPoint",
-				email: "iletisim@ankaralindyhop.org",
-				contactType: "customer support",
-			},
-		},
-		{
-			"@type": "WebSite",
-			"@id": `${SITE_URL}/#website`,
-			url: SITE_URL,
-			name: "Ankara Lindy Hop",
-			description:
-				"Ankara'nın en aktif Lindy Hop ve swing dans topluluğu. Etkinlikler, partiler, eğitimler ve dans kültürü.",
-			inLanguage: "tr-TR",
-			publisher: { "@id": `${SITE_URL}/#organization` },
-		},
-	],
+	alternates: pageAlternates("/"),
 };
 
 export default function RootLayout({
@@ -138,13 +113,7 @@ export default function RootLayout({
 					id="cookie-consent-check"
 					dangerouslySetInnerHTML={{ __html: CONSENT_PENDING_SCRIPT }}
 				/>
-				<script
-					id="organization-ld-json"
-					type="application/ld+json"
-					dangerouslySetInnerHTML={{
-						__html: JSON.stringify(siteSchema),
-					}}
-				/>
+				<JsonLd id="organization-ld-json" data={siteStructuredData} />
 				<main className="min-h-screen w-full overflow-x-hidden">
 					<CookieConsentProvider>
 						<Navbar />

@@ -1,24 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { JsonLd } from "@/components/JsonLd";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
-import { socialMetadata } from "@/lib/metadata";
+import { formatDate } from "@/lib/blog-utils";
+import { pageAlternates, socialMetadata } from "@/lib/metadata";
+import { PRIVACY_POLICY_UPDATED } from "@/lib/site";
+import { pageStructuredData } from "@/lib/structured-data";
+
+const description =
+	"Ankara Lindy Hop web sitesinde hangi kişisel verilerin neden işlendiği, kullandığımız çerezler, hizmet sağlayıcılarımız ve KVKK kapsamındaki haklarınız.";
 
 export const metadata: Metadata = {
 	title: "Gizlilik Politikası",
-	description:
-		"Ankara Lindy Hop web sitesinde hangi kişisel verilerin neden işlendiği, kullandığımız çerezler, hizmet sağlayıcılarımız ve KVKK kapsamındaki haklarınız.",
+	description,
 	...socialMetadata({
 		title: "Gizlilik Politikası | Ankara Lindy Hop",
 		description: "Gizliliğiniz, çerezler ve KVKK kapsamındaki haklarınız hakkında bilgi edinin.",
 		url: "/gizlilik-politikasi",
 	}),
-	alternates: {
-		canonical: "/gizlilik-politikasi",
-	},
+	alternates: pageAlternates("/gizlilik-politikasi"),
 };
 
-const LAST_UPDATED = "15 Aralık 2026";
 const CONTACT_EMAIL = "ankaralindyhop2018@gmail.com";
 
 const linkClass = "text-orange-300 underline transition-colors hover:text-orange-200";
@@ -116,11 +119,22 @@ const rights = [
 export default function PrivacyPolicyPage() {
 	return (
 		<CustomBlackLayout>
+			<JsonLd
+				id="privacy-structured-data"
+				data={pageStructuredData({
+					path: "/gizlilik-politikasi",
+					name: "Gizlilik Politikası",
+					description,
+				})}
+			/>
 			<article className="mx-auto max-w-4xl px-4 py-8 text-zinc-100">
 				<header className="mb-8 text-center">
 					<h1 className="mb-4 text-3xl font-bold md:text-4xl lg:text-5xl">Gizlilik Politikası</h1>
 					<div className="mx-auto h-1 w-24 bg-orange-300" />
-					<p className="mt-4 text-sm text-zinc-400">Son güncelleme: {LAST_UPDATED}</p>
+					<p className="mt-4 text-sm text-zinc-400">
+						Son güncelleme:{" "}
+						<time dateTime={PRIVACY_POLICY_UPDATED}>{formatDate(PRIVACY_POLICY_UPDATED)}</time>
+					</p>
 				</header>
 
 				<div className="max-w-none text-base md:text-lg">

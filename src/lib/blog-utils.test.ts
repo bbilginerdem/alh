@@ -5,6 +5,8 @@ import {
 	formatReadingTime,
 	generateBlogIndexStructuredData,
 	generateBlogStructuredData,
+	generateBreadcrumbStructuredData,
+	getRelatedPosts,
 	isNewContent,
 	sortPosts,
 } from "./blog-utils";
@@ -53,6 +55,21 @@ describe("blog structured data", () => {
 		expect(structuredData.mainEntityOfPage["@id"]).toBe(
 			"https://www.ankaralindyhop.org/blog/test-yazisi",
 		);
+		expect(structuredData["@id"]).toBe("https://www.ankaralindyhop.org/blog/test-yazisi#article");
+		expect(structuredData.publisher["@id"]).toBe("https://www.ankaralindyhop.org/#organization");
+	});
+
+	it("builds the post's breadcrumb trail", () => {
+		const breadcrumb = generateBreadcrumbStructuredData(post);
+
+		expect(breadcrumb.itemListElement.map((item) => item.name)).toEqual([
+			"Ana Sayfa",
+			"Blog",
+			"Test yazısı",
+		]);
+		expect(breadcrumb.itemListElement.at(-1)?.item).toBe(
+			"https://www.ankaralindyhop.org/blog/test-yazisi",
+		);
 	});
 
 	it("sorts the blog index newest first", () => {
@@ -63,6 +80,58 @@ describe("blog structured data", () => {
 		expect(itemList?.itemListElement?.map((item) => item.name)).toEqual([
 			"Test yazısı",
 			"Test yazısı",
+		]);
+	});
+});
+
+describe("getRelatedPosts", () => {
+	const make = (id: number, overrides: Partial<BlogMetadata>): BlogMetadata => ({
+		...post,
+		id,
+		slug: `post-${id}`,
+		...overrides,
+	});
+	const current = make(1, { tags: ["Caz", "Biyografi"], category: "Müzik" });
+	const twoSharedTags = make(2, {
+		tags: ["Caz", "Biyografi"],
+		category: "Dans",
+		publishDate: "2020-01-01T00:00:00Z",
+	});
+	const oneSharedTag = make(3, {
+		tags: ["Caz"],
+		category: "Dans",
+		publishDate: "2021-01-01T00:00:00Z",
+	});
+	const sameCategory = make(4, {
+		tags: ["Tarih"],
+		category: "Müzik",
+		publishDate: "2022-01-01T00:00:00Z",
+	});
+	const unrelatedNew = make(5, {
+		tags: ["Tarih"],
+		category: "Dans",
+		publishDate: "2026-01-01T00:00:00Z",
+	});
+	const unrelatedOld = make(6, {
+		tags: ["Tarih"],
+		category: "Dans",
+		publishDate: "2019-01-01T00:00:00Z",
+	});
+	const ids = (list: BlogMetadata[]) => list.map((item) => item.id);
+
+	it("puts the posts with the most in common first, and never the post itself", () => {
+		const all = [unrelatedOld, unrelatedNew, sameCategory, oneSharedTag, twoSharedTags, current];
+
+		expect(ids(getRelatedPosts(all, current))).toEqual([2, 3, 4]);
+	});
+
+	it("fills up with the newest posts when nothing is related", () => {
+		expect(ids(getRelatedPosts([unrelatedOld, unrelatedNew, current], current))).toEqual([5, 6]);
+	});
+
+	it("respects the limit", () => {
+		expect(ids(getRelatedPosts([twoSharedTags, oneSharedTag, sameCategory], current, 1))).toEqual([
+			2,
 		]);
 	});
 });

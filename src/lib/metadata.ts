@@ -1,14 +1,27 @@
 import type { Metadata } from "next";
-
-export const SITE_NAME = "Ankara Lindy Hop";
+import { FEED_PATH, SITE_NAME, SITE_TITLE } from "@/lib/site";
 
 /** The generated app/opengraph-image.tsx (1200x630). */
 export const DEFAULT_OG_IMAGE = {
 	url: "/opengraph-image",
 	width: 1200,
 	height: 630,
-	alt: "Ankara Lindy Hop - Lindy Hop Dans Topluluğu",
+	alt: SITE_TITLE,
 };
+
+/**
+ * A page's canonical URL plus the RSS feed link. A page-level `alternates` replaces the root
+ * one entirely in Next.js (no merge), so the feed link is re-applied here: without it only
+ * the homepage would point feed readers at the feed.
+ */
+export function pageAlternates(canonical: string): NonNullable<Metadata["alternates"]> {
+	return {
+		canonical,
+		types: {
+			"application/rss+xml": [{ url: FEED_PATH, title: `${SITE_NAME} Blog` }],
+		},
+	};
+}
 
 interface SocialInput {
 	title: string;

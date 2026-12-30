@@ -1,25 +1,35 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
 import { ViolationReportButton } from "@/components/ViolationReportButton";
-import { socialMetadata } from "@/lib/metadata";
+import { pageAlternates, socialMetadata } from "@/lib/metadata";
+import { pageStructuredData } from "@/lib/structured-data";
+
+const description =
+	"Ankara Lindy Hop topluluğunun etik ilkeleri, taciz politikası ve dans pisti görgü kuralları. Herkes için güvenli bir dans ortamı yaratıyoruz.";
 
 export const metadata: Metadata = {
 	title: "Topluluk İlkeleri",
-	description:
-		"Ankara Lindy Hop topluluğunun etik ilkeleri, taciz politikası ve dans pisti görgü kuralları. Herkes için güvenli bir dans ortamı yaratıyoruz.",
+	description,
 	...socialMetadata({
 		title: "Topluluk İlkeleri | Ankara Lindy Hop",
 		description: "Etik ilkelerimiz ve güvenli dans ortamı politikalarımız hakkında bilgi edinin.",
 		url: "/topluluk-ilkeleri",
 	}),
-	alternates: {
-		canonical: "/topluluk-ilkeleri",
-	},
+	alternates: pageAlternates("/topluluk-ilkeleri"),
 };
 
 export default function CommunityPrinciplesPage() {
 	return (
 		<CustomBlackLayout>
+			<JsonLd
+				id="principles-structured-data"
+				data={pageStructuredData({
+					path: "/topluluk-ilkeleri",
+					name: "Topluluk İlkeleri",
+					description,
+				})}
+			/>
 			<article className="mx-auto max-w-4xl px-4 py-8 text-zinc-100">
 				<header className="mb-8 text-center">
 					<h1 className="mb-4 text-3xl font-bold md:text-4xl lg:text-5xl">

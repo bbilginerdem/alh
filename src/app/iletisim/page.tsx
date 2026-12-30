@@ -1,25 +1,36 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/ContactForm";
+import { JsonLd } from "@/components/JsonLd";
 import CustomBlackLayout from "@/components/ui/CustomBlackLayout";
-import { socialMetadata } from "@/lib/metadata";
+import { pageAlternates, socialMetadata } from "@/lib/metadata";
+import { pageStructuredData } from "@/lib/structured-data";
+
+const description =
+	"Ankara Lindy Hop topluluğuna ulaşın. Dans kursları, etkinlikler ve iş birlikleri hakkında sorularınızı bekliyoruz.";
 
 export const metadata: Metadata = {
 	title: "İletişim",
-	description:
-		"Ankara Lindy Hop topluluğuna ulaşın. Dans kursları, etkinlikler ve iş birlikleri hakkında sorularınızı bekliyoruz.",
+	description,
 	...socialMetadata({
 		title: "İletişim | Ankara Lindy Hop",
 		description: "Bize ulaşın, sorularınızı yanıtlayalım.",
 		url: "/iletisim",
 	}),
-	alternates: {
-		canonical: "/iletisim",
-	},
+	alternates: pageAlternates("/iletisim"),
 };
 
 export default function Contact() {
 	return (
 		<CustomBlackLayout>
+			<JsonLd
+				id="contact-structured-data"
+				data={pageStructuredData({
+					path: "/iletisim",
+					name: "İletişim",
+					description,
+					type: "ContactPage",
+				})}
+			/>
 			<section className="flex min-h-[calc(100vh-10rem)] flex-col items-center justify-center px-4">
 				<ContactForm />
 				<section

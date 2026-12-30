@@ -17,13 +17,13 @@ const blogSeoSchema = z.object({
 	title: z.string().min(1).max(65).optional(),
 	metaDescription: z.string().min(1),
 	keywords: z.array(z.string().min(1)).min(1),
-	canonicalUrl: z.url().optional(),
 });
 
 export const serializableBlogPostSchema = z.object({
 	id: z.number().int().positive(),
 	title: z.string().min(1),
-	slug: z.string().min(1),
+	/** The post's URL part (/blog/<slug>): lowercase ASCII words joined by hyphens. */
+	slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
 	publishDate: z.iso.datetime(),
 	author: z.string().min(1),
 	excerpt: z.string().min(1),

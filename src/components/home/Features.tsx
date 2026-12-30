@@ -16,6 +16,8 @@ interface BentoTiltProps {
 
 interface BentoCardProps {
 	src: string;
+	/** What the photo shows. The title is a slogan, so it can't stand in for this. */
+	alt: string;
 	title: ReactNode;
 	description?: string;
 	isComingSoon?: ReactNode;
@@ -59,7 +61,14 @@ const BentoTilt: React.FC<BentoTiltProps> = ({ children, className = "" }) => {
 	);
 };
 
-const BentoCard: React.FC<BentoCardProps> = ({ src, title, description, isComingSoon, link }) => {
+const BentoCard: React.FC<BentoCardProps> = ({
+	src,
+	alt,
+	title,
+	description,
+	isComingSoon,
+	link,
+}) => {
 	const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 });
 	const [hoverOpacity, setHoverOpacity] = useState(0);
 	const hoverButtonRef = useRef<HTMLDivElement | null>(null);
@@ -83,7 +92,7 @@ const BentoCard: React.FC<BentoCardProps> = ({ src, title, description, isComing
 				src={src}
 				fill
 				sizes="(max-width: 640px) 100vw, 50vw"
-				alt={typeof title === "string" ? title : "Bento Card Image"}
+				alt={alt}
 				className="absolute top-0 left-0 size-full object-cover object-center"
 			/>
 			<div className="relative z-10 flex size-full flex-col justify-between p-8 text-zinc-50">
@@ -222,7 +231,8 @@ const Features = () => {
 
 				<div className="bento-tilt border-hsla relative mb-6 h-96 w-full overflow-hidden rounded-md transition-transform duration-300 ease-out md:h-[65vh]">
 					<BentoCard
-						src="/images/features-1.webp"
+						src="/images/ankara-lindy-hop-sosyal-dans.webp"
+						alt="Ankara Lindy Hop sosyal dans gecesinde ahşap pistte dans eden çiftler"
 						title="Stresini at, ritme katıl!"
 						description="Günlük koşuşturmadan uzaklaş, dansın enerjisiyle yenilen!"
 						isComingSoon="Ankara Etkinlik Takvimi"
@@ -233,7 +243,8 @@ const Features = () => {
 				<div className="bento-grid grid w-full grid-cols-1 gap-7 pb-10 sm:grid-cols-2 sm:grid-rows-2">
 					<div className="bento-tilt border-hsla relative h-full w-full overflow-hidden rounded-md sm:row-span-2">
 						<BentoCard
-							src="/images/features-2.webp"
+							src="/images/ankara-lindy-hop-grup-fotografi.webp"
+							alt="Ankara Lindy Hop topluluğunun Rasa'da çekilmiş toplu fotoğrafı"
 							title="Nerede?"
 							description="Her Çarşamba Ankara Lindy Hop topluluğu olarak bir araya geliyoruz. Bu buluşmalarda iki birbiriyle bağlantılı etkinlik oluyor: pratik ve sosyal dans."
 							isComingSoon={
@@ -249,7 +260,8 @@ const Features = () => {
 					<div className="bento-tilt border-hsla relative h-full w-full overflow-hidden rounded-md">
 						<BentoTilt className="h-full w-full">
 							<BentoCard
-								src="/images/features-3.webp"
+								src="/images/ankara-swing-dans-canli-muzik.webp"
+								alt="Canlı swing orkestrası eşliğinde Lindy Hop yapan dansçılar"
 								title="Sıcak bir topluluk"
 								description="Caz, blues ve swing tutkunu yeni insanlarla tanışın."
 							/>
@@ -259,7 +271,8 @@ const Features = () => {
 					<div className="bento-tilt border-hsla relative h-full w-full overflow-hidden rounded-md">
 						<BentoTilt className="h-full w-full">
 							<BentoCard
-								src="/images/features-4.webp"
+								src="/images/ankara-swing-dans-partisi.webp"
+								alt="Ankara'da bir swing dans partisinde eğlenen dansçılar"
 								title="Eğlenceli ve Sosyal"
 								description="Yeni insanlarla tanış, müziğin ritmine bırak kendini!"
 							/>

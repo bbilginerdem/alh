@@ -8,11 +8,19 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isNewContent } from "@/lib/blog-utils";
 import { events, posts } from "@/lib/data";
-import { cn, navbarDirection } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Vinyl } from "./dj/Vinyl";
 import { NewBadgeCircle } from "./home/NewBadgeCircle";
 
-const navItems: string[] = ["gönüllü ol", "topluluk ilkeleri", "etkinlikler", "blog", "iletişim"];
+// Addresses are written out, not derived from the labels: renaming a menu item must never
+// change a page's URL.
+const navItems = [
+	{ label: "gönüllü ol", href: "/gonullu-ol" },
+	{ label: "topluluk ilkeleri", href: "/topluluk-ilkeleri" },
+	{ label: "etkinlikler", href: "/etkinlikler" },
+	{ label: "blog", href: "/blog" },
+	{ label: "iletişim", href: "/iletisim" },
+] as const;
 
 const DJ_PATH = "/calma-listesi-olustur";
 const DJ_LABEL = "Şarkını Seç";
@@ -202,17 +210,13 @@ const NavBar = () => {
 						</button>
 
 						<div className="hidden rounded-full border border-white/10 bg-zinc-950/60 px-6 py-3 backdrop-blur-md md:flex md:items-center md:gap-5">
-							{navItems.map((item: string) => {
+							{navItems.map(({ label, href }) => {
 								const showBadge =
-									(item === "etkinlikler" && hasNewEvent) || (item === "blog" && hasNewBlog);
+									(href === "/etkinlikler" && hasNewEvent) || (href === "/blog" && hasNewBlog);
 
 								return (
-									<Link
-										key={item}
-										href={`/${navbarDirection(item).toLowerCase()}`}
-										className="nav-hover-btn"
-									>
-										{item}
+									<Link key={href} href={href} className="nav-hover-btn">
+										{label}
 										{showBadge && <NewBadgeCircle />}
 									</Link>
 								);
@@ -241,18 +245,18 @@ const NavBar = () => {
 					style={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)" }}
 				>
 					<div className="flex h-full w-full flex-col items-center justify-center gap-6">
-						{navItems.map((item: string) => {
+						{navItems.map(({ label, href }) => {
 							const showBadge =
-								(item === "etkinlikler" && hasNewEvent) || (item === "blog" && hasNewBlog);
+								(href === "/etkinlikler" && hasNewEvent) || (href === "/blog" && hasNewBlog);
 
 							return (
 								<Link
-									key={item}
-									href={`/${navbarDirection(item).toLowerCase()}`}
+									key={href}
+									href={href}
 									className="mobile-nav-item relative block text-4xl font-bold tracking-tighter text-orange-300 transition-colors hover:text-orange-200"
 									onClick={() => setIsDropdownOpen(false)}
 								>
-									{item}
+									{label}
 									{showBadge && <NewBadgeCircle />}
 								</Link>
 							);

@@ -20,25 +20,28 @@ export const getErrorMessage = (error: unknown) => {
 
 	return message;
 };
-export function navbarDirection(text: string): string {
-	const turkishChars: { [key: string]: string } = {
-		ç: "c",
-		Ç: "C",
-		ğ: "g",
-		Ğ: "G",
-		ı: "i",
-		İ: "i",
-		ö: "o",
-		Ö: "O",
-		ş: "s",
-		Ş: "S",
-		ü: "u",
-		Ü: "U",
-	};
 
-	let cleanedText = text.replaceAll(/[çÇğĞıİöÖşŞüÜ]/g, (char) => turkishChars[char] || char);
+const TURKISH_LETTERS: Record<string, string> = {
+	ç: "c",
+	ğ: "g",
+	ı: "i",
+	ö: "o",
+	ş: "s",
+	ü: "u",
+};
 
-	cleanedText = cleanedText.trim().replaceAll(/\s+/g, "-");
-
-	return cleanedText.toLowerCase();
+/**
+ * Turns a label into a URL part: "Kadın Dansçılar" -> "kadin-danscilar". Lowercase ASCII
+ * letters and digits only, words joined by single hyphens. A slug stays the same when
+ * slugified again.
+ */
+export function slugify(text: string): string {
+	return text
+		.toLocaleLowerCase("tr")
+		.replaceAll(/[çğıöşü]/g, (letter) => TURKISH_LETTERS[letter] ?? letter)
+		.normalize("NFKD")
+		.replaceAll(/[\u0300-\u036f'’]/g, "")
+		.replaceAll(/[^a-z0-9]+/g, "-")
+		.replace(/^-/, "")
+		.replace(/-$/, "");
 }

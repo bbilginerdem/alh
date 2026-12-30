@@ -5,20 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDate, formatReadingTime } from "@/lib/blog-utils";
 import type { BlogMetadata } from "@/lib/schemas";
+import { blogPostPath, blogTagPath } from "@/lib/site";
 
 interface RelatedPostsProps {
+	/** The posts to show, already chosen (see getRelatedPosts). */
 	posts: BlogMetadata[];
-	currentPostId: number;
 }
 
-export function RelatedPosts({ posts, currentPostId }: Readonly<RelatedPostsProps>) {
+export function RelatedPosts({ posts: relatedPosts }: Readonly<RelatedPostsProps>) {
 	const router = useRouter();
-	const relatedPosts = posts.filter((post) => post.id !== currentPostId).slice(0, 3);
 
 	const handleTagClick = (e: React.MouseEvent, tag: string) => {
 		e.preventDefault();
 		e.stopPropagation();
-		router.push(`/blog?tag=${encodeURIComponent(tag)}`);
+		router.push(blogTagPath(tag));
 	};
 
 	if (relatedPosts.length === 0) {
@@ -33,7 +33,7 @@ export function RelatedPosts({ posts, currentPostId }: Readonly<RelatedPostsProp
 				{relatedPosts.map((post) => (
 					<Link
 						key={post.id}
-						href={`/blog/${post.slug}`}
+						href={blogPostPath(post.slug)}
 						className="group block rounded-lg transition-transform duration-200 hover:scale-105"
 					>
 						<article className="overflow-hidden rounded-lg border border-zinc-700/50 bg-zinc-800/30 transition-colors duration-300 hover:border-orange-300/50">

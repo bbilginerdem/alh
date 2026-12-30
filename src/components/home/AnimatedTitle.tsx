@@ -4,7 +4,7 @@ import { useGSAP } from "@gsap/react";
 import clsx from "clsx";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useMemo, useRef } from "react";
+import { Fragment, useMemo, useRef } from "react";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -14,7 +14,7 @@ interface AnimatedTitleProps {
 }
 
 const AnimatedTitle = ({ title, containerClass }: AnimatedTitleProps) => {
-	const containerRef = useRef<HTMLDivElement>(null);
+	const containerRef = useRef<HTMLHeadingElement>(null);
 
 	const lines = useMemo(() => {
 		return title.split("<br />").map((line, i) => ({
@@ -52,21 +52,30 @@ const AnimatedTitle = ({ title, containerClass }: AnimatedTitleProps) => {
 	);
 
 	return (
-		<div ref={containerRef} className={clsx("animated-title", containerClass)}>
-			{lines.map((line) => (
-				<div key={line.id} className="flex-center max-w-full flex-wrap gap-2 px-10 md:gap-3">
-					{line.words.map((word) => (
-						<span
-							key={word.id}
-							className="animated-word inline-block opacity-0"
-							style={{ willChange: "transform, opacity" }}
-						>
-							{word.text}
-						</span>
-					))}
-				</div>
+		// A heading, so the section's headline counts as one for search engines and screen
+		// readers. Lines are spans because a heading can't hold block elements. The spaces
+		// between words are real text (flex layout doesn't draw them), so the heading reads
+		// "Ankara'nın ilk Lindy Hop Komünitesi" and not one long word.
+		<h2 ref={containerRef} className={clsx("animated-title", containerClass)}>
+			{lines.map((line, lineIndex) => (
+				<Fragment key={line.id}>
+					{lineIndex > 0 && " "}
+					<span className="flex-center max-w-full flex-wrap gap-2 px-10 md:gap-3">
+						{line.words.map((word, wordIndex) => (
+							<Fragment key={word.id}>
+								{wordIndex > 0 && " "}
+								<span
+									className="animated-word inline-block opacity-0"
+									style={{ willChange: "transform, opacity" }}
+								>
+									{word.text}
+								</span>
+							</Fragment>
+						))}
+					</span>
+				</Fragment>
 			))}
-		</div>
+		</h2>
 	);
 };
 

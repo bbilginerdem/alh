@@ -22,7 +22,7 @@ export default function SammyDavisJr() {
 								<Image
 									width={600}
 									height={400}
-									src="/images/blogs/11-1.webp"
+									src="/images/blogs/sammy-davis-jr-genclik.webp"
 									alt="Genç Sammy Davis Jr. sahnede"
 									className="h-full w-full object-cover object-top"
 								/>
@@ -77,7 +77,7 @@ export default function SammyDavisJr() {
 					<Image
 						width={960}
 						height={1033}
-						src="/images/blogs/11-2.webp"
+						src="/images/blogs/sammy-davis-jr-rat-pack.webp"
 						alt="Sammy Davis Jr., Frank Sinatra ve Dean Martin ile Rat Pack döneminde"
 						className="h-auto w-full rounded-lg"
 					/>
@@ -111,7 +111,7 @@ export default function SammyDavisJr() {
 							<Image
 								width={400}
 								height={300}
-								src="/images/blogs/11-3.webp"
+								src="/images/blogs/sammy-davis-jr-sahnede.webp"
 								alt="Sammy Davis Jr. sahnede enerji dolu bir anında"
 								className="h-full w-full object-cover"
 							/>

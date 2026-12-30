@@ -1,14 +1,14 @@
 import Link from "next/link";
-
+import { SOCIAL_PROFILES } from "@/lib/site";
 import CookiePreferencesButton from "./CookiePreferencesButton";
 import Facebook from "./social/facebook";
 import Instagram from "./social/instagram";
 import Youtube from "./social/youtube";
 
 const socialLinks = [
-	{ href: "https://www.instagram.com/ankaralindyhop/", label: "Instagram", icon: <Instagram /> },
-	{ href: "https://www.facebook.com/ankaralindyhop/", label: "Facebook", icon: <Facebook /> },
-	{ href: "https://www.youtube.com/@AnkaraLindyHop", label: "YouTube", icon: <Youtube /> },
+	{ href: SOCIAL_PROFILES.instagram, label: "Instagram", icon: <Instagram /> },
+	{ href: SOCIAL_PROFILES.facebook, label: "Facebook", icon: <Facebook /> },
+	{ href: SOCIAL_PROFILES.youtube, label: "YouTube", icon: <Youtube /> },
 ];
 
 const Footer = () => {

@@ -9,7 +9,7 @@ export default function LindyHopHistory() {
 				<div className="mb-8 flex flex-col gap-6 md:flex-row">
 					<div className="md:w-1/2">
 						<Image
-							src="/images/blogs/3.webp"
+							src="/images/blogs/lindy-hop-tarihi.webp"
 							alt="Lindy Hop dansçıları Savoy Ballroom'da"
 							width={600}
 							height={400}

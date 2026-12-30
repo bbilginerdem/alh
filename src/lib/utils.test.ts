@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn, getErrorMessage, navbarDirection } from "./utils";
+import { cn, getErrorMessage, slugify } from "./utils";
 
 describe("cn", () => {
 	it("merges conditional classes and resolves Tailwind conflicts", () => {
@@ -16,8 +16,20 @@ describe("getErrorMessage", () => {
 	});
 });
 
-describe("navbarDirection", () => {
-	it("normalizes Turkish characters and whitespace", () => {
-		expect(navbarDirection("  Çığ   ŞüÖ  ")).toBe("cig-suo");
+describe("slugify", () => {
+	it("turns Turkish labels into lowercase ASCII words joined by hyphens", () => {
+		expect(slugify("Kadın Dansçılar")).toBe("kadin-danscilar");
+		expect(slugify("  Çığ   ŞüÖ  ")).toBe("cig-suo");
+		expect(slugify("IŞIK İzmir")).toBe("isik-izmir");
+	});
+
+	it("drops apostrophes and accents, and collapses punctuation", () => {
+		expect(slugify("Whitey's Lindy Hoppers")).toBe("whiteys-lindy-hoppers");
+		expect(slugify("Rock & Roll / Swing!")).toBe("rock-roll-swing");
+		expect(slugify("Café Société")).toBe("cafe-societe");
+	});
+
+	it("leaves a slug unchanged", () => {
+		expect(slugify("duke-ellington-never-no-lament")).toBe("duke-ellington-never-no-lament");
 	});
 });

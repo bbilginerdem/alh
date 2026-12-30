@@ -1,12 +1,15 @@
 import type { BlogMetadata } from "@/lib/schemas";
-import { absoluteUrl, SITE_URL } from "@/lib/site";
+import { absoluteUrl, blogPostPath, blogPostUrl, WEBSITE_ID } from "@/lib/site";
+import { breadcrumbStructuredData, organizationReference } from "@/lib/structured-data";
 
 export function formatDate(dateString: string): string {
 	const date = new Date(dateString);
+	// A fixed time zone, so the server and every visitor's browser print the same day.
 	return date.toLocaleDateString("tr-TR", {
 		year: "numeric",
 		month: "long",
 		day: "numeric",
+		timeZone: "Europe/Istanbul",
 	});
 }
 
@@ -23,29 +26,30 @@ export function calculateReadingTime(text: string): number {
 	return Math.ceil(words / wordsPerMinute);
 }
 
+const timeOf = (post: BlogMetadata) => new Date(post.publishDate).getTime() || 0;
+
 export function generateBlogStructuredData(metadata: BlogMetadata) {
+	const url = blogPostUrl(metadata.slug);
+
 	return {
 		"@type": "BlogPosting",
+		"@id": `${url}#article`,
+		url,
 		headline: metadata.title,
 		description: metadata.seo.metaDescription,
 		image: metadata.image ? [absoluteUrl(metadata.image)] : [],
 		datePublished: metadata.publishDate,
 		dateModified: metadata.lastModified || metadata.publishDate,
+		inLanguage: "tr-TR",
 		author: {
 			"@type": "Person",
 			name: metadata.author,
 		},
-		publisher: {
-			"@type": "Organization",
-			name: "Ankara Lindy Hop",
-			logo: {
-				"@type": "ImageObject",
-				url: absoluteUrl("/images/logo.png"),
-			},
-		},
+		publisher: organizationReference,
+		isPartOf: { "@id": WEBSITE_ID },
 		mainEntityOfPage: {
 			"@type": "WebPage",
-			"@id": metadata.seo.canonicalUrl || `${SITE_URL}/blog/${metadata.slug}`,
+			"@id": url,
 		},
 		keywords: metadata.seo.keywords.join(", "),
 		articleSection: metadata.category,
@@ -58,45 +62,62 @@ export function generateBlogIndexStructuredData(allPosts: BlogMetadata[]) {
 	const ordered = allPosts.toSorted(
 		(a, b) => new Date(b.publishDate).getTime() - new Date(a.publishDate).getTime(),
 	);
+	const url = absoluteUrl("/blog");
+	const breadcrumb = breadcrumbStructuredData([{ name: "Blog", path: "/blog" }]);
 
 	return {
 		"@context": "https://schema.org",
 		"@graph": [
 			{
 				"@type": "CollectionPage",
-				"@id": `${SITE_URL}/blog`,
-				url: `${SITE_URL}/blog`,
+				"@id": url,
+				url,
 				name: "Blog Yazıları | Ankara Lindy Hop",
 				inLanguage: "tr-TR",
-				isPartOf: { "@id": `${SITE_URL}/#website` },
+				isPartOf: { "@id": WEBSITE_ID },
+				breadcrumb: { "@id": breadcrumb["@id"] },
+				mainEntity: { "@id": `${url}#posts` },
 			},
 			{
 				"@type": "ItemList",
+				"@id": `${url}#posts`,
 				itemListElement: ordered.map((post, index) => ({
 					"@type": "ListItem",
 					position: index + 1,
 					name: post.title,
-					url: post.seo.canonicalUrl || `${SITE_URL}/blog/${post.slug}`,
+					url: blogPostUrl(post.slug),
 				})),
 			},
+			breadcrumb,
 		],
 	};
 }
 
 export function generateBreadcrumbStructuredData(metadata: BlogMetadata) {
-	return {
-		"@type": "BreadcrumbList",
-		itemListElement: [
-			{ "@type": "ListItem", position: 1, name: "Ana Sayfa", item: SITE_URL },
-			{ "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
-			{
-				"@type": "ListItem",
-				position: 3,
-				name: metadata.title,
-				item: metadata.seo.canonicalUrl || `${SITE_URL}/blog/${metadata.slug}`,
-			},
-		],
-	};
+	return breadcrumbStructuredData([
+		{ name: "Blog", path: "/blog" },
+		{ name: metadata.title, path: blogPostPath(metadata.slug) },
+	]);
+}
+
+/**
+ * The posts to suggest under a post: the ones that share the most tags with it, then the
+ * ones in its category, then the newest. Without this every post would link to the same few.
+ */
+export function getRelatedPosts<T extends BlogMetadata>(
+	posts: readonly T[],
+	current: BlogMetadata,
+	limit = 3,
+): T[] {
+	const currentTags = new Set(current.tags);
+	const score = (post: BlogMetadata) =>
+		post.tags.filter((tag) => currentTags.has(tag)).length * 2 +
+		(post.category === current.category ? 1 : 0);
+
+	return posts
+		.filter((post) => post.id !== current.id)
+		.toSorted((a, b) => score(b) - score(a) || timeOf(b) - timeOf(a))
+		.slice(0, limit);
 }
 
 export function isNewContent(dateString: string | Date): boolean {
@@ -120,8 +141,6 @@ export function isNewContent(dateString: string | Date): boolean {
 export type BlogSortOption = "newest" | "oldest" | "title" | "reading-time";
 
 export const DEFAULT_BLOG_SORT: BlogSortOption = "newest";
-
-const timeOf = (post: BlogMetadata) => new Date(post.publishDate).getTime() || 0;
 
 /** Returns a sorted copy; unknown options keep the original order. */
 export function sortPosts<T extends BlogMetadata>(posts: readonly T[], sortBy: string): T[] {

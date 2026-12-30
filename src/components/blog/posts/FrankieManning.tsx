@@ -17,7 +17,7 @@ export default function FrankieManning() {
 				<div className="mb-8 flex flex-col gap-6 md:flex-row">
 					<div className="my-auto md:w-1/2">
 						<Image
-							src="/images/blogs/1.webp"
+							src="/images/blogs/frankie-manning.webp"
 							alt="Frankie Manning Lindy Hop yaparken"
 							width={600}
 							height={400}
